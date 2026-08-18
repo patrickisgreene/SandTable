@@ -1,6 +1,3 @@
-# SandTable
-
-
 <p align="center">
   <img src="./branding/SandTableLogo.png" />
   <!-- These are expected to fail until the repository is made public -->
