@@ -1,12 +1,12 @@
 edition = "2024"
 merge_derives = false
 fn_single_line = true
-group_imports = StdExtrernalCrate
+group_imports = "StdExternalCrate"
 reorder_impl_items = true
-blank_lines_lower_bound = 1
-imports_granularity = Crate
-condense_widcard_suffixes = true
+blank_lines_lower_bound = 0
+imports_granularity = "Crate"
+condense_wildcard_suffixes = true
 format_code_in_doc_comments = true
-float_literal_trailing_zero = Always
+float_literal_trailing_zero = "Always"
 match_block_trailing_comma = true
 struct_field_align_threshold = 20
