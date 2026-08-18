@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = []
+members = ["sndfile"]
 
 [workspace.package]
 version = "0.1.0"
@@ -11,6 +11,7 @@ repository = "https://github.com/patrickisgreene/SandTable"
 authors = ["Patrick Greene <patrickisgreene@gmail.com>"]
 
 [workspace.dependencies]
+bevy = { version = "0.19.1", default-features = false }
 
 [package]
 name = "sandtable"
@@ -23,3 +24,4 @@ authors.workspace = true
 description = "A node based data pipeline execution application."
 
 [dependencies]
+bevy.workspace = true
