@@ -73,6 +73,9 @@ For now lets try to stick to the default bevy theme that is generated within the
 
 ### Configuration Details
 
+- rustfmt - /rustfmt.toml
+- cargo deny - /deny.toml
+
 #### RustFMT configuration
 - Located here /rustfmt.toml
 
@@ -100,6 +103,16 @@ For now lets try to stick to the default bevy theme that is generated within the
     cargo clear            # Clear the rust cache
 ```
 
+#### Utilities
+```bash
+    cargo fix              # Automatically apply rustc error fixes.
+    cargo tree             # List full dependency tree.
+    cargo udeps            # List unused dependencies.   
+    cargo deny             # Lint your dependencies: licenses, bans, advisories, sources
+    cargo audit            # Check Cargo.lock for security vulnerabilites & outdated crates.   
+  
+```
+
 ### Research
 - **NEVER GUESS OR SPECULATE ON INTENT**: Prefer to ask questions instead of guessing what the intent, any time something strikes you as confusing, immediatlly ask clarifing questions.
 - When given a task that requires design decisions. Consider our Design goals and if you think there is a better way please bring it up first. **Always ask me about it if you think you know a better way to do something**
@@ -110,8 +123,13 @@ For now lets try to stick to the default bevy theme that is generated within the
 - Use derive Macros when possible for common traits, and the strum crate can offer alot of functionallity as well
 - When possible shorten code as much as possible by using for loops / iterators. For example when testing, instead of hardcoding a long list of asserts, iterate over the expected results and assert that way saving lines.
 - When making changes always consider the **important files** listed above and update the information in them if it has become stale or is no longer valid.
-- When making changes always document the intended use as well as any caveat's to its use. As well as default behavior. It is ok to link back to struct docs when necessary. instead of repeated the same information.
+- Always document the intended use as well as any caveat's to its use. As well as default behavior. It is ok to link back to struct docs when necessary. instead of repeated the same information.
 
 ### Writing Bevy Code
 - When writing bevy code always follow examples shown in the bevy examples folder. Since were on the latest bevy version there are a lot of recently added helpers like the bsn! for spawning, etc.
 - Use bevy's `Plugin` & `PluginGroup` to seperate code into smaller files / modules to improve readability. For example for Camera logic make a `CameraPlugin` and keep all systems related to the camera to that plugin. instead of in that plugins parent. The same goes for if you have 2 plugins that are intended to be primarily used together you can add a `PluginGroup` to represent them.
+
+### Writing Documentation / Comments
+- When writing documentation Be as clear as possible and dont repeat yourself.
+- Include mermaid diagrams for compex archetectual explanations.
+- Include rust code examples when documenting/commenting rust code.
