@@ -40,10 +40,13 @@ In practice we can load the colors into the bevy_feathers UiTheme resource and t
 This is the source of truth for user configuration, Sets the selected / input settings. Similar to themes can be imported and switched at the click of a button. It is identical to themes just storing different data.
 
 ##### Properties Storage
-This stores global file wide settings. This one is **NOT** like the other map structures it stores a flat key => value map per file. instead of a key => value map per string key.
+This stores global file wide settings. This one is **NOT** like the other map structures it stores a flat key => value map per file. instead of a key => value map **per string key**.
 
 ##### Executions Storage
 This stores data about the last executions of the graph, It is identical to Themes just storing different data.
+
+##### Linked Files
+These references to other files. whose data should be included with this file. This is to allow some files to act as libraries. that contain useful nodes.
 
 ### File IO
 
@@ -112,7 +115,7 @@ For now lets try to stick to the default bevy theme that is generated within the
     cargo tree             # List full dependency tree.
     cargo udeps            # List unused dependencies.
     cargo expand           # View macro expansion results.
-    cargo deny             # Lint your dependencies: licenses, bans, advisories, sources
+    cargo deny check       # Lint your dependencies: licenses, bans, advisories, sources
     cargo audit            # Check Cargo.lock for security vulnerabilites & outdated crates.   
   
 ```

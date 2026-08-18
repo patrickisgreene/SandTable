@@ -1,12 +1,53 @@
-pub fn add(left: u64, right: u64) -> u64 { left + right }
+pub mod graph;
+pub mod listmap;
+pub mod properties;
+pub mod writer;
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+mod data;
+mod reader;
 
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
+pub mod asset;
+
+use std::{
+    collections::BTreeMap,
+    hash::BuildHasher,
+    path::{Path, PathBuf},
+};
+
+use bevy_platform::hash::FixedState;
+pub use data::SndData;
+pub use reader::{SndFileReadError, SndFileReader};
+use serde::{Deserialize, Serialize};
+use smol_str::SmolStr;
+pub use writer::{SndFileEdit, SndFileWriteError, SndFileWriter};
+
+/// The `<file>.lock` sidecar path for a given data file path. Shared by
+/// [`FileWriter`] and [`FileReader`] so they always agree on which lock
+/// coordinates access to a given file — computing this independently in two
+/// places would silently break that coordination if the two ever drifted.
+pub(crate) fn lock_path_for(path: &Path) -> PathBuf {
+    let mut lock_path = path.as_os_str().to_os_string();
+    lock_path.push(".lock");
+    PathBuf::from(lock_path)
+}
+
+/// The id of a profile or execution record — just a `Uuid`, kept as its own
+/// alias rather than reusing `node::GraphNodeId` so the type doesn't imply
+/// these records are graph nodes (they aren't).
+pub type RecordId = uuid::Uuid;
+pub type GraphNodeId = uuid::Uuid;
+
+#[derive(Default, Hash, Serialize, Deserialize)]
+#[derive(bevy::asset::Asset, bevy::reflect::TypePath)]
+pub struct SndContents {
+    pub graph:        graph::GraphDatabase<BTreeMap<SmolStr, SndData>, SmolStr>,
+    pub properties:   properties::PropertiesDatabase,
+    pub linked_files: properties::PropertiesDatabase<usize, std::path::PathBuf>,
+    pub profiles:     listmap::ListMapDatabase<RecordId, SmolStr, SndData>,
+    pub themes:       listmap::ListMapDatabase<SmolStr, SmolStr, SndData>,
+    pub executions:   listmap::ListMapDatabase<RecordId, SmolStr, SndData>,
+}
+
+impl SndContents {
+    pub fn checksum(&self) -> u64 { FixedState::default().hash_one(self) }
 }
