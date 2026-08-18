@@ -24,4 +24,4 @@ authors.workspace = true
 description = "A node based data pipeline execution application."
 
 [dependencies]
-bevy.workspace = true
+bevy = { workspace = true, default-features = true, features = ["bevy_feathers", "file_watcher"] }
