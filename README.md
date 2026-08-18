@@ -2,7 +2,7 @@
 
 
 <p align="center">
-  <img src="./branding/SandTableogo.png" />
+  <img src="./branding/SandTablogo.png" />
   <!-- These are expected to fail until the repository is made public -->
   <img src="https://img.shields.io/github/license/patrickisgreene/SandTable" alt="GitHub License" />
   <img src="https://img.shields.io/badge/dynamic/toml?url=https://raw.githubusercontent.com/patrickisgreene/SandTable/refs/heads/master/Cargo.toml&query=$.workspace.dependencies.bevy.version&label=bevy&logo=bevy" alt="Bevy Version" />
