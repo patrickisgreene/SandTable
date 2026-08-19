@@ -7,5 +7,6 @@ bitflags! {
         const THEME          = 0b00000001;
         const PROFILE          = 0b00000010;
         const ACTIVE_GRAPH        = 0b00000100;
+        const REFERENCES       = 0b00001000;
     }
 }
