@@ -14,8 +14,13 @@ use crate::load::LoadState;
 
 pub fn begin_configure(mut commands: Commands) { commands.insert_resource(ConfigureTask::all()); }
 
-pub fn finish_configure(mut state: ResMut<NextState<LoadState>>, tasks: Res<ConfigureTask>) {
+pub fn finish_configure(
+    mut commands: Commands,
+    mut state: ResMut<NextState<LoadState>>,
+    tasks: Res<ConfigureTask>,
+) {
     if tasks.is_empty() {
+        commands.remove_resource::<ConfigureTask>();
         state.set(LoadState::Present);
     }
 }

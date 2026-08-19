@@ -7,11 +7,15 @@ use crate::{
 };
 
 pub fn spawn_graphs(
+    mut done: Local<bool>,
     mut commands: Commands,
     mut tasks: ResMut<PopulateTask>,
     handle: Res<WorkspaceHandle>,
     files: Res<Assets<SndContents>>,
 ) {
+    if *done {
+        return;
+    }
     if let Some(file) = files.get(&**handle) {
         for graph in file.graph.keys() {
             if let Ok(state) = file.graph.current_revision_state(*graph) {
@@ -28,5 +32,6 @@ pub fn spawn_graphs(
             }
         }
         tasks.remove(PopulateTask::GRAPHS);
+        *done = true;
     }
 }

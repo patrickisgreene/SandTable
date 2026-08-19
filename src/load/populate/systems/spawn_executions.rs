@@ -2,20 +2,24 @@ use bevy::prelude::*;
 use sndfile::SndContents;
 
 use crate::{
-    core::{WorkspaceHandle, WorkspaceProfile, WorkspaceRef},
+    core::{WorkspaceExecution, WorkspaceHandle, WorkspaceRef},
     load::populate::PopulateTask,
 };
 
 pub fn spawn_executions(
+    mut done: Local<bool>,
     mut commands: Commands,
     mut tasks: ResMut<PopulateTask>,
     handle: Res<WorkspaceHandle>,
     files: Res<Assets<SndContents>>,
 ) {
+    if *done {
+        return;
+    }
     if let Some(file) = files.get(&**handle) {
         for execution in file.executions.keys() {
             if let Ok(state) = file.executions.current_revision_state(*execution) {
-                commands.spawn(WorkspaceProfile {
+                commands.spawn(WorkspaceExecution {
                     id:        *execution,
                     label:     state
                         .attributes
@@ -28,5 +32,6 @@ pub fn spawn_executions(
             }
         }
         tasks.remove(PopulateTask::EXECUTIONS);
+        *done = true;
     }
 }

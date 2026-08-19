@@ -20,8 +20,13 @@ use crate::AppState;
 
 pub fn begin_present(mut commands: Commands) { commands.insert_resource(PresentTask::all()); }
 
-pub fn finish_present(mut state: ResMut<NextState<AppState>>, tasks: Res<PresentTask>) {
+pub fn finish_present(
+    mut commands: Commands,
+    mut state: ResMut<NextState<AppState>>,
+    tasks: Res<PresentTask>,
+) {
     if tasks.is_empty() {
+        commands.remove_resource::<PresentTask>();
         state.set(AppState::Running);
     }
 }

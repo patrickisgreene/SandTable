@@ -8,16 +8,19 @@ pub struct LoadConfigurePlugin;
 impl Plugin for LoadConfigurePlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(OnEnter(LoadState::Configure), systems::begin_configure);
-        app.add_systems(OnExit(LoadState::Configure), systems::finish_configure);
         app.add_systems(
-            OnEnter(LoadState::Configure),
+            Update,
             (
-                systems::configure_theme,
-                systems::configure_profile,
-                systems::configure_graph,
-                systems::configure_references,
+                (
+                    systems::configure_theme,
+                    systems::configure_profile,
+                    systems::configure_graph,
+                    systems::configure_references,
+                ),
+                systems::finish_configure,
             )
-                .after(systems::begin_configure),
+                .chain()
+                .run_if(in_state(LoadState::Configure)),
         );
     }
 }

@@ -8,18 +8,21 @@ pub struct LoadPresentPlugin;
 impl Plugin for LoadPresentPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(OnEnter(LoadState::Present), systems::begin_present);
-        app.add_systems(OnExit(LoadState::Present), systems::finish_present);
         app.add_systems(
             Update,
             (
-                systems::spawn_camera,
-                systems::spawn_grid,
-                systems::spawn_active_graph,
-                systems::spawn_file_widget,
-                systems::spawn_execution_widget,
-                systems::spawn_main_menu,
-                systems::spawn_variables,
+                (
+                    systems::spawn_camera,
+                    systems::spawn_grid,
+                    systems::spawn_active_graph,
+                    systems::spawn_file_widget,
+                    systems::spawn_execution_widget,
+                    systems::spawn_main_menu,
+                    systems::spawn_variables,
+                ),
+                systems::finish_present,
             )
+                .chain()
                 .run_if(in_state(LoadState::Present)),
         );
     }

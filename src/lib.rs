@@ -1,28 +1,30 @@
 pub mod core;
+pub mod editor;
+pub mod load;
 pub mod node;
 pub mod nodes;
 pub mod types;
-pub mod load;
 
 mod cli;
-mod state;
 mod plugin;
-
-pub use state::*;
-pub use plugin::*;
-pub use cli::CliArgs;
+mod state;
 
 use bevy::{app::PluginGroupBuilder, prelude::*};
+pub use cli::CliArgs;
+pub use plugin::*;
+pub use state::*;
 
 use crate::types::Type;
 
 pub struct SandTablePlugins {
-    args: CliArgs
+    args: CliArgs,
 }
 
 impl Default for SandTablePlugins {
     fn default() -> Self {
-        Self { args: CliArgs::get() }
+        Self {
+            args: CliArgs::get(),
+        }
     }
 }
 
@@ -36,28 +38,32 @@ impl PluginGroup for SandTablePlugins {
             // Note: It is important that this loads after the bevy
             //       asset plugin.
             .add(sndfile::asset::SndAssetLoaderPlugin)
-            .add(SandTablePlugin { args: self.args.clone() })
+            .add_group(core::CorePlugins)
+            .add(SandTablePlugin {
+                args: self.args.clone(),
+            })
             .add(nodes::NodesPlugin)
             .add_group(load::LoadPlugins)
+            .add_group(editor::EditorPlugins)
     }
 }
 
 impl SandTablePlugins {
     fn default_plugins(&self) -> PluginGroupBuilder {
-    DefaultPlugins
-        .build()
-        .set(WindowPlugin {
-            primary_window: Window {
-                present_mode: bevy::window::PresentMode::AutoNoVsync,
+        DefaultPlugins
+            .build()
+            .set(WindowPlugin {
+                primary_window: Window {
+                    present_mode: bevy::window::PresentMode::AutoNoVsync,
+                    ..Default::default()
+                }
+                .into(),
                 ..Default::default()
-            }
-            .into(),
-            ..Default::default()
-        })
-        .set(self.args.log_plugin())
-        .set(AssetPlugin {
-            file_path: self.args.workspace_dir().to_string_lossy().into(),
-            ..Default::default()
-        })
-}
+            })
+            .set(self.args.log_plugin())
+            .set(AssetPlugin {
+                file_path: self.args.workspace_dir().to_string_lossy().into(),
+                ..Default::default()
+            })
+    }
 }

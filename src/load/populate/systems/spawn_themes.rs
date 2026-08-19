@@ -7,11 +7,15 @@ use crate::{
 };
 
 pub fn spawn_themes(
+    mut done: Local<bool>,
     mut commands: Commands,
     mut tasks: ResMut<PopulateTask>,
     handle: Res<WorkspaceHandle>,
     files: Res<Assets<SndContents>>,
 ) {
+    if *done {
+        return;
+    }
     if let Some(file) = files.get(&**handle) {
         for theme in file.themes.keys() {
             if let Ok(state) = file.themes.current_revision_state(*theme) {
@@ -28,5 +32,6 @@ pub fn spawn_themes(
             }
         }
         tasks.remove(PopulateTask::THEMES);
+        *done = true;
     }
 }

@@ -1,7 +1,7 @@
 use bevy::prelude::*;
 
 use super::systems;
-use crate::load::LoadState;
+use crate::{AppState, load::LoadState};
 
 pub struct BootPlugin;
 
@@ -16,6 +16,7 @@ impl Plugin for BootPlugin {
             .add_systems(
                 Update,
                 systems::check_pipeline.run_if(in_state(LoadState::Boot)),
-            );
+            )
+            .add_systems(OnExit(AppState::Loading), systems::remove_spinner);
     }
 }

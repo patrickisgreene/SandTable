@@ -7,12 +7,16 @@ use crate::{
 };
 
 pub fn spawn_reference_files(
+    mut done: Local<bool>,
     mut commands: Commands,
     assets: Res<AssetServer>,
     mut tasks: ResMut<PopulateTask>,
     handle: Res<WorkspaceHandle>,
     files: Res<Assets<SndContents>>,
 ) {
+    if *done {
+        return;
+    }
     if let Some(file) = files.get(&**handle) {
         let state = file.linked_files.state();
         for (id, path) in state.entries.iter() {
@@ -22,5 +26,6 @@ pub fn spawn_reference_files(
             });
         }
         tasks.remove(PopulateTask::REFERENCE_FILES);
+        *done = true;
     }
 }

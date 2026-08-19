@@ -10,11 +10,15 @@ use crate::{
 };
 
 pub fn configure_theme(
+    mut done: Local<bool>,
     mut commands: Commands,
     mut tasks: ResMut<ConfigureTask>,
     handle: Res<WorkspaceHandle>,
     files: Res<Assets<SndContents>>,
 ) {
+    if *done {
+        return;
+    }
     if let Some(file) = files.get(&**handle) {
         let state = file.properties.state();
         let active_theme = state
@@ -26,6 +30,7 @@ pub fn configure_theme(
         // TODO: Actually seed the theme based on the selected theme.
         //       for now simply use the feathers default theme.
         commands.insert_resource(UiTheme(create_dark_theme()));
-        tasks.remove(ConfigureTask::PROFILE);
+        tasks.remove(ConfigureTask::THEME);
+        *done = true;
     }
 }

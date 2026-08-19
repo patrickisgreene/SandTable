@@ -16,8 +16,13 @@ use crate::load::LoadState;
 
 pub fn begin_populate(mut commands: Commands) { commands.insert_resource(PopulateTask::all()); }
 
-pub fn finish_populate(mut state: ResMut<NextState<LoadState>>, tasks: Res<PopulateTask>) {
+pub fn finish_populate(
+    mut commands: Commands,
+    mut state: ResMut<NextState<LoadState>>,
+    tasks: Res<PopulateTask>,
+) {
     if tasks.is_empty() {
+        commands.remove_resource::<PopulateTask>();
         state.set(LoadState::Layout);
     }
 }
