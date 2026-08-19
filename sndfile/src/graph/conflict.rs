@@ -19,6 +19,10 @@ pub enum GraphConflict<N: GraphNode, L: GraphLink> {
     AttributeModified(SmolStr, SndData, SndData),
     /// One side updated an attribute while the other deleted it.
     AttributeDeleted(SmolStr, SndData),
+    /// The same node metadata entry was updated to different values by both sides.
+    NodeMetaModified(GraphNodeId, SmolStr, SndData, SndData),
+    /// One side updated a node metadata entry while the other deleted it.
+    NodeMetaDeleted(GraphNodeId, SmolStr, SndData),
     /// The same node was added concurrently with different data.
     NodeModified(GraphNodeId, N, N),
     /// One side added a node while the other removed it.

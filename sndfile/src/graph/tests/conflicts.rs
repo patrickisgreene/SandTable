@@ -38,6 +38,14 @@ fn delete_attr(key: &str) -> GraphEdit<NodeData, LinkData> {
     GraphEdit::DeleteAttribute(key.into())
 }
 
+fn update_meta(node: GraphNodeId, key: &str, value: SndData) -> GraphEdit<NodeData, LinkData> {
+    GraphEdit::UpdateNodeMeta(node, key.into(), value)
+}
+
+fn delete_meta(node: GraphNodeId, key: &str) -> GraphEdit<NodeData, LinkData> {
+    GraphEdit::DeleteNodeMeta(node, key.into())
+}
+
 fn db_with_graph() -> (GraphDatabase<NodeData, LinkData>, GraphId) {
     let mut db = GraphDatabase::default();
     let graph = graph_id();
@@ -131,6 +139,98 @@ fn update_against_delete_conflicts_in_both_directions() {
 fn delete_against_delete_does_not_conflict() {
     let local = ops(vec![delete_attr("color")]);
     let remote = ops(vec![delete_attr("color")]);
+    assert_eq!(local.conflicts_with(&remote), vec![]);
+}
+
+#[test]
+fn equal_node_meta_updates_do_not_conflict() {
+    let a = node_id();
+    let local = ops(vec![update_meta(
+        a,
+        "color",
+        SndData::String("red".to_string()),
+    )]);
+    let remote = ops(vec![update_meta(
+        a,
+        "color",
+        SndData::String("red".to_string()),
+    )]);
+    assert_eq!(local.conflicts_with(&remote), vec![]);
+}
+
+#[test]
+fn divergent_node_meta_updates_conflict() {
+    let a = node_id();
+    let local = ops(vec![update_meta(
+        a,
+        "color",
+        SndData::String("red".to_string()),
+    )]);
+    let remote = ops(vec![update_meta(
+        a,
+        "color",
+        SndData::String("blue".to_string()),
+    )]);
+    assert_eq!(
+        local.conflicts_with(&remote),
+        vec![GraphConflict::NodeMetaModified(
+            a,
+            "color".into(),
+            SndData::String("red".to_string()),
+            SndData::String("blue".to_string())
+        )]
+    );
+}
+
+#[test]
+fn node_meta_update_against_delete_conflicts_in_both_directions() {
+    let a = node_id();
+    let update = ops(vec![update_meta(
+        a,
+        "color",
+        SndData::String("red".to_string()),
+    )]);
+    let delete = ops(vec![delete_meta(a, "color")]);
+    assert_eq!(
+        update.conflicts_with(&delete),
+        vec![GraphConflict::NodeMetaDeleted(
+            a,
+            "color".into(),
+            SndData::String("red".to_string())
+        )]
+    );
+    assert_eq!(
+        delete.conflicts_with(&update),
+        vec![GraphConflict::NodeMetaDeleted(
+            a,
+            "color".into(),
+            SndData::String("red".to_string())
+        )]
+    );
+}
+
+#[test]
+fn node_meta_delete_against_delete_does_not_conflict() {
+    let a = node_id();
+    let local = ops(vec![delete_meta(a, "color")]);
+    let remote = ops(vec![delete_meta(a, "color")]);
+    assert_eq!(local.conflicts_with(&remote), vec![]);
+}
+
+#[test]
+fn node_meta_conflicts_are_scoped_per_node() {
+    let a = node_id();
+    let b = node_id();
+    let local = ops(vec![update_meta(
+        a,
+        "color",
+        SndData::String("red".to_string()),
+    )]);
+    let remote = ops(vec![update_meta(
+        b,
+        "color",
+        SndData::String("blue".to_string()),
+    )]);
     assert_eq!(local.conflicts_with(&remote), vec![]);
 }
 

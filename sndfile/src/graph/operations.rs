@@ -80,7 +80,42 @@ impl<N: GraphNode, L: GraphLink> GraphEditOperations<N, L> {
                         self.remove(dex);
                     }
                 },
-                // If the graph node is removed in the new buffer. Then we can remove any Linking, Unlinking and Adding from the new buffer.
+                // If the same node metadata entry is deleted in the new buffer. Then there is no
+                // use waisting space in the old buffer. any prior update can be deleted.
+                GraphEdit::<N, L>::DeleteNodeMeta(node, key) => {
+                    let mut to_remove = vec![];
+                    for (dex, x) in self.iter().enumerate() {
+                        if let GraphEdit::UpdateNodeMeta(other_node, other_key, _) = x
+                            && node == other_node
+                            && key == other_key
+                        {
+                            to_remove.push(dex);
+                        }
+                    }
+                    for dex in to_remove.into_iter().rev() {
+                        self.remove(dex);
+                    }
+                },
+                // If we have updated the node metadata value. there is no need to store any old
+                // delete/updates from previous versions.
+                GraphEdit::UpdateNodeMeta(node, key, _) => {
+                    let mut to_remove = vec![];
+                    for (dex, x) in self.iter().enumerate() {
+                        match x {
+                            GraphEdit::DeleteNodeMeta(other_node, other_key)
+                            | GraphEdit::UpdateNodeMeta(other_node, other_key, _)
+                                if node == other_node && key == other_key =>
+                            {
+                                to_remove.push(dex);
+                            },
+                            _ => {},
+                        }
+                    }
+                    for dex in to_remove.into_iter().rev() {
+                        self.remove(dex);
+                    }
+                },
+                // If the graph node is removed in the new buffer. Then we can remove any Linking, Unlinking, Adding and Metadata edits from the new buffer.
                 GraphEdit::<N, L>::RemoveGraphNode(id) => {
                     let mut to_remove = vec![];
                     for (dex, x) in self.iter().enumerate() {
@@ -97,6 +132,12 @@ impl<N: GraphNode, L: GraphLink> GraphEditOperations<N, L> {
                             },
                             GraphEdit::UnlinkGraphNodes(node1, node2)
                                 if (node2 == id || node1 == id) =>
+                            {
+                                to_remove.push(dex);
+                            },
+                            GraphEdit::UpdateNodeMeta(node, ..)
+                            | GraphEdit::DeleteNodeMeta(node, _)
+                                if node == id =>
                             {
                                 to_remove.push(dex);
                             },
@@ -171,6 +212,29 @@ fn detect_conflict<N: GraphNode, L: GraphLink>(
             Some(GraphConflict::AttributeDeleted(k.clone(), v.clone()))
         },
         (DeleteAttribute(_), DeleteAttribute(_)) => None,
+
+        // Node metadata.
+        (UpdateNodeMeta(n1, k1, v1), UpdateNodeMeta(n2, k2, v2))
+            if n1 == n2 && k1 == k2 && v1 != v2 =>
+        {
+            Some(GraphConflict::NodeMetaModified(
+                *n1,
+                k1.clone(),
+                v1.clone(),
+                v2.clone(),
+            ))
+        },
+        (UpdateNodeMeta(n, k, v), DeleteNodeMeta(other_n, other_k))
+            if n == other_n && k == other_k =>
+        {
+            Some(GraphConflict::NodeMetaDeleted(*n, k.clone(), v.clone()))
+        },
+        (DeleteNodeMeta(other_n, other_k), UpdateNodeMeta(n, k, v))
+            if n == other_n && k == other_k =>
+        {
+            Some(GraphConflict::NodeMetaDeleted(*n, k.clone(), v.clone()))
+        },
+        (DeleteNodeMeta(..), DeleteNodeMeta(..)) => None,
 
         // Nodes.
         (AddGraphNode(id1, n1), AddGraphNode(id2, n2)) if id1 == id2 && n1 != n2 => {

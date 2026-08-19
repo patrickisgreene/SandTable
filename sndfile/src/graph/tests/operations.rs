@@ -31,6 +31,64 @@ fn merge_update_supersedes_prior_update_and_delete() {
 }
 
 #[test]
+fn merge_removes_superseded_node_meta_updates() {
+    let a = node_id();
+    let mut newer = ops(vec![delete_meta(a, "color")]);
+    ops(vec![update_meta(a, "color", SndData::Uint(1))])
+        .merge_into(&mut newer)
+        .unwrap();
+    assert_eq!(newer, ops(vec![delete_meta(a, "color")]));
+}
+
+#[test]
+fn merge_node_meta_update_supersedes_prior_update_and_delete() {
+    let a = node_id();
+    let mut newer = ops(vec![update_meta(a, "color", SndData::Uint(2))]);
+    ops(vec![
+        update_meta(a, "color", SndData::Uint(1)),
+        delete_meta(a, "color"),
+    ])
+    .merge_into(&mut newer)
+    .unwrap();
+    assert_eq!(newer, ops(vec![update_meta(a, "color", SndData::Uint(2))]));
+}
+
+#[test]
+fn merge_node_meta_keeps_edits_to_unrelated_keys_and_nodes() {
+    let a = node_id();
+    let b = node_id();
+    let mut newer = ops(vec![update_meta(a, "color", SndData::Uint(2))]);
+    ops(vec![
+        update_meta(a, "size", SndData::Uint(1)),
+        update_meta(b, "color", SndData::Uint(1)),
+    ])
+    .merge_into(&mut newer)
+    .unwrap();
+    assert_eq!(
+        newer,
+        ops(vec![
+            update_meta(a, "size", SndData::Uint(1)),
+            update_meta(b, "color", SndData::Uint(1)),
+            update_meta(a, "color", SndData::Uint(2)),
+        ])
+    );
+}
+
+#[test]
+fn merge_remove_supersedes_prior_node_meta_edits_for_the_node() {
+    let a = node_id();
+    let mut newer = ops(vec![remove_node(a)]);
+    ops(vec![
+        add_node(a, 1),
+        update_meta(a, "color", SndData::Uint(1)),
+        delete_meta(a, "size"),
+    ])
+    .merge_into(&mut newer)
+    .unwrap();
+    assert_eq!(newer, ops(vec![remove_node(a)]));
+}
+
+#[test]
 fn merge_remove_supersedes_prior_ops_for_the_node() {
     let a = node_id();
     let b = node_id();
@@ -63,15 +121,20 @@ fn merge_unlink_keeps_links_to_unrelated_nodes() {
 #[test]
 fn merge_preserves_the_resulting_state() {
     let a = node_id();
+    let b = node_id();
     let older = ops(vec![
         update_attr("color", SndData::String("red".to_string())),
         add_node(a, 1),
+        add_node(b, 2),
         update_attr("color", SndData::String("green".to_string())),
+        update_meta(a, "label", SndData::String("a".to_string())),
+        update_meta(b, "label", SndData::String("b".to_string())),
     ]);
     let mut newer = ops(vec![
         delete_attr("color"),
         remove_node(a),
         update_attr("count", SndData::Uint(7)),
+        delete_meta(b, "label"),
     ]);
 
     let mut reference = GraphState::default();

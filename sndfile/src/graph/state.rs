@@ -12,6 +12,7 @@ pub struct GraphState<N: GraphNode, L: GraphLink> {
     pub links:      Vec<(GraphNodeId, GraphNodeId, L)>,
     pub nodes:      BTreeMap<GraphNodeId, N>,
     pub attributes: BTreeMap<SmolStr, SndData>,
+    pub node_meta:  BTreeMap<GraphNodeId, BTreeMap<SmolStr, SndData>>,
 }
 
 impl<N: GraphNode, L: GraphLink> Default for GraphState<N, L> {
@@ -20,6 +21,7 @@ impl<N: GraphNode, L: GraphLink> Default for GraphState<N, L> {
             links:      Default::default(),
             nodes:      Default::default(),
             attributes: Default::default(),
+            node_meta:  Default::default(),
         }
     }
 }
@@ -39,11 +41,29 @@ impl<N: GraphNode, L: GraphLink> GraphState<N, L> {
                     self.attributes
                         .insert(attribute.clone(), graph_attribute_value.clone());
                 },
+                super::GraphEdit::DeleteNodeMeta(node, key) => {
+                    if let Some(meta) = self.node_meta.get_mut(node) {
+                        meta.remove(key);
+                        if meta.is_empty() {
+                            self.node_meta.remove(node);
+                        }
+                    }
+                },
+                super::GraphEdit::UpdateNodeMeta(node, key, data) => {
+                    if let Some(meta) = self.node_meta.get_mut(node) {
+                        meta.insert(key.clone(), data.clone());
+                    } else {
+                        let mut node_meta_map = BTreeMap::default();
+                        node_meta_map.insert(key.clone(), data.clone());
+                        self.node_meta.insert(*node, node_meta_map);
+                    }
+                },
                 super::GraphEdit::AddGraphNode(uuid, data) => {
                     self.nodes.insert(*uuid, data.clone());
                 },
                 super::GraphEdit::RemoveGraphNode(uuid) => {
                     self.nodes.remove(uuid);
+                    self.node_meta.remove(uuid);
                     let mut to_delete = vec![];
                     for (dex, (first, second, _)) in self.links.iter().enumerate() {
                         if first == uuid || second == uuid {

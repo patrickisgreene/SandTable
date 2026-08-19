@@ -49,6 +49,14 @@ fn delete_attr(key: &str) -> GraphEdit<NodeData, LinkData> {
     GraphEdit::DeleteAttribute(key.into())
 }
 
+fn update_meta(node: GraphNodeId, key: &str, value: SndData) -> GraphEdit<NodeData, LinkData> {
+    GraphEdit::UpdateNodeMeta(node, key.into(), value)
+}
+
+fn delete_meta(node: GraphNodeId, key: &str) -> GraphEdit<NodeData, LinkData> {
+    GraphEdit::DeleteNodeMeta(node, key.into())
+}
+
 fn db_with_graph() -> (GraphDatabase<NodeData, LinkData>, GraphId) {
     let mut db = GraphDatabase::default();
     let graph = graph_id();

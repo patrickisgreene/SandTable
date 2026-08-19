@@ -18,6 +18,8 @@ use crate::{GraphNodeId, SndData};
 )]
 #[serde(bound = "N: Serialize + DeserializeOwned, L: Serialize + DeserializeOwned")]
 pub enum GraphEdit<N: GraphNode, L: GraphLink> {
+    UpdateNodeMeta(GraphNodeId, SmolStr, SndData),
+    DeleteNodeMeta(GraphNodeId, SmolStr),
     DeleteAttribute(SmolStr),
     UpdateAttribute(SmolStr, SndData),
     AddGraphNode(GraphNodeId, N),

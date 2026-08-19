@@ -74,6 +74,132 @@ fn attributes_are_updated_and_deleted() {
 }
 
 #[test]
+fn node_meta_is_updated_and_deleted() {
+    let a = node_id();
+    let mut state = GraphState::default();
+    let red = SndData::String("red".to_string());
+    let blue = SndData::String("blue".to_string());
+
+    state
+        .apply(&ops(vec![
+            update_meta(a, "color", red.clone()),
+            update_meta(a, "size", SndData::Uint(1)),
+        ]))
+        .unwrap();
+    assert_eq!(state.node_meta.get(&a).unwrap().get("color"), Some(&red));
+
+    state
+        .apply(&ops(vec![update_meta(a, "color", blue.clone())]))
+        .unwrap();
+    assert_eq!(state.node_meta.get(&a).unwrap().get("color"), Some(&blue));
+
+    state.apply(&ops(vec![delete_meta(a, "color")])).unwrap();
+    assert!(!state.node_meta.get(&a).unwrap().contains_key("color"));
+}
+
+#[test]
+fn deleting_the_last_node_meta_key_removes_the_empty_entry() {
+    let a = node_id();
+    let mut state = GraphState::default();
+    state
+        .apply(&ops(vec![update_meta(
+            a,
+            "color",
+            SndData::String("red".to_string()),
+        )]))
+        .unwrap();
+
+    state.apply(&ops(vec![delete_meta(a, "color")])).unwrap();
+    assert!(!state.node_meta.contains_key(&a));
+}
+
+#[test]
+fn node_meta_tracks_multiple_keys_independently() {
+    let a = node_id();
+    let mut state = GraphState::default();
+    state
+        .apply(&ops(vec![
+            update_meta(a, "color", SndData::String("red".to_string())),
+            update_meta(a, "size", SndData::Uint(3)),
+        ]))
+        .unwrap();
+
+    assert_eq!(
+        state.node_meta.get(&a).unwrap().get("color"),
+        Some(&SndData::String("red".to_string()))
+    );
+    assert_eq!(
+        state.node_meta.get(&a).unwrap().get("size"),
+        Some(&SndData::Uint(3))
+    );
+}
+
+#[test]
+fn deleting_node_meta_for_an_unknown_node_is_idempotent() {
+    let a = node_id();
+    let mut state = GraphState::default();
+    state.apply(&ops(vec![delete_meta(a, "color")])).unwrap();
+    assert!(state.node_meta.is_empty());
+}
+
+#[test]
+fn deleting_a_missing_node_meta_key_is_idempotent() {
+    let a = node_id();
+    let mut state = GraphState::default();
+    state
+        .apply(&ops(vec![update_meta(
+            a,
+            "color",
+            SndData::String("red".to_string()),
+        )]))
+        .unwrap();
+
+    state.apply(&ops(vec![delete_meta(a, "size")])).unwrap();
+    assert_eq!(
+        state.node_meta.get(&a).unwrap().get("color"),
+        Some(&SndData::String("red".to_string()))
+    );
+}
+
+#[test]
+fn remove_node_purges_its_metadata() {
+    let a = node_id();
+    let mut state = GraphState::default();
+    state
+        .apply(&ops(vec![
+            add_node(a, 1),
+            update_meta(a, "color", SndData::String("red".to_string())),
+        ]))
+        .unwrap();
+    assert!(state.node_meta.contains_key(&a));
+
+    state.apply(&ops(vec![remove_node(a)])).unwrap();
+    assert!(!state.node_meta.contains_key(&a));
+}
+
+#[test]
+fn remove_node_leaves_other_nodes_metadata_untouched() {
+    let a = node_id();
+    let b = node_id();
+    let mut state = GraphState::default();
+    state
+        .apply(&ops(vec![
+            add_node(a, 1),
+            add_node(b, 2),
+            update_meta(a, "color", SndData::String("red".to_string())),
+            update_meta(b, "color", SndData::String("blue".to_string())),
+        ]))
+        .unwrap();
+
+    state.apply(&ops(vec![remove_node(a)])).unwrap();
+    assert!(!state.node_meta.contains_key(&a));
+    assert_eq!(
+        state.node_meta.get(&b).unwrap().get("color"),
+        Some(&SndData::String("blue".to_string()))
+    );
+}
+
+#[test]
 fn operations_apply_in_order() {
     let a = node_id();
     let mut state = GraphState::default();
