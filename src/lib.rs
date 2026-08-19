@@ -1,3 +1,63 @@
+pub mod core;
 pub mod node;
 pub mod nodes;
 pub mod types;
+pub mod load;
+
+mod cli;
+mod state;
+mod plugin;
+
+pub use state::*;
+pub use plugin::*;
+pub use cli::CliArgs;
+
+use bevy::{app::PluginGroupBuilder, prelude::*};
+
+use crate::types::Type;
+
+pub struct SandTablePlugins {
+    args: CliArgs
+}
+
+impl Default for SandTablePlugins {
+    fn default() -> Self {
+        Self { args: CliArgs::get() }
+    }
+}
+
+impl PluginGroup for SandTablePlugins {
+    fn build(self) -> PluginGroupBuilder {
+        PluginGroupBuilder::start::<Self>()
+            // Note: It is important the asset source plugin loads before
+            //       bevy asset plugins.
+            .add(sndfile::asset::SndAssetSourcePlugin::<Type>::default())
+            .add_group(self.default_plugins())
+            // Note: It is important that this loads after the bevy
+            //       asset plugin.
+            .add(sndfile::asset::SndAssetLoaderPlugin)
+            .add(SandTablePlugin { args: self.args.clone() })
+            .add(nodes::NodesPlugin)
+            .add_group(load::LoadPlugins)
+    }
+}
+
+impl SandTablePlugins {
+    fn default_plugins(&self) -> PluginGroupBuilder {
+    DefaultPlugins
+        .build()
+        .set(WindowPlugin {
+            primary_window: Window {
+                present_mode: bevy::window::PresentMode::AutoNoVsync,
+                ..Default::default()
+            }
+            .into(),
+            ..Default::default()
+        })
+        .set(self.args.log_plugin())
+        .set(AssetPlugin {
+            file_path: self.args.workspace_dir().to_string_lossy().into(),
+            ..Default::default()
+        })
+}
+}

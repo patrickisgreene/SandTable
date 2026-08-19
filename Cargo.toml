@@ -16,6 +16,7 @@ sndfile = { path = "sndfile" }
 fs4 = "1"
 smol_str = "0.2"
 bincode = "1.3"
+bitflags = "2.13.1"
 arrayvec = "0.7.8"
 futures-lite = "2.6"
 pretty-type-name = "1.0.1"
@@ -27,7 +28,18 @@ serde = { version = "1.0.229", features = ["derive"] }
 ordered-float = { version = "5.3.0", features = ["serde"] }
 bevy = { version = "0.19.1", default-features = false }
 uuid = { version = "1.24.0", features = ["v4", "serde"] }
-derive_more = { version = "2.1.1", features = ["deref", "deref_mut", "from", "from_str", "is_variant","try_unwrap", "unwrap", "display", "error", "constructor"] }
+derive_more = { version = "2.1.1", features = [
+    "deref",
+    "deref_mut",
+    "from",
+    "from_str",
+    "is_variant",
+    "try_unwrap",
+    "unwrap",
+    "display",
+    "error",
+    "constructor",
+] }
 
 # This is required because the sndfile crate, uses the FixedState hasher under the hood
 # regaurdless of whether the `sndfile/bevy` feature is enabled.
@@ -44,10 +56,16 @@ authors.workspace = true
 description = "A node based data pipeline execution application."
 
 [dependencies]
+clap.workspace = true
 strum.workspace = true
 serde.workspace = true
 sndfile.workspace = true
+bitflags.workspace = true
 smol_str.workspace = true
 derive_more.workspace = true
 pretty-type-name.workspace = true
-bevy = { workspace = true, default-features = true, features = ["bevy_feathers", "file_watcher"] }
+bevy = { workspace = true, default-features = true, features = [
+    "bevy_feathers",
+    "file_watcher",
+    "debug",
+] }

@@ -3,6 +3,7 @@ mod math;
 mod conversion;
 mod primitive;
 
+use bevy::reflect::Reflect;
 pub use conversion::*;
 pub use asset::*;
 use derive_more::Display;
@@ -12,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 #[derive(
     Debug,
+    Reflect,
     PartialEq,
     PartialOrd,
     Clone,

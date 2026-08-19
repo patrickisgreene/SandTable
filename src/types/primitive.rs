@@ -1,6 +1,6 @@
 use std::str::FromStr;
 
-use bevy::color::Color;
+use bevy::{color::Color, reflect::Reflect};
 use derive_more::{Display, IsVariant};
 use serde::{Deserialize, Serialize};
 use strum::{EnumCount, EnumIter, ParseError};
@@ -9,6 +9,7 @@ use crate::types::{AssetType, ConversionResult, MathType};
 
 #[derive(
     Debug,
+    Reflect,
     Default,
     PartialEq,
     PartialOrd,

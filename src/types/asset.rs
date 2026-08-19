@@ -1,10 +1,11 @@
-use bevy::color::Color;
+use bevy::{color::Color, reflect::Reflect};
 use derive_more::{Display, IsVariant};
 use serde::{Deserialize, Serialize};
 use strum::{EnumIter, EnumString};
 
 #[derive(
     Debug,
+    Reflect,
     Default,
     PartialEq,
     PartialOrd,

@@ -5,7 +5,7 @@ mod vec_dimension;
 
 use std::str::FromStr;
 
-use bevy::color::{Color, Luminance};
+use bevy::{color::{Color, Luminance}, reflect::Reflect};
 use derive_more::Display;
 pub use primitive::*;
 use serde::{Deserialize, Serialize};
@@ -18,6 +18,7 @@ use crate::types::ConversionResult;
 
 #[derive(
     Debug,
+    Reflect,
     PartialEq,
     PartialOrd,
     Clone,

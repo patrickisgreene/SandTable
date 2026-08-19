@@ -1,9 +1,11 @@
+use bevy::reflect::Reflect;
 use derive_more::Display;
 use serde::{Deserialize, Serialize};
 use strum::{EnumCount, EnumIter, EnumString};
 
 #[derive(
     Debug,
+    Reflect,
     Default,
     PartialEq,
     PartialOrd,

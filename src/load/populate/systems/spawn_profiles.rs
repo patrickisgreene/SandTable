@@ -1,0 +1,32 @@
+use bevy::prelude::*;
+use sndfile::SndContents;
+
+use crate::{
+    core::{WorkspaceHandle, WorkspaceProfile, WorkspaceRef},
+    load::populate::PopulateTask,
+};
+
+pub fn spawn_profiles(
+    mut commands: Commands,
+    mut tasks: ResMut<PopulateTask>,
+    handle: Res<WorkspaceHandle>,
+    files: Res<Assets<SndContents>>,
+) {
+    if let Some(file) = files.get(&**handle) {
+        for profile in file.profiles.keys() {
+            if let Ok(state) = file.profiles.current_revision_state(*profile) {
+                commands.spawn(WorkspaceProfile {
+                    id:        *profile,
+                    label:     state
+                        .attributes
+                        .get("label")
+                        .map(|x| x.clone().unwrap_string())
+                        .unwrap_or_else(|| profile.to_string())
+                        .into(),
+                    reference: WorkspaceRef::Local,
+                });
+            }
+        }
+        tasks.remove(PopulateTask::PROFILES);
+    }
+}

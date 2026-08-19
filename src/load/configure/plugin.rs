@@ -1,0 +1,23 @@
+use bevy::prelude::*;
+
+use super::systems;
+use crate::load::LoadState;
+
+pub struct LoadConfigurePlugin;
+
+impl Plugin for LoadConfigurePlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(OnEnter(LoadState::Configure), systems::begin_configure);
+        app.add_systems(OnExit(LoadState::Configure), systems::finish_configure);
+        app.add_systems(
+            OnEnter(LoadState::Configure),
+            (
+                systems::configure_theme,
+                systems::configure_profile,
+                systems::configure_graph,
+                systems::configure_references,
+            )
+                .after(systems::begin_configure),
+        );
+    }
+}

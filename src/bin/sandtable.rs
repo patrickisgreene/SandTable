@@ -1,3 +1,6 @@
+use bevy::prelude::*;
+use sandtable::SandTablePlugins;
+
 fn main() {
-    println!("Hello, world!");
+    App::new().add_plugins(SandTablePlugins::default()).run();
 }
