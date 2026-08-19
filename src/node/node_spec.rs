@@ -1,0 +1,28 @@
+use bevy::prelude::*;
+use smol_str::SmolStr;
+
+use super::{NodeStyle, Ports};
+
+/// The main node trait used to encapsulate everything a node can do.
+/// Can be created dynamically at run time using reflection.
+#[reflect_trait]
+pub trait NodeSpec: Reflect {
+    /// Optional Tags used to sort & filter nodes.
+    fn tags(&self) -> Vec<SmolStr> { vec![] }
+
+    /// Optional Category label for this node.
+    ///
+    /// Used to group nodes together in the ui.
+    fn category(&self) -> Option<SmolStr> { None }
+
+    /// Optional label used in the ui for this node.
+    ///
+    /// Defaults to the `pretty_type_name` of the struct.
+    fn label(&self) -> SmolStr { pretty_type_name::pretty_type_name::<Self>().into() }
+
+    /// List of ports this node contains.
+    fn ports(&self) -> Ports { Default::default() }
+
+    /// Style attributes used when drawing the node in the ui.
+    fn style(&self) -> NodeStyle { Default::default() }
+}

@@ -11,6 +11,8 @@ repository = "https://github.com/patrickisgreene/SandTable"
 authors = ["Patrick Greene <patrickisgreene@gmail.com>"]
 
 [workspace.dependencies]
+sndfile = { path = "sndfile" }
+
 fs4 = "1"
 smol_str = "0.2"
 bincode = "1.3"
@@ -42,4 +44,10 @@ authors.workspace = true
 description = "A node based data pipeline execution application."
 
 [dependencies]
+strum.workspace = true
+serde.workspace = true
+sndfile.workspace = true
+smol_str.workspace = true
+derive_more.workspace = true
+pretty-type-name.workspace = true
 bevy = { workspace = true, default-features = true, features = ["bevy_feathers", "file_watcher"] }

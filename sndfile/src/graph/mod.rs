@@ -33,8 +33,8 @@ pub trait GraphLink:
     Reflect + TypePath + Hash + Clone + PartialEq + Send + Sync + Serialize + DeserializeOwned
 {
 }
-impl<T: Reflect + TypePath + Hash + Clone + PartialEq + Send + Sync + Serialize + DeserializeOwned> GraphLink
-    for T
+impl<T: Reflect + TypePath + Hash + Clone + PartialEq + Send + Sync + Serialize + DeserializeOwned>
+    GraphLink for T
 {
 }
 
