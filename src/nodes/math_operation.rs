@@ -16,7 +16,7 @@ pub enum MathOperationKind {
     Addition,
     Subtraction,
     Division,
-    Mulltiplication,
+    Multiplication,
 }
 
 #[derive(Debug, Default, PartialEq, Clone, Copy, Hash, Eq)]
