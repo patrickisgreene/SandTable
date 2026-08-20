@@ -41,7 +41,7 @@ impl<N: GraphNode, L: GraphLink> GraphEditOperations<N, L> {
         None
     }
 
-    pub fn merge_into(
+    pub fn merge_into_self(
         mut self,
         second: &mut GraphEditOperations<N, L>,
     ) -> Result<(), GraphError<N, L>> {

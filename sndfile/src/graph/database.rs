@@ -270,7 +270,7 @@ impl<N: GraphNode, L: GraphLink> GraphDatabase<N, L> {
                 let second_leaf = &mut graph_revisions[0];
 
                 first_leaf
-                    .merge_into(&mut second_leaf.modifications)
+                    .merge_into_self(&mut second_leaf.modifications)
                     .map_err(|x| vec![x; 1])?;
             }
         }

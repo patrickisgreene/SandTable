@@ -28,7 +28,7 @@ impl<K: PropertiesKey, V: PropertiesValue> PropertiesEditOperations<K, V> {
 
     pub fn checksum(&self) -> u64 { FixedState::default().hash_one(self) }
 
-    pub fn merge_into(mut self, second: &mut Self) -> Result<(), PropertiesError<K, V>> {
+    pub fn merge_into_self(mut self, second: &mut Self) -> Result<(), PropertiesError<K, V>> {
         for tag in second.iter() {
             match &tag {
                 // If the key is removed in the new buffer. Then we can remove any Insert from the old buffer.

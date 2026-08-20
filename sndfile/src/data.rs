@@ -1,7 +1,6 @@
 use std::path::PathBuf;
 
 use derive_more::{From, IsVariant, TryUnwrap, Unwrap};
-use ordered_float::OrderedFloat;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -39,8 +38,8 @@ impl std::hash::Hash for SndData {
             SndData::Bool(b) => b.hash(state),
             SndData::String(s) => s.hash(state),
             SndData::Path(path_buf) => path_buf.hash(state),
-            SndData::Float(f) => OrderedFloat::from(*f).hash(state),
-            SndData::Double(f) => OrderedFloat::from(*f).hash(state),
+            SndData::Float(f) => f.to_bits().hash(state),
+            SndData::Double(f) => f.to_bits().hash(state),
             SndData::Int64(i) => i.hash(state),
         }
     }

@@ -2,5 +2,5 @@ use std::path::PathBuf;
 
 use bevy::prelude::*;
 
-#[derive(Resource, PartialEq, Clone, Deref, DerefMut)]
+#[derive(Resource, Debug, Hash, Eq, PartialEq, Clone, Deref, DerefMut)]
 pub struct WorkspacePath(pub PathBuf);

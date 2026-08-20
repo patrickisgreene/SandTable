@@ -1,15 +1,9 @@
-mod execution;
-mod graph;
-mod profile;
+mod entry;
 mod reference_file;
-mod theme;
 
 use bevy::{camera::visibility::RenderLayers, prelude::*};
-pub use execution::*;
-pub use graph::*;
-pub use profile::*;
+pub use entry::*;
 pub use reference_file::*;
-pub use theme::*;
 
 #[derive(Component, Default, Debug, Clone, Copy)]
 pub struct InterfaceCamera;
@@ -19,3 +13,13 @@ pub struct EditorCamera;
 
 pub const EDITOR_LAYER: RenderLayers = RenderLayers::layer(0);
 pub const INTERFACE_LAYER: RenderLayers = RenderLayers::layer(1);
+
+pub type WorkspaceGraph = WorkspaceEntry<GraphMarker>;
+pub type WorkspaceExecution = WorkspaceEntry<ExecutionMarker>;
+pub type WorkspaceProfile = WorkspaceEntry<ProfileMarker>;
+pub type WorkspaceTheme = WorkspaceEntry<ThemeMarker>;
+
+pub struct GraphMarker;
+pub struct ExecutionMarker;
+pub struct ProfileMarker;
+pub struct ThemeMarker;

@@ -20,14 +20,15 @@ pub fn spawn_themes(
         for theme in file.themes.keys() {
             if let Ok(state) = file.themes.current_revision_state(*theme) {
                 commands.spawn(WorkspaceTheme {
-                    id:        *theme,
-                    label:     state
+                    id: *theme,
+                    label: state
                         .attributes
                         .get("label")
                         .map(|x| x.clone().unwrap_string())
                         .unwrap_or_else(|| theme.to_string())
                         .into(),
                     reference: WorkspaceRef::Local,
+                    ..Default::default()
                 });
             }
         }

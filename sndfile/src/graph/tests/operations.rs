@@ -13,7 +13,7 @@ fn attribute_returns_the_update_value() {
 fn merge_removes_superseded_attribute_updates() {
     let mut newer = ops(vec![delete_attr("foo")]);
     ops(vec![update_attr("foo", SndData::Uint(1))])
-        .merge_into(&mut newer)
+        .merge_into_self(&mut newer)
         .unwrap();
     assert_eq!(newer, ops(vec![delete_attr("foo")]));
 }
@@ -25,7 +25,7 @@ fn merge_update_supersedes_prior_update_and_delete() {
         update_attr("foo", SndData::Uint(1)),
         delete_attr("foo"),
     ])
-    .merge_into(&mut newer)
+    .merge_into_self(&mut newer)
     .unwrap();
     assert_eq!(newer, ops(vec![update_attr("foo", SndData::Uint(2))]));
 }
@@ -35,7 +35,7 @@ fn merge_removes_superseded_node_meta_updates() {
     let a = node_id();
     let mut newer = ops(vec![delete_meta(a, "color")]);
     ops(vec![update_meta(a, "color", SndData::Uint(1))])
-        .merge_into(&mut newer)
+        .merge_into_self(&mut newer)
         .unwrap();
     assert_eq!(newer, ops(vec![delete_meta(a, "color")]));
 }
@@ -48,7 +48,7 @@ fn merge_node_meta_update_supersedes_prior_update_and_delete() {
         update_meta(a, "color", SndData::Uint(1)),
         delete_meta(a, "color"),
     ])
-    .merge_into(&mut newer)
+    .merge_into_self(&mut newer)
     .unwrap();
     assert_eq!(newer, ops(vec![update_meta(a, "color", SndData::Uint(2))]));
 }
@@ -62,7 +62,7 @@ fn merge_node_meta_keeps_edits_to_unrelated_keys_and_nodes() {
         update_meta(a, "size", SndData::Uint(1)),
         update_meta(b, "color", SndData::Uint(1)),
     ])
-    .merge_into(&mut newer)
+    .merge_into_self(&mut newer)
     .unwrap();
     assert_eq!(
         newer,
@@ -83,7 +83,7 @@ fn merge_remove_supersedes_prior_node_meta_edits_for_the_node() {
         update_meta(a, "color", SndData::Uint(1)),
         delete_meta(a, "size"),
     ])
-    .merge_into(&mut newer)
+    .merge_into_self(&mut newer)
     .unwrap();
     assert_eq!(newer, ops(vec![remove_node(a)]));
 }
@@ -94,7 +94,7 @@ fn merge_remove_supersedes_prior_ops_for_the_node() {
     let b = node_id();
     let mut newer = ops(vec![remove_node(a)]);
     ops(vec![add_node(a, 1), link(a, b), unlink(a, b)])
-        .merge_into(&mut newer)
+        .merge_into_self(&mut newer)
         .unwrap();
     assert_eq!(newer, ops(vec![remove_node(a)]));
 }
@@ -104,7 +104,7 @@ fn merge_unlink_supersedes_prior_link_between_the_nodes() {
     let a = node_id();
     let b = node_id();
     let mut newer = ops(vec![unlink(a, b)]);
-    ops(vec![link(a, b)]).merge_into(&mut newer).unwrap();
+    ops(vec![link(a, b)]).merge_into_self(&mut newer).unwrap();
     assert_eq!(newer, ops(vec![unlink(a, b)]));
 }
 
@@ -114,7 +114,7 @@ fn merge_unlink_keeps_links_to_unrelated_nodes() {
     let b = node_id();
     let c = node_id();
     let mut newer = ops(vec![unlink(a, b)]);
-    ops(vec![link(a, c)]).merge_into(&mut newer).unwrap();
+    ops(vec![link(a, c)]).merge_into_self(&mut newer).unwrap();
     assert_eq!(newer, ops(vec![link(a, c), unlink(a, b)]));
 }
 
@@ -141,7 +141,7 @@ fn merge_preserves_the_resulting_state() {
     reference.apply(&older).unwrap();
     reference.apply(&newer).unwrap();
 
-    older.merge_into(&mut newer).unwrap();
+    older.merge_into_self(&mut newer).unwrap();
     let mut merged = GraphState::default();
     merged.apply(&newer).unwrap();
 
@@ -158,7 +158,7 @@ fn merge_preserves_operation_order() {
     reference.apply(&older).unwrap();
     reference.apply(&newer).unwrap();
 
-    older.merge_into(&mut newer).unwrap();
+    older.merge_into_self(&mut newer).unwrap();
     let mut merged = GraphState::default();
     merged.apply(&newer).unwrap();
 

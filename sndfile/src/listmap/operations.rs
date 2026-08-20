@@ -40,7 +40,7 @@ impl<K: ListMapKey, K2: ListMapKey, V: ListMapValue> ListMapEditOperations<K, K2
         None
     }
 
-    pub fn merge_into(mut self, second: &mut Self) -> Result<(), ListMapError<K, K2, V>> {
+    pub fn merge_into_self(mut self, second: &mut Self) -> Result<(), ListMapError<K, K2, V>> {
         for tag in second.iter() {
             match &tag {
                 // If the attribute is updated in the new buffer. Then there is no use waisting space in the old buffer.

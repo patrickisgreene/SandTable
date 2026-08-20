@@ -245,7 +245,7 @@ impl<K: ListMapKey, K2: ListMapKey, V: ListMapValue> ListMapDatabase<K, K2, V> {
                 let second_leaf = &mut map_revisions[0];
 
                 first_leaf
-                    .merge_into(&mut second_leaf.modifications)
+                    .merge_into_self(&mut second_leaf.modifications)
                     .map_err(|x| vec![x; 1])?;
             }
         }

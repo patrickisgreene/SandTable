@@ -20,14 +20,15 @@ pub fn spawn_executions(
         for execution in file.executions.keys() {
             if let Ok(state) = file.executions.current_revision_state(*execution) {
                 commands.spawn(WorkspaceExecution {
-                    id:        *execution,
-                    label:     state
+                    id: *execution,
+                    label: state
                         .attributes
                         .get("label")
                         .map(|x| x.clone().unwrap_string())
                         .unwrap_or_else(|| execution.to_string())
                         .into(),
                     reference: WorkspaceRef::Local,
+                    ..Default::default()
                 });
             }
         }

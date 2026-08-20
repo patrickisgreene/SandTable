@@ -38,56 +38,60 @@ pub fn configure_references(
         for graph in file.graph.keys() {
             if let Ok(state) = file.graph.current_revision_state(*graph) {
                 commands.spawn(WorkspaceGraph {
-                    id:        *graph,
-                    label:     state
+                    id: *graph,
+                    label: state
                         .attributes
                         .get("label")
                         .map(|x| x.clone().unwrap_string())
                         .unwrap_or_else(|| graph.to_string())
                         .into(),
                     reference: WorkspaceRef::Remote(reference.handle.clone()),
+                    ..Default::default()
                 });
             }
         }
         for theme in file.themes.keys() {
             if let Ok(state) = file.themes.current_revision_state(*theme) {
                 commands.spawn(WorkspaceTheme {
-                    id:        *theme,
-                    label:     state
+                    id: *theme,
+                    label: state
                         .attributes
                         .get("label")
                         .map(|x| x.clone().unwrap_string())
                         .unwrap_or_else(|| theme.to_string())
                         .into(),
                     reference: WorkspaceRef::Remote(reference.handle.clone()),
+                    ..Default::default()
                 });
             }
         }
         for profile in file.profiles.keys() {
             if let Ok(state) = file.profiles.current_revision_state(*profile) {
                 commands.spawn(WorkspaceProfile {
-                    id:        *profile,
-                    label:     state
+                    id: *profile,
+                    label: state
                         .attributes
                         .get("label")
                         .map(|x| x.clone().unwrap_string())
                         .unwrap_or_else(|| profile.to_string())
                         .into(),
                     reference: WorkspaceRef::Remote(reference.handle.clone()),
+                    ..Default::default()
                 });
             }
         }
         for execution in file.executions.keys() {
             if let Ok(state) = file.executions.current_revision_state(*execution) {
                 commands.spawn(WorkspaceExecution {
-                    id:        *execution,
-                    label:     state
+                    id: *execution,
+                    label: state
                         .attributes
                         .get("label")
                         .map(|x| x.clone().unwrap_string())
                         .unwrap_or_else(|| execution.to_string())
                         .into(),
                     reference: WorkspaceRef::Remote(reference.handle.clone()),
+                    ..Default::default()
                 });
             }
         }

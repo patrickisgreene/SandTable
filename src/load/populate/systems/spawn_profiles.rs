@@ -20,14 +20,15 @@ pub fn spawn_profiles(
         for profile in file.profiles.keys() {
             if let Ok(state) = file.profiles.current_revision_state(*profile) {
                 commands.spawn(WorkspaceProfile {
-                    id:        *profile,
-                    label:     state
+                    id: *profile,
+                    label: state
                         .attributes
                         .get("label")
                         .map(|x| x.clone().unwrap_string())
                         .unwrap_or_else(|| profile.to_string())
                         .into(),
                     reference: WorkspaceRef::Local,
+                    ..Default::default()
                 });
             }
         }

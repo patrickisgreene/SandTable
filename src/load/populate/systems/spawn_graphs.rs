@@ -20,14 +20,15 @@ pub fn spawn_graphs(
         for graph in file.graph.keys() {
             if let Ok(state) = file.graph.current_revision_state(*graph) {
                 commands.spawn(WorkspaceGraph {
-                    id:        *graph,
-                    label:     state
+                    id: *graph,
+                    label: state
                         .attributes
                         .get("label")
                         .map(|x| x.clone().unwrap_string())
                         .unwrap_or_else(|| graph.to_string())
                         .into(),
                     reference: WorkspaceRef::Local,
+                    ..Default::default()
                 });
             }
         }
