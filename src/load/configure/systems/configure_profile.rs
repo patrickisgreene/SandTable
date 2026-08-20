@@ -20,7 +20,7 @@ pub fn configure_profile(
         let state = file.properties.state();
         let active_theme = state
             .entries
-            .get("active_theme")
+            .get("active_profile")
             .map(|x| x.clone().unwrap_uuid());
         commands.insert_resource(WorkspaceActiveProfile(active_theme));
         tasks.remove(ConfigureTask::PROFILE);
