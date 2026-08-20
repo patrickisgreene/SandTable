@@ -1,6 +1,9 @@
 use std::str::FromStr;
 
-use bevy::{color::{Color, Luminance}, reflect::Reflect};
+use bevy::{
+    color::{Color, Luminance},
+    reflect::Reflect,
+};
 use derive_more::Display;
 use serde::{Deserialize, Serialize};
 use strum::{EnumCount, EnumIter, ParseError};

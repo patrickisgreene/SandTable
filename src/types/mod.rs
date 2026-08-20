@@ -1,11 +1,11 @@
 mod asset;
-mod math;
 mod conversion;
+mod math;
 mod primitive;
 
+pub use asset::*;
 use bevy::reflect::Reflect;
 pub use conversion::*;
-pub use asset::*;
 use derive_more::Display;
 pub use math::*;
 pub use primitive::*;

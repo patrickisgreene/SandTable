@@ -1,0 +1,41 @@
+use bevy::{
+    ecs::hierarchy::ChildOf,
+    picking::events::{Click, Pointer},
+    prelude::*,
+};
+use smol_str::SmolStr;
+
+use super::NodePickerPanel;
+use crate::editor::commands::EditorCommandsExt;
+
+/// Marks a leaf row with the reflected type path of the node it represents, so
+/// [`pick_node_row`] knows what to pass to [`AddNode`](crate::editor::commands::AddNode).
+#[derive(Component, Clone, Default)]
+pub(super) struct NodePickerLeaf(pub SmolStr);
+
+/// Fires `AddNode` for the picked node, then despawns the whole picker panel (walking up to
+/// the ancestor marked [`NodePickerPanel`]) to return to the graph.
+pub(super) fn pick_node_row(
+    mut click: On<Pointer<Click>>,
+    leaves: Query<&NodePickerLeaf>,
+    parents: Query<&ChildOf>,
+    panels: Query<(), With<NodePickerPanel>>,
+    mut commands: Commands,
+) {
+    let Ok(leaf) = leaves.get(click.entity) else {
+        return;
+    };
+    // Consume the click here rather than letting it keep bubbling toward the scrim/whatever's
+    // behind it.
+    click.propagate(false);
+
+    commands.add_node(&leaf.0);
+
+    if let Some(panel) = parents
+        .iter_ancestors(click.entity)
+        .find(|&entity| panels.contains(entity))
+        && let Ok(mut panel) = commands.get_entity(panel)
+    {
+        panel.despawn();
+    }
+}

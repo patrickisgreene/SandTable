@@ -26,6 +26,7 @@ pub enum SndData {
     Path(PathBuf),
     Float(f32),
     Double(f64),
+    Int64(i64),
 }
 
 impl std::hash::Hash for SndData {
@@ -40,6 +41,7 @@ impl std::hash::Hash for SndData {
             SndData::Path(path_buf) => path_buf.hash(state),
             SndData::Float(f) => OrderedFloat::from(*f).hash(state),
             SndData::Double(f) => OrderedFloat::from(*f).hash(state),
+            SndData::Int64(i) => i.hash(state),
         }
     }
 }

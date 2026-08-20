@@ -11,12 +11,10 @@ impl Plugin for LoadConfigurePlugin {
         app.add_systems(
             Update,
             (
-                (
-                    systems::configure_theme,
-                    systems::configure_profile,
-                    systems::configure_graph,
-                    systems::configure_references,
-                ),
+                systems::configure_theme,
+                systems::configure_profile,
+                systems::configure_graph,
+                systems::configure_references,
                 systems::finish_configure,
             )
                 .chain()

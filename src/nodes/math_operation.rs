@@ -5,7 +5,7 @@ use smol_str::SmolStr;
 use strum::{EnumIter, EnumString};
 
 use crate::{
-    node::{NodeSpec, PortDescriptor, PortDirection},
+    node::{NodeSpec, PortDescriptor, PortDirection, ReflectNodeSpec},
     types::{MathPrimitive, MathType, PrimitiveType, Type},
 };
 
@@ -21,6 +21,7 @@ pub enum MathOperationKind {
 
 #[derive(Debug, Default, PartialEq, Clone, Copy, Hash, Eq)]
 #[derive(Reflect)]
+#[reflect(Default, NodeSpec)]
 pub struct MathOperation {
     kind: MathOperationKind,
 }

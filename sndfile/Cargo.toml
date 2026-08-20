@@ -16,7 +16,6 @@ ordered-float.workspace = true
 pretty-type-name.workspace = true
 fs4.workspace = true
 bincode.workspace = true
-bevy_platform.workspace = true
 bevy.workspace = true
 smol_str = { workspace = true, features = ["serde"] }
 

@@ -14,7 +14,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use bevy_platform::hash::FixedState;
+use bevy::platform::hash::FixedState;
 pub use data::SndData;
 pub use reader::{SndFileReadError, SndFileReader};
 use serde::{Deserialize, Serialize};

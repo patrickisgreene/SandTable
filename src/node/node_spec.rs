@@ -25,4 +25,16 @@ pub trait NodeSpec: Reflect {
 
     /// Style attributes used when drawing the node in the ui.
     fn style(&self) -> NodeStyle { Default::default() }
+
+    /// Applies a single named property update (from a UI control the node's own [`style`]
+    /// tagged with a property marker, or from saved properties on load) onto this node's own
+    /// fields.
+    ///
+    /// `SndData` is the file format's flat value type and has no structural relationship to a
+    /// node's own reflected shape, so this is implemented per-node in ordinary Rust rather than
+    /// through generic reflection. The default does nothing, so nodes with no editable
+    /// properties don't need to implement it.
+    ///
+    /// [`style`]: NodeSpec::style
+    fn apply_property(&mut self, _name: &str, _value: &sndfile::SndData) {}
 }

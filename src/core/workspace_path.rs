@@ -1,6 +1,6 @@
-use bevy::prelude::*;
-
 use std::path::PathBuf;
+
+use bevy::prelude::*;
 
 #[derive(Resource, PartialEq, Clone, Deref, DerefMut)]
 pub struct WorkspacePath(pub PathBuf);

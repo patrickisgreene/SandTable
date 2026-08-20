@@ -6,7 +6,7 @@ use crate::core::WorkspaceRef;
 
 #[derive(Component)]
 pub struct WorkspaceProfile {
-    pub id: GraphId,
-    pub label: SmolStr,
-    pub reference: WorkspaceRef
+    pub id:        GraphId,
+    pub label:     SmolStr,
+    pub reference: WorkspaceRef,
 }

@@ -25,9 +25,7 @@ pub struct CliArgs {
 }
 
 impl CliArgs {
-    pub fn get() -> CliArgs {
-        CliArgs::parse()
-    }
+    pub fn get() -> CliArgs { CliArgs::parse() }
 
     pub fn log_level(&self) -> Level {
         match self.verbose {

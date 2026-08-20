@@ -4,12 +4,13 @@ pub mod load;
 pub mod node;
 pub mod nodes;
 pub mod types;
+pub mod widgets;
 
 mod cli;
 mod plugin;
 mod state;
 
-use bevy::{app::PluginGroupBuilder, prelude::*};
+use bevy::{app::PluginGroupBuilder, feathers::FeathersPlugins, prelude::*};
 pub use cli::CliArgs;
 pub use plugin::*;
 pub use state::*;
@@ -35,6 +36,7 @@ impl PluginGroup for SandTablePlugins {
             //       bevy asset plugins.
             .add(sndfile::asset::SndAssetSourcePlugin::<Type>::default())
             .add_group(self.default_plugins())
+            .add_group(FeathersPlugins)
             // Note: It is important that this loads after the bevy
             //       asset plugin.
             .add(sndfile::asset::SndAssetLoaderPlugin)
@@ -45,6 +47,7 @@ impl PluginGroup for SandTablePlugins {
             .add(nodes::NodesPlugin)
             .add_group(load::LoadPlugins)
             .add_group(editor::EditorPlugins)
+            .add_group(widgets::WidgetPlugins)
     }
 }
 

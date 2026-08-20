@@ -1,7 +1,8 @@
 use bevy::{prelude::*, render::render_resource::AsBindGroup, shader::ShaderRef};
 
 /// Embedded source path of the GraphSpinner's custom fragment shader.
-pub const GRAPH_SPINNER_FRAGMENT_SHADER: &str = "embedded://sandtable/load/boot/spinner/shader.wgsl";
+pub const GRAPH_SPINNER_FRAGMENT_SHADER: &str =
+    "embedded://sandtable/load/boot/spinner/shader.wgsl";
 
 /// The spinner's own background, pulled out so callers that need to cover
 /// the screen with an instant, plain-pipeline node *before* this material's
@@ -19,38 +20,36 @@ pub const SPINNER_BACKGROUND_COLOR: LinearRgba = LinearRgba::new(0.0137, 0.0137,
 #[derive(Asset, AsBindGroup, TypePath, Debug, Clone)]
 pub struct GraphSpinner {
     #[uniform(0)]
-    pub uv_scale: f32,
+    pub uv_scale:         f32,
     #[uniform(0)]
-    pub node_count: f32,
+    pub node_count:       f32,
     #[uniform(0)]
-    pub edge_count: f32,
+    pub edge_count:       f32,
     #[uniform(0)]
-    pub node_size_scale: f32,
+    pub node_size_scale:  f32,
     #[uniform(0)]
-    pub edge_color: LinearRgba,
+    pub edge_color:       LinearRgba,
     #[uniform(0)]
     pub background_color: LinearRgba,
     #[uniform(0)]
-    pub alpha: f32,
+    pub alpha:            f32,
 }
 
 impl Default for GraphSpinner {
     fn default() -> Self {
         Self {
-            uv_scale: 5.0,
-            node_count: 6.0,
-            edge_count: 6.0,
-            node_size_scale: 2.0,
+            uv_scale:         5.0,
+            node_count:       6.0,
+            edge_count:       6.0,
+            node_size_scale:  2.0,
             // `bevy_feathers::palette::ACCENT` (`#206EC9`), converted to linear space.
-            edge_color: LinearRgba::new(0.0144, 0.1559, 0.5841, 1.0),
+            edge_color:       LinearRgba::new(0.0144, 0.1559, 0.5841, 1.0),
             background_color: SPINNER_BACKGROUND_COLOR,
-            alpha: 1.0,
+            alpha:            1.0,
         }
     }
 }
 
 impl UiMaterial for GraphSpinner {
-    fn fragment_shader() -> ShaderRef {
-        GRAPH_SPINNER_FRAGMENT_SHADER.into()
-    }
+    fn fragment_shader() -> ShaderRef { GRAPH_SPINNER_FRAGMENT_SHADER.into() }
 }

@@ -11,7 +11,9 @@ pub struct PortDescriptor {
     pub direction: PortDirection,
 }
 
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum PortDirection {
+    #[default]
     Input,
     Output,
 }

@@ -1,6 +1,6 @@
 use std::hash::{BuildHasher, Hash, Hasher};
 
-use bevy_platform::hash::FixedState;
+use bevy::platform::hash::FixedState;
 use serde::{Deserialize, Serialize};
 use smol_str::SmolStr;
 

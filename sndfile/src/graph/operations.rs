@@ -1,6 +1,6 @@
 use std::hash::{BuildHasher, Hash};
 
-use bevy_platform::hash::FixedState;
+use bevy::platform::hash::FixedState;
 use derive_more::{Deref, DerefMut};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 

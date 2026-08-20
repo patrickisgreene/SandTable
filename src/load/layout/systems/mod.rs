@@ -21,6 +21,6 @@ pub fn finish_layout(
 ) {
     if tasks.is_empty() {
         commands.remove_resource::<LayoutTask>();
-        state.set(LoadState::Present);
+        state.set(LoadState::Configure);
     }
 }

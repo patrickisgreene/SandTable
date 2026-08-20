@@ -1,0 +1,122 @@
+use bevy::{
+    input_focus::AutoFocus,
+    prelude::*,
+    text::{EditableText, TextEdit},
+    ui_widgets::Activate,
+};
+
+use super::*;
+
+/// Switches to the edit row, seeds the input with the current committed value (selecting it
+/// all), and focuses it -- `AutoFocus` fires its focus-grab on insert, so re-inserting it here
+/// each time (rather than leaving it on permanently) is what makes it refire on every edit.
+pub fn start_edit(
+    activate: On<Activate>,
+    parents: Query<&ChildOf>,
+    children_of: Query<&Children>,
+    mut view_rows: Query<&mut Node, (With<ViewRow>, Without<EditRow>)>,
+    mut edit_rows: Query<&mut Node, (With<EditRow>, Without<ViewRow>)>,
+    values: Query<&EditableLabelValue>,
+    mut inputs: Query<&mut EditableText, With<LabelInput>>,
+    mut commands: Commands,
+) {
+    let Some(root) = widget_root(activate.entity, &parents) else {
+        return;
+    };
+    let Ok(value) = values.get(root) else {
+        return;
+    };
+    let text = value.0.clone();
+
+    for descendant in children_of.iter_descendants(root) {
+        if let Ok(mut node) = view_rows.get_mut(descendant) {
+            node.display = Display::None;
+        }
+        if let Ok(mut node) = edit_rows.get_mut(descendant) {
+            node.display = Display::Flex;
+        }
+        if let Ok(mut input) = inputs.get_mut(descendant) {
+            input.queue_edit(TextEdit::SelectAll);
+            input.queue_edit(TextEdit::Insert(text.clone().into()));
+            commands.entity(descendant).insert(AutoFocus);
+        }
+    }
+}
+
+/// Commits the input's current text as the new value and swaps back to the view row.
+pub fn accept_edit(
+    activate: On<Activate>,
+    parents: Query<&ChildOf>,
+    children_of: Query<&Children>,
+    mut view_rows: Query<&mut Node, (With<ViewRow>, Without<EditRow>)>,
+    mut edit_rows: Query<&mut Node, (With<EditRow>, Without<ViewRow>)>,
+    mut values: Query<&mut EditableLabelValue>,
+    inputs: Query<&EditableText, With<LabelInput>>,
+    mut labels: Query<&mut Text, With<LabelText>>,
+    mut commands: Commands,
+) {
+    let Some(root) = widget_root(activate.entity, &parents) else {
+        return;
+    };
+
+    let Some(new_value) = children_of.iter_descendants(root).find_map(|entity| {
+        inputs
+            .get(entity)
+            .ok()
+            .map(|input| input.value().to_string())
+    }) else {
+        return;
+    };
+
+    if let Ok(mut value) = values.get_mut(root) {
+        value.0 = new_value.clone();
+    }
+
+    for descendant in children_of.iter_descendants(root) {
+        if let Ok(mut node) = view_rows.get_mut(descendant) {
+            node.display = Display::Flex;
+        }
+        if let Ok(mut node) = edit_rows.get_mut(descendant) {
+            node.display = Display::None;
+        }
+        if let Ok(mut text) = labels.get_mut(descendant) {
+            text.0 = new_value.clone();
+        }
+        if inputs.contains(descendant) {
+            commands.entity(descendant).remove::<AutoFocus>();
+        }
+    }
+}
+
+/// Discards the input's text and swaps back to the view row unchanged.
+pub fn cancel_edit(
+    activate: On<Activate>,
+    parents: Query<&ChildOf>,
+    children_of: Query<&Children>,
+    mut view_rows: Query<&mut Node, (With<ViewRow>, Without<EditRow>)>,
+    mut edit_rows: Query<&mut Node, (With<EditRow>, Without<ViewRow>)>,
+    label_inputs: Query<(), With<LabelInput>>,
+    mut commands: Commands,
+) {
+    let Some(root) = widget_root(activate.entity, &parents) else {
+        return;
+    };
+
+    for descendant in children_of.iter_descendants(root) {
+        if let Ok(mut node) = view_rows.get_mut(descendant) {
+            node.display = Display::Flex;
+        }
+        if let Ok(mut node) = edit_rows.get_mut(descendant) {
+            node.display = Display::None;
+        }
+        if label_inputs.contains(descendant) {
+            commands.entity(descendant).remove::<AutoFocus>();
+        }
+    }
+}
+
+/// Two hops up from a button in either row (button -> row -> widget root).
+fn widget_root(button: Entity, parents: &Query<&ChildOf>) -> Option<Entity> {
+    let row = parents.get(button).ok()?.parent();
+    Some(parents.get(row).ok()?.parent())
+}

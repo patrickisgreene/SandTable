@@ -3,7 +3,7 @@ use std::{
     hash::{BuildHasher, Hash, Hasher},
 };
 
-use bevy_platform::hash::FixedState;
+use bevy::platform::hash::FixedState;
 use chrono::Utc;
 use derive_more::{Deref, DerefMut};
 use serde::{Deserialize, Serialize};

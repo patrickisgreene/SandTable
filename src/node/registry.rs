@@ -44,7 +44,7 @@ impl<'w> NodeRegistry<'w> {
 
     pub fn get_descriptor(
         &self,
-        node_path: &'static str,
+        node_path: &str,
         props: &BTreeMap<SmolStr, sndfile::SndData>,
     ) -> Option<Box<dyn NodeSpec>> {
         let registry = self.inner.read();
@@ -61,14 +61,21 @@ impl<'w> NodeRegistry<'w> {
             .data::<ReflectNodeSpec>()
             .expect("`ReflectNode` should be registered");
 
-        let mut node_instance: Box<dyn Reflect> = reflect_default.default();
+        let node_instance: Box<dyn Reflect> = reflect_default.default();
 
-        node_instance.apply(props);
-
-        let Ok(node) = reflect_node.get_boxed(node_instance) else {
+        let Ok(mut node) = reflect_node.get_boxed(node_instance) else {
             warn!("Node is not implemented for Reflected Type: {node_path}");
             return None;
         };
+
+        // `props` is a flat `SndData` map (the file format's on-disk value shape), which has no
+        // structural relationship to the node's own reflected shape (a struct, an enum with
+        // different variants, ...), so applying it can't go through generic reflection --
+        // instead each entry goes through `NodeSpec::apply_property`, which the node itself
+        // implements in ordinary Rust.
+        for (name, value) in props {
+            node.apply_property(name, value);
+        }
 
         Some(node)
     }

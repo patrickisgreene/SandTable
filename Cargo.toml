@@ -41,10 +41,6 @@ derive_more = { version = "2.1.1", features = [
     "constructor",
 ] }
 
-# This is required because the sndfile crate, uses the FixedState hasher under the hood
-# regaurdless of whether the `sndfile/bevy` feature is enabled.
-bevy_platform = "0.19.1"
-
 [package]
 name = "sandtable"
 version.workspace = true
