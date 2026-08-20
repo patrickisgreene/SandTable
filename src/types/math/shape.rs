@@ -32,8 +32,8 @@ pub enum ShapeType {
     Cone,
     #[display("circle")]
     Circle,
-    #[display("annulis")]
-    Annulis,
+    #[display("annulus")]
+    Annulus,
     #[display("circular_sector")]
     CircularSector,
     #[display("circular_segment")]
@@ -60,7 +60,7 @@ impl FromStr for ShapeType {
         Ok(match s {
             "cone" => Self::Cone,
             "circle" => Self::Circle,
-            "annulis" => Self::Annulis,
+            "annulus" => Self::Annulus,
             "circular_sector" => Self::CircularSector,
             "circular_segment" => Self::CircularSegment,
             "cuboid" => Self::Cuboid,
@@ -90,7 +90,7 @@ impl ShapeType {
             // tailwind lime-400
             ShapeType::Circle => Color::srgb_u8(0xa3, 0xe6, 0x35),
             // tailwind lime-600
-            ShapeType::Annulis => Color::srgb_u8(0x65, 0xa3, 0x0d),
+            ShapeType::Annulus => Color::srgb_u8(0x65, 0xa3, 0x0d),
             // tailwind yellow-400
             ShapeType::CircularSector => Color::srgb_u8(0xfa, 0xcc, 0x15),
             // tailwind yellow-700
