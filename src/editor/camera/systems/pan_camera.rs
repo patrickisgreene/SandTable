@@ -1,38 +1,36 @@
 use bevy::{
-    ecs::hierarchy::ChildOf,
     input::mouse::AccumulatedMouseMotion,
     picking::{hover::HoverMap, pointer::PointerId},
     prelude::*,
     window::PrimaryWindow,
 };
 
-use crate::{core::EditorCamera, widgets::NodeHeader};
+use crate::core::EditorCamera;
 
-// Panning is driven by a plain left-click drag with no modifier. If the drag starts on a node
-// card's header (or one of its descendants, e.g. the title or collapse toggle -- the same
-// entities `drag_card` reacts to) rather than the canvas, panning is suppressed for the rest of
-// the gesture (latched via `blocked`, since the cursor can drift off the card mid-drag without
-// changing what the drag is actually doing). This checks for `NodeHeader` specifically rather
-// than "is anything hovered at all", since other picking backends (e.g. the grid's own full-
-// window node) can still register a hit there without actually being drag-conflicting.
-#[allow(clippy::too_many_arguments)]
+// Panning is driven by a plain left-click drag with no modifier. If the drag starts on any
+// picked UI element (a node card's header/body/ports, a future button, etc.) rather than the
+// canvas, panning is suppressed for the rest of the gesture (latched via `blocked`, since the
+// cursor can drift off the widget mid-drag without changing what the drag is actually doing).
+// `bevy_picking`'s window backend always reports a synthetic hit for the primary window entity
+// itself at the lowest layer, so that entity is excluded here rather than treated as a block.
+// Background/canvas entities above it (e.g. the grid, see `spawn_grid`) opt out of picking via
+// `Pickable::IGNORE` so they don't count as a hit either.
 pub fn pan_camera(
     mut camera: Query<(&mut Transform, &Projection), With<EditorCamera>>,
-    window: Query<&Window, With<PrimaryWindow>>,
+    window: Query<(Entity, &Window), With<PrimaryWindow>>,
     mouse_button: Res<ButtonInput<MouseButton>>,
     motion: Res<AccumulatedMouseMotion>,
     hover_map: Res<HoverMap>,
-    headers: Query<(), With<NodeHeader>>,
-    parents: Query<&ChildOf>,
     mut blocked: Local<bool>,
 ) {
+    let Ok((window_entity, window)) = window.single() else {
+        return;
+    };
+
     if mouse_button.just_pressed(MouseButton::Left) {
-        *blocked = hover_map.get(&PointerId::Mouse).is_some_and(|hits| {
-            hits.keys().any(|&entity| {
-                headers.contains(entity)
-                    || parents.iter_ancestors(entity).any(|e| headers.contains(e))
-            })
-        });
+        *blocked = hover_map
+            .get(&PointerId::Mouse)
+            .is_some_and(|hits| hits.keys().any(|&entity| entity != window_entity));
     }
 
     if !mouse_button.pressed(MouseButton::Left) || motion.delta == Vec2::ZERO || *blocked {
@@ -42,9 +40,6 @@ pub fn pan_camera(
         return;
     };
     let Projection::Orthographic(ortho) = projection else {
-        return;
-    };
-    let Ok(window) = window.single() else {
         return;
     };
 
