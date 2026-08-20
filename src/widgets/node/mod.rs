@@ -97,6 +97,8 @@ pub fn node_card(node: &dyn NodeSpec, x: f32, y: f32) -> impl Scene {
             border: UiRect::all(px(1)),
             border_radius: BorderRadius::all(px(10)),
             position_type: PositionType::Absolute,
+            left: px(0),
+            top: px(0),
         }
         NodeWorldPosition({Vec2::new(x, y)})
         UiTransform::default()

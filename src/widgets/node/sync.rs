@@ -3,13 +3,13 @@ use bevy::{prelude::*, window::PrimaryWindow};
 use super::NodeWorldPosition;
 use crate::core::EditorCamera;
 
-/// Converts each card's [`NodeWorldPosition`] into a screen-space [`UiTransform`] every frame,
-/// tracking `EditorCamera`'s pan/zoom. Mirrors the inverse of the screen-to-world math in
-/// `editor::camera::zoom_camera`.
+/// Converts each card's [`NodeWorldPosition`] (its top-left corner) into a screen-space
+/// [`UiTransform`] every frame, tracking `EditorCamera`'s pan/zoom. Mirrors the inverse of the
+/// screen-to-world math in `editor::camera::zoom_camera`.
 pub(super) fn sync_card_position(
     camera: Query<(&Transform, &Projection), With<EditorCamera>>,
     window: Query<&Window, With<PrimaryWindow>>,
-    mut cards: Query<(&NodeWorldPosition, &mut UiTransform)>,
+    mut cards: Query<(&NodeWorldPosition, &ComputedNode, &mut UiTransform)>,
 ) {
     let Ok((transform, projection)) = camera.single() else {
         return;
@@ -23,14 +23,32 @@ pub(super) fn sync_card_position(
 
     let camera_pos = transform.translation.xy();
     let window_size = Vec2::new(window.width(), window.height());
+    let ui_scale = 1.0 / ortho.scale;
 
-    for (world_pos, mut ui_transform) in cards.iter_mut() {
+    for (world_pos, computed_node, mut ui_transform) in cards.iter_mut() {
         let offset = (world_pos.0 - camera_pos) / ortho.scale;
-        let screen = Vec2::new(
+        let top_left = Vec2::new(
             offset.x + window_size.x / 2.0,
             window_size.y / 2.0 - offset.y,
         );
-        ui_transform.translation = Val2::px(screen.x, screen.y);
-        ui_transform.scale = Vec2::splat(1.0 / ortho.scale);
+
+        // `UiTransform.scale` pivots around the card's own layout-computed center, not its
+        // top-left corner (bevy_ui always scales/rotates a node in its own object-centered
+        // local space -- see `UiTransform::compute_affine`). The card is an unparented,
+        // top-level UI entity (see `add_node.rs`) with `left`/`top` pinned to zero, so in
+        // bevy_ui's composed transform space (center-origin relative to the viewport --
+        // `update_uinode_geometry_recursive` starts each root at `Affine2::IDENTITY` with
+        // `parent_size` set to the full viewport) its layout center sits at
+        // `half_size - half_viewport`. Working through that composition, the viewport term
+        // cancels out and only the `half_size * (1 - ui_scale)` term below survives: it undoes
+        // the center-pivot so the card's top-left corner -- what `NodeWorldPosition`
+        // represents -- lands exactly on `top_left` at every zoom level (reducing to
+        // `translation == top_left` at `ui_scale == 1`), instead of drifting relative to the
+        // world as the card visually grows/shrinks around its own center.
+        let half_size = computed_node.size() * computed_node.inverse_scale_factor() / 2.0;
+        let translation = top_left - half_size * (1.0 - ui_scale);
+
+        ui_transform.translation = Val2::px(translation.x, translation.y);
+        ui_transform.scale = Vec2::splat(ui_scale);
     }
 }

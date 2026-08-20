@@ -7,7 +7,10 @@ use super::{
     },
     sync::sync_card_position,
 };
-use crate::AppState;
+use crate::{
+    AppState,
+    editor::camera::{pan_camera, zoom_camera},
+};
 
 pub struct NodePlugin;
 
@@ -17,9 +20,17 @@ impl Plugin for NodePlugin {
         // `drag::drag_card`/`drag::collapse_on_toggle`). Position tracking needs a real system
         // since it has to run every frame regardless of input; cards only ever exist once
         // `AppState::Running` is reached, so it's gated the same way as everything else here.
+        //
+        // Must run after pan_camera/zoom_camera (same constraint as GridPlugin's
+        // sync_grid_view) so nodes and the grid read the same frame's camera state -
+        // otherwise the scheduler can run this before the camera update, making nodes
+        // lag a frame behind the grid and appear to drift during zoom/pan.
         app.add_systems(
             Update,
-            sync_card_position.run_if(in_state(AppState::Running)),
+            sync_card_position
+                .after(pan_camera)
+                .after(zoom_camera)
+                .run_if(in_state(AppState::Running)),
         );
 
         // Property-change observers are global (react to any `NodePropertyMarker`-tagged

@@ -4,11 +4,19 @@ use bevy::{
         theme::{ThemeBackgroundColor, ThemeBorderColor},
         tokens,
     },
+    input_focus::AutoFocus,
     prelude::*,
 };
 
-/// A search field -- a small tagged, colored-border box on the leading edge of a text input
-/// Purely decorative for now; nothing is wired up to actually filter on it yet.
+/// Marks a [`search_bar`]'s text input entity so consumers (e.g. `node_picker::search`) can find
+/// it and react to its `ValueChange<String>` events, since `search_bar()` itself stays generic
+/// and doesn't wire up any filtering behavior.
+#[derive(Component, Clone, Copy, Default)]
+pub struct SearchBarInput;
+
+/// A search field -- a small tagged, colored-border box on the leading edge of a text input.
+/// Purely decorative on its own; [`SearchBarInput`] lets a caller wire up its own filtering (see
+/// `node_picker::search`).
 ///
 /// `FeathersTextInputContainer`'s default background (`tokens::TEXT_INPUT_BG`) is the exact
 /// same color as the file browser panel's own background (`tokens::PANE_BODY_BG`, both
@@ -49,6 +57,8 @@ pub fn search_bar() -> impl Scene {
                 ]
             ),
             (
+                AutoFocus
+                SearchBarInput
                 @FeathersTextInput {
                     @max_characters: 60usize,
                 }

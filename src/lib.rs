@@ -10,7 +10,9 @@ mod cli;
 mod plugin;
 mod state;
 
-use bevy::{app::PluginGroupBuilder, feathers::FeathersPlugins, prelude::*};
+use bevy::{
+    app::PluginGroupBuilder, feathers::FeathersPlugins, input_focus::InputFocusPlugin, prelude::*,
+};
 pub use cli::CliArgs;
 pub use plugin::*;
 pub use state::*;
@@ -37,6 +39,7 @@ impl PluginGroup for SandTablePlugins {
             .add(sndfile::asset::SndAssetSourcePlugin::<Type>::default())
             .add_group(self.default_plugins())
             .add_group(FeathersPlugins)
+            .add(InputFocusPlugin::default())
             // Note: It is important that this loads after the bevy
             //       asset plugin.
             .add(sndfile::asset::SndAssetLoaderPlugin)

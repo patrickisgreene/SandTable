@@ -5,6 +5,7 @@
 //! file browser's) above the tree.
 
 mod plugin;
+mod search;
 mod select;
 
 use std::collections::BTreeMap;
@@ -19,6 +20,7 @@ use bevy::{
     prelude::*,
 };
 pub use plugin::*;
+use search::{NodePickerRowLabel, NodePickerSearch};
 use select::{NodePickerLeaf, pick_node_row};
 use smol_str::SmolStr;
 
@@ -65,6 +67,7 @@ pub fn node_picker(nodes: Vec<Box<dyn NodeSpec>>) -> impl Scene {
         }
         BackgroundColor({Color::BLACK.with_alpha(0.5)})
         NodePickerPanel
+        NodePickerSearch::default()
         on(on_backdrop_click)
         Children [
             (
@@ -80,6 +83,7 @@ pub fn node_picker(nodes: Vec<Box<dyn NodeSpec>>) -> impl Scene {
                 BackgroundColor(Color::default())
                 ThemeBorderColor(tokens::PANE_HEADER_BORDER)
                 ThemeBackgroundColor(tokens::PANE_BODY_BG)
+                on(stop_click_propagation)
                 Children [
                     search_bar(),
                     scroll_box(rows)
@@ -143,6 +147,7 @@ fn node_row(entry: NodeEntry, depth: usize) -> Box<dyn SceneList> {
     } = entry;
     let has_children = !children.is_empty();
     let indent = px(6.0 + depth as f32 * 16.0);
+    let row_label = SmolStr::from(name.as_str());
 
     let toggle: Box<dyn SceneList> = if has_children {
         Box::new(bsn_list![tree_toggle()])
@@ -230,10 +235,18 @@ fn node_row(entry: NodeEntry, depth: usize) -> Box<dyn SceneList> {
             display: Display::Flex,
             flex_direction: FlexDirection::Column,
         }
+        NodePickerRowLabel({row_label})
         Children [ { header }, { children_container } ]
     )])
 }
 
 fn on_backdrop_click(event: On<Pointer<Click>>, mut commands: Commands) {
     commands.entity(event.entity).despawn();
+}
+
+/// Stops a click from bubbling past the panel and reaching [`on_backdrop_click`] on the scrim
+/// behind it -- attached to the panel container so anything inside it (search bar, tree rows,
+/// blank space) is exempt from closing the picker, and only a click on the scrim itself does.
+fn stop_click_propagation(mut click: On<Pointer<Click>>) {
+    click.propagate(false);
 }
