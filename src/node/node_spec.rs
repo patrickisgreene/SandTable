@@ -19,7 +19,7 @@ pub trait NodeSpec: Reflect {
     /// Optional label used in the ui for this node.
     ///
     /// Defaults to the `pretty_type_name` of the struct.
-    fn label(&self) -> SmolStr { pretty_type_name::pretty_type_name::<Self>().into() }
+    fn label(&self) -> SmolStr { crate::node::node_label::<Self>().into() }
 
     /// List of ports this node contains.
     fn ports(&self) -> Ports { Default::default() }

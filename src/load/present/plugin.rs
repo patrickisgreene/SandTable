@@ -17,7 +17,6 @@ impl Plugin for LoadPresentPlugin {
                     systems::spawn_links_background,
                     systems::spawn_active_graph,
                     systems::spawn_file_widget,
-                    systems::spawn_execution_widget,
                     systems::spawn_main_menu,
                     systems::spawn_variables,
                 ),

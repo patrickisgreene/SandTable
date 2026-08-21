@@ -19,3 +19,9 @@ pub struct LabelText;
 /// Marks the text input used to edit the value.
 #[derive(Component, Clone, Copy, Default)]
 pub struct LabelInput;
+
+/// Marks the accept button of the edit row -- [`accept_on_enter`](super::accept_on_enter)
+/// triggers it directly when Enter is pressed, so committing via keyboard and via the button
+/// share one code path ([`accept_edit`](super::accept_edit)).
+#[derive(Component, Clone, Copy, Default)]
+pub struct AcceptButton;

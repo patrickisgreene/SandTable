@@ -19,6 +19,7 @@ use bevy::{
         tokens,
     },
     prelude::*,
+    ui_widgets::checkbox_self_update,
 };
 pub use components::*;
 pub use observers::*;
@@ -93,8 +94,14 @@ fn text_input() -> impl Scene {
     }
 }
 
-/// A bare checkbox, used for `bool`.
-fn checkbox() -> impl Scene { bsn!(@FeathersCheckbox) }
+/// A bare checkbox, used for `bool`. `FeathersCheckbox` doesn't manage its own state -- without
+/// `checkbox_self_update` it emits its `ValueChange<bool>` but the check mark never appears
+/// (the same pattern `node_header`'s disclosure toggle follows).
+fn checkbox() -> impl Scene {
+    bsn! {
+        (@FeathersCheckbox on(checkbox_self_update))
+    }
+}
 
 /// A single number field, used for scalar math primitives.
 fn number_input(format: NumberFormat) -> impl Scene {

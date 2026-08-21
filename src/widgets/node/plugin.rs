@@ -4,7 +4,7 @@ use super::{
     drag::NodeStackOrder,
     properties::{
         on_f32_property_changed, on_f64_property_changed, on_i32_property_changed,
-        on_i64_property_changed, on_string_property_changed,
+        on_i64_property_changed, on_respawn_node_body, on_string_property_changed,
     },
     sync::{capture_port_home_row, sync_card_position},
 };
@@ -50,5 +50,7 @@ impl Plugin for NodePlugin {
             .spawn(Observer::new(on_i32_property_changed).run_if(in_state(AppState::Running)));
         app.world_mut()
             .spawn(Observer::new(on_i64_property_changed).run_if(in_state(AppState::Running)));
+        app.world_mut()
+            .spawn(Observer::new(on_respawn_node_body).run_if(in_state(AppState::Running)));
     }
 }

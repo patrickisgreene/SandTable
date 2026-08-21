@@ -1,7 +1,7 @@
 //! Node picker: a different flavor of [`TreeView`](crate::widgets::tree_view) for choosing a
 //! node type to add to the graph. Nodes are grouped into one level of folders by
 //! [`NodeSpec::category`]; picking a leaf fires `AddNode` and despawns the whole enclosing
-//! [`ContextMenuPanel`](crate::widgets::context_menu::ContextMenuPanel) (see
+//! [`DarkenedBackdrop`](crate::widgets::backdrop::DarkenedBackdrop) (see
 //! [`select::pick_node_row`]). No tag bar -- just a search bar (decorative for now, same as the
 //! file browser's) above the tree.
 //!

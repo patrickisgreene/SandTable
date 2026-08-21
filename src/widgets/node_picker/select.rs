@@ -5,7 +5,7 @@ use bevy::{
 };
 use smol_str::SmolStr;
 
-use crate::{editor::commands::EditorCommandsExt, widgets::context_menu::ContextMenuPanel};
+use crate::{editor::commands::EditorCommandsExt, widgets::backdrop::DarkenedBackdrop};
 
 /// Marks a leaf row with the reflected type path of the node it represents, so
 /// [`pick_node_row`] knows what to pass to [`AddNode`](crate::editor::commands::AddNode).
@@ -13,12 +13,12 @@ use crate::{editor::commands::EditorCommandsExt, widgets::context_menu::ContextM
 pub(super) struct NodePickerLeaf(pub SmolStr);
 
 /// Fires `AddNode` for the picked node, then despawns the whole enclosing context menu (walking
-/// up to the ancestor marked [`ContextMenuPanel`]) to return to the graph.
+/// up to the ancestor marked [`DarkenedBackdrop`]) to return to the graph.
 pub(super) fn pick_node_row(
     mut click: On<Pointer<Click>>,
     leaves: Query<&NodePickerLeaf>,
     parents: Query<&ChildOf>,
-    panels: Query<(), With<ContextMenuPanel>>,
+    panels: Query<(), With<DarkenedBackdrop>>,
     mut commands: Commands,
 ) {
     let Ok(leaf) = leaves.get(click.entity) else {

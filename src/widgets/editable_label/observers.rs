@@ -1,5 +1,6 @@
 use bevy::{
-    input_focus::AutoFocus,
+    input::{ButtonState, keyboard::KeyboardInput},
+    input_focus::{AutoFocus, FocusedInput},
     prelude::*,
     text::{EditableText, TextEdit},
     ui_widgets::Activate,
@@ -111,6 +112,46 @@ pub fn cancel_edit(
         }
         if label_inputs.contains(descendant) {
             commands.entity(descendant).remove::<AutoFocus>();
+        }
+    }
+}
+
+/// Commits the edit when Enter is pressed while the input is focused, by firing `Activate` at
+/// the row's accept button -- the exact same code path as clicking it (see [`accept_edit`] and
+/// [`AcceptButton`]). Attached to the input itself (`on(...)` in `editable_label`), which works
+/// because `FocusedInput` is an entity event targeted at whatever currently has focus.
+pub fn accept_on_enter(
+    key_input: On<FocusedInput<KeyboardInput>>,
+    parents: Query<&ChildOf>,
+    children_of: Query<&Children>,
+    inputs: Query<(), With<LabelInput>>,
+    accepts: Query<(), With<AcceptButton>>,
+    mut commands: Commands,
+) {
+    if key_input.input.state != ButtonState::Pressed
+        || key_input.input.repeat
+        || key_input.input.key_code != KeyCode::Enter
+    {
+        return;
+    }
+    let input = key_input.event_target();
+    if !inputs.contains(input) {
+        return;
+    }
+
+    // input -> container -> edit row; fire its accept button.
+    let Some(container) = parents.get(input).ok().map(|parent| parent.parent()) else {
+        return;
+    };
+    let Some(edit_row) = parents.get(container).ok().map(|parent| parent.parent()) else {
+        return;
+    };
+    let Ok(row_children) = children_of.get(edit_row) else {
+        return;
+    };
+    for &sibling in row_children {
+        if accepts.contains(sibling) {
+            commands.trigger(Activate { entity: sibling });
         }
     }
 }

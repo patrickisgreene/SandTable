@@ -113,6 +113,7 @@ pub fn editable_label(initial: impl Into<String>, style: EditableLabelStyle) -> 
                                 @FeathersTextInput
                                 LabelInput
                                 SelectAllOnFocus
+                                on(accept_on_enter)
                             )
                         ]
                     ),
@@ -128,6 +129,7 @@ pub fn editable_label(initial: impl Into<String>, style: EditableLabelStyle) -> 
                             @caption: bsn! { Text("\u{eab2} ") ThemedText },
                             @variant: ButtonVariant::Primary,
                         }
+                        AcceptButton
                         on(accept_edit)
                     )
                 ]

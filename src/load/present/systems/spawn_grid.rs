@@ -34,7 +34,7 @@ pub fn spawn_grid(
                 major_line_color: theme
                     .0
                     .color
-                    .get(&tokens::BUTTON_PRIMARY_BG)
+                    .get(&tokens::TEXT_INPUT_Z_AXIS)
                     .unwrap()
                     .to_linear(),
                 minor_line_color: theme
@@ -43,7 +43,12 @@ pub fn spawn_grid(
                     .get(&tokens::TEXT_INPUT_X_AXIS)
                     .unwrap()
                     .to_linear(),
-                background_color: theme.0.color.get(&tokens::WINDOW_BG).unwrap().to_linear(),
+                background_color: theme
+                    .0
+                    .color
+                    .get(&tokens::PANE_BODY_BG)
+                    .unwrap()
+                    .to_linear(),
                 ..Default::default()
             }),
         ),

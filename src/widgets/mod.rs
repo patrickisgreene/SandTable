@@ -1,27 +1,34 @@
+pub mod backdrop;
 pub mod context_menu;
 pub mod editable_label;
 pub mod enum_select;
 pub mod file_browser;
+pub mod file_panel;
 pub mod node;
 pub mod node_picker;
 pub mod tree_view;
 pub mod types;
+pub mod variables;
 
+pub use backdrop::*;
 use bevy::{app::PluginGroupBuilder, prelude::*};
 pub use context_menu::*;
 pub use editable_label::*;
 pub use enum_select::*;
 pub use file_browser::*;
+pub use file_panel::*;
 pub use node::*;
 pub use node_picker::*;
 pub use tree_view::*;
 pub use types::*;
+pub use variables::*;
 
 pub struct WidgetPlugins;
 
 impl PluginGroup for WidgetPlugins {
     fn build(self) -> PluginGroupBuilder {
         PluginGroupBuilder::start::<Self>()
+            .add(backdrop::BackdropPlugin)
             .add(context_menu::ContextMenuPlugin)
             .add(tree_view::TreeViewPlugin)
             .add(file_browser::FileBrowserPlugin)
@@ -29,5 +36,7 @@ impl PluginGroup for WidgetPlugins {
             .add(types::TypeWidgetsPlugin)
             .add(node::NodePlugin)
             .add(editable_label::EditableLabelPlugin)
+            .add(file_panel::FilePanelPlugin)
+            .add(variables::VariablesPlugin)
     }
 }

@@ -34,6 +34,7 @@ use bevy::{
 };
 use drag::{collapse_on_toggle, drag_card, raise_card_on_drag_start};
 pub use plugin::*;
+pub use properties::RespawnNodeBody;
 use smol_str::SmolStr;
 use sndfile::SndData;
 
