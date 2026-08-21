@@ -14,6 +14,7 @@ impl Plugin for LoadPresentPlugin {
                 (
                     systems::spawn_camera,
                     systems::spawn_grid,
+                    systems::spawn_links_background,
                     systems::spawn_active_graph,
                     systems::spawn_file_widget,
                     systems::spawn_execution_widget,

@@ -6,10 +6,9 @@ use bevy::{
 };
 use smol_str::SmolStr;
 
-use super::NodePickerPanel;
 use crate::widgets::{SearchBarInput, TreeChildren};
 
-/// A picker's current search text, carried on its [`NodePickerPanel`] entity rather than a
+/// A picker's current search text, carried on the picker's own panel entity rather than a
 /// global resource -- the picker is spawned and despawned fresh on every open, so a component
 /// naturally starts empty each time instead of leaking a stale query from a previous session.
 #[derive(Component, Clone, Default)]
@@ -26,17 +25,17 @@ pub(super) struct NodePickerRowLabel(pub SmolStr);
 /// only doing work on the frames where the text actually changed. Not attached via the row's own
 /// `bsn!` tree because `search_bar()` is a shared widget -- `SearchBarInput` alone doesn't
 /// distinguish this picker's search bar from any other (e.g. the file browser's), so this also
-/// checks that the changed input is inside a [`NodePickerPanel`] before touching it.
+/// walks up to the nearest ancestor carrying [`NodePickerSearch`] (the picker's own panel root)
+/// before touching it.
 pub(super) fn update_node_picker_search(
     inputs: Query<(Entity, &EditableText), (With<SearchBarInput>, Changed<EditableText>)>,
     parents: Query<&ChildOf>,
-    panels: Query<(), With<NodePickerPanel>>,
     mut searches: Query<&mut NodePickerSearch>,
 ) {
     for (entity, text) in inputs.iter() {
         let Some(panel) = parents
             .iter_ancestors(entity)
-            .find(|&ancestor| panels.contains(ancestor))
+            .find(|&ancestor| searches.contains(ancestor))
         else {
             continue;
         };
@@ -110,9 +109,13 @@ pub(super) fn apply_node_picker_search(
     let query = search.0.to_lowercase();
 
     for (row, mut node) in rows.iter_mut() {
-        let visible = query.is_empty()
-            || subtree_matches(row, &query, &labels, &children_of, &tree_children);
-        node.display = if visible { Display::Flex } else { Display::None };
+        let visible =
+            query.is_empty() || subtree_matches(row, &query, &labels, &children_of, &tree_children);
+        node.display = if visible {
+            Display::Flex
+        } else {
+            Display::None
+        };
 
         let Ok(row_children) = children_of.get(row) else {
             continue;
@@ -126,7 +129,11 @@ pub(super) fn apply_node_picker_search(
             } else {
                 visible
             };
-            container_node.display = if expanded { Display::Flex } else { Display::None };
+            container_node.display = if expanded {
+                Display::Flex
+            } else {
+                Display::None
+            };
         }
     }
 }

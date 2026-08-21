@@ -1,16 +1,24 @@
-use bevy::prelude::*;
+use bevy::{
+    feathers::{theme::UiTheme, tokens},
+    prelude::*,
+};
 
-use crate::{core::EDITOR_LAYER, editor::grid::GridMaterial, load::present::PresentTask};
+use crate::{core::EditorCamera, editor::grid::GridMaterial, load::present::PresentTask};
 
 pub fn spawn_grid(
     mut done: Local<bool>,
     mut commands: Commands,
+    theme: Res<UiTheme>,
     mut tasks: ResMut<PresentTask>,
     mut materials: ResMut<Assets<GridMaterial>>,
+    editor_camera: Query<Entity, With<EditorCamera>>,
 ) {
     if *done {
         return;
     }
+    let Ok(editor_camera) = editor_camera.single() else {
+        return;
+    };
     commands.spawn((
         Node {
             width: percent(100),
@@ -20,8 +28,25 @@ pub fn spawn_grid(
         },
         GlobalZIndex(-2),
         Pickable::IGNORE,
-        EDITOR_LAYER,
-        MaterialNode(materials.add(GridMaterial::default())),
+        UiTargetCamera(editor_camera),
+        MaterialNode(
+            materials.add(GridMaterial {
+                major_line_color: theme
+                    .0
+                    .color
+                    .get(&tokens::BUTTON_PRIMARY_BG)
+                    .unwrap()
+                    .to_linear(),
+                minor_line_color: theme
+                    .0
+                    .color
+                    .get(&tokens::TEXT_INPUT_X_AXIS)
+                    .unwrap()
+                    .to_linear(),
+                background_color: theme.0.color.get(&tokens::WINDOW_BG).unwrap().to_linear(),
+                ..Default::default()
+            }),
+        ),
     ));
     tasks.remove(PresentTask::GRID);
     *done = true;

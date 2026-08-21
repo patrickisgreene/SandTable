@@ -15,7 +15,7 @@ use std::{
 };
 
 use bevy::platform::hash::FixedState;
-pub use data::SndData;
+pub use data::{SndConnection, SndData};
 pub use reader::{SndFileReadError, SndFileReader};
 use serde::{Deserialize, Serialize};
 use smol_str::SmolStr;
@@ -40,7 +40,7 @@ pub type GraphNodeId = uuid::Uuid;
 #[derive(Default, Hash, Serialize, Deserialize)]
 #[derive(bevy::asset::Asset, bevy::reflect::TypePath)]
 pub struct SndContents {
-    pub graph:        graph::GraphDatabase<BTreeMap<SmolStr, SndData>, SmolStr>,
+    pub graph:        graph::GraphDatabase<BTreeMap<SmolStr, SndData>, SndConnection>,
     pub properties:   properties::PropertiesDatabase,
     pub linked_files: properties::PropertiesDatabase<usize, std::path::PathBuf>,
     pub profiles:     listmap::ListMapDatabase<RecordId, SmolStr, SndData>,

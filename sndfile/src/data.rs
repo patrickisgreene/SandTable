@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use bevy::reflect::Reflect;
 use derive_more::{From, IsVariant, TryUnwrap, Unwrap};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -47,4 +48,23 @@ impl std::hash::Hash for SndData {
 
 impl Default for SndData {
     fn default() -> Self { SndData::Uint(0) }
+}
+
+#[derive(
+    Debug,
+    Default,
+    Reflect,
+    PartialEq,
+    Clone,
+    Copy,
+    Hash,
+    Eq,
+    Serialize,
+    Deserialize
+)]
+pub enum SndConnection {
+    #[default]
+    Solid,
+    Lossy,
+    Failable,
 }

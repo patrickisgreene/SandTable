@@ -1,7 +1,10 @@
-use bevy::{prelude::*, window::PrimaryWindow};
+use bevy::{ecs::hierarchy::ChildOf, prelude::*, window::PrimaryWindow};
 
 use super::NodeWorldPosition;
-use crate::core::EditorCamera;
+use crate::{
+    core::EditorCamera,
+    node::{PortAnchor, PortHomeRow},
+};
 
 /// Converts each card's [`NodeWorldPosition`] (its top-left corner) into a screen-space
 /// [`UiTransform`] every frame, tracking `EditorCamera`'s pan/zoom. Mirrors the inverse of the
@@ -50,5 +53,19 @@ pub(super) fn sync_card_position(
 
         ui_transform.translation = Val2::px(translation.x, translation.y);
         ui_transform.scale = Vec2::splat(ui_scale);
+    }
+}
+
+/// Tags every newly-spawned port socket with [`PortHomeRow`] -- its `port_row` parent at spawn
+/// time -- so `drag::collapse_on_toggle` can move it back there after relocating it onto the
+/// card's header while collapsed. A `bsn!` scene can't record this itself (the row's `Entity` id
+/// doesn't exist until the scene is actually spawned), so it's captured here instead, once,
+/// right after spawn.
+pub(super) fn capture_port_home_row(
+    mut commands: Commands,
+    ports: Query<(Entity, &ChildOf), (With<PortAnchor>, Without<PortHomeRow>)>,
+) {
+    for (port, parent) in &ports {
+        commands.entity(port).insert(PortHomeRow(parent.parent()));
     }
 }

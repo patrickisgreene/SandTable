@@ -1,8 +1,14 @@
 //! Node picker: a different flavor of [`TreeView`](crate::widgets::tree_view) for choosing a
 //! node type to add to the graph. Nodes are grouped into one level of folders by
-//! [`NodeSpec::category`]; picking a leaf fires `AddNode` and despawns the whole picker (see
+//! [`NodeSpec::category`]; picking a leaf fires `AddNode` and despawns the whole enclosing
+//! [`ContextMenuPanel`](crate::widgets::context_menu::ContextMenuPanel) (see
 //! [`select::pick_node_row`]). No tag bar -- just a search bar (decorative for now, same as the
 //! file browser's) above the tree.
+//!
+//! This widget is just the picker's own bordered content panel -- it's always spawned inside a
+//! [`context_menu`](crate::widgets::context_menu::context_menu) (see
+//! `crate::editor::commands::PickNode`), which owns the dismiss-on-outside-click scrim and the
+//! screen-position anchoring.
 
 mod plugin;
 mod search;
@@ -28,14 +34,11 @@ use crate::{
     node::NodeSpec,
     widgets::{
         search_bar,
-        tree_view::{TreeChildren, scroll_box, tree_toggle, tree_toggle_spacer},
+        tree_view::{
+            TreeChildren, scroll_box, toggle_row_on_click, tree_toggle, tree_toggle_spacer,
+        },
     },
 };
-
-/// Marks the picker's root entity so [`select::pick_node_row`] can find and despawn the whole
-/// thing once a node has been picked.
-#[derive(Component, Clone, Copy, Default)]
-pub struct NodePickerPanel;
 
 /// One entry in the picker's tree: either a category folder (`node_path: None`, one or more
 /// children) or a selectable node (`node_path: Some(..)`, no children).
@@ -46,9 +49,9 @@ struct NodeEntry {
     children:  Vec<NodeEntry>,
 }
 
-/// A full-screen scrim behind a bordered panel: a search bar, then a scrollable tree of every
-/// registered node, grouped by category. `nodes` is normally gathered from [`NodeRegistry`]
-/// (`crate::node::NodeRegistry::iter`) by the caller (see `PickNode`).
+/// A bordered panel: a search bar, then a scrollable tree of every registered node, grouped by
+/// category. `nodes` is normally gathered from [`NodeRegistry`] (`crate::node::NodeRegistry::iter`)
+/// by the caller (see `PickNode`).
 pub fn node_picker(nodes: Vec<Box<dyn NodeSpec>>) -> impl Scene {
     let entries = build_entries(nodes);
     let rows: Vec<_> = entries
@@ -58,37 +61,21 @@ pub fn node_picker(nodes: Vec<Box<dyn NodeSpec>>) -> impl Scene {
 
     bsn! {
         Node {
-            position_type: PositionType::Absolute,
-            width: percent(100),
-            height: percent(100),
             display: Display::Flex,
-            align_items: AlignItems::Center,
-            justify_content: JustifyContent::Center,
+            flex_direction: FlexDirection::Column,
+            row_gap: px(10),
+            width: px(420),
+            padding: px(10),
+            border: UiRect::all(px(1)),
+            border_radius: BorderRadius::all(px(10)),
         }
-        BackgroundColor({Color::BLACK.with_alpha(0.5)})
-        NodePickerPanel
+        BackgroundColor(Color::default())
+        ThemeBorderColor(tokens::PANE_HEADER_BORDER)
+        ThemeBackgroundColor(tokens::PANE_BODY_BG)
         NodePickerSearch::default()
-        on(on_backdrop_click)
         Children [
-            (
-                Node {
-                    display: Display::Flex,
-                    flex_direction: FlexDirection::Column,
-                    row_gap: px(10),
-                    width: px(420),
-                    padding: px(10),
-                    border: UiRect::all(px(1)),
-                    border_radius: BorderRadius::all(px(10)),
-                }
-                BackgroundColor(Color::default())
-                ThemeBorderColor(tokens::PANE_HEADER_BORDER)
-                ThemeBackgroundColor(tokens::PANE_BODY_BG)
-                on(stop_click_propagation)
-                Children [
-                    search_bar(),
-                    scroll_box(rows)
-                ]
-            )
+            search_bar(),
+            scroll_box(rows)
         ]
     }
 }
@@ -214,6 +201,7 @@ fn node_row(entry: NodeEntry, depth: usize) -> Box<dyn SceneList> {
                 },
                 border_radius: BorderRadius::all(px(4)),
             }
+            on(toggle_row_on_click)
             Children [
                 { toggle },
                 (
@@ -238,15 +226,4 @@ fn node_row(entry: NodeEntry, depth: usize) -> Box<dyn SceneList> {
         NodePickerRowLabel({row_label})
         Children [ { header }, { children_container } ]
     )])
-}
-
-fn on_backdrop_click(event: On<Pointer<Click>>, mut commands: Commands) {
-    commands.entity(event.entity).despawn();
-}
-
-/// Stops a click from bubbling past the panel and reaching [`on_backdrop_click`] on the scrim
-/// behind it -- attached to the panel container so anything inside it (search bar, tree rows,
-/// blank space) is exempt from closing the picker, and only a click on the scrim itself does.
-fn stop_click_propagation(mut click: On<Pointer<Click>>) {
-    click.propagate(false);
 }

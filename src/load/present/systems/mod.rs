@@ -3,6 +3,7 @@ mod spawn_camera;
 mod spawn_execution_widget;
 mod spawn_file_widget;
 mod spawn_grid;
+mod spawn_links_background;
 mod spawn_main_menu;
 mod spawn_variables;
 
@@ -12,6 +13,7 @@ pub use spawn_camera::*;
 pub use spawn_execution_widget::*;
 pub use spawn_file_widget::*;
 pub use spawn_grid::*;
+pub use spawn_links_background::*;
 pub use spawn_main_menu::*;
 pub use spawn_variables::*;
 

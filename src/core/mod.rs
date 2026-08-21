@@ -1,5 +1,6 @@
 pub mod components;
 pub mod font;
+pub mod themes;
 mod workspace_active_graph;
 mod workspace_active_profile;
 mod workspace_active_theme;

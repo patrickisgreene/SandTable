@@ -1,11 +1,12 @@
 use bevy::{ecs::observer::Observer, prelude::*};
 
 use super::{
+    drag::NodeStackOrder,
     properties::{
         on_f32_property_changed, on_f64_property_changed, on_i32_property_changed,
         on_i64_property_changed, on_string_property_changed,
     },
-    sync::sync_card_position,
+    sync::{capture_port_home_row, sync_card_position},
 };
 use crate::{
     AppState,
@@ -16,6 +17,8 @@ pub struct NodePlugin;
 
 impl Plugin for NodePlugin {
     fn build(&self, app: &mut App) {
+        app.init_resource::<NodeStackOrder>();
+
         // Dragging and collapse are handled by observers attached at spawn time (see
         // `drag::drag_card`/`drag::collapse_on_toggle`). Position tracking needs a real system
         // since it has to run every frame regardless of input; cards only ever exist once
@@ -27,9 +30,10 @@ impl Plugin for NodePlugin {
         // lag a frame behind the grid and appear to drift during zoom/pan.
         app.add_systems(
             Update,
-            sync_card_position
-                .after(pan_camera)
-                .after(zoom_camera)
+            (
+                sync_card_position.after(pan_camera).after(zoom_camera),
+                capture_port_home_row,
+            )
                 .run_if(in_state(AppState::Running)),
         );
 

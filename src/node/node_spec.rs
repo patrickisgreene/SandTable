@@ -2,6 +2,7 @@ use bevy::prelude::*;
 use smol_str::SmolStr;
 
 use super::{NodeStyle, Ports};
+use crate::types::{ConversionResult, Type};
 
 /// The main node trait used to encapsulate everything a node can do.
 /// Can be created dynamically at run time using reflection.
@@ -37,4 +38,6 @@ pub trait NodeSpec: Reflect {
     ///
     /// [`style`]: NodeSpec::style
     fn apply_property(&mut self, _name: &str, _value: &sndfile::SndData) {}
+
+    fn negotiate_type(&self, a: Type, b: Type) -> Option<ConversionResult> { a.can_convert(b) }
 }

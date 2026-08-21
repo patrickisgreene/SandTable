@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
 members = ["sndfile"]
-default-members = ["sndfile"]
+default-members = ["sndfile", "."]
 
 [workspace.package]
 version = "0.1.0"
@@ -27,7 +27,7 @@ serde = { version = "1.0.229", features = ["derive"] }
 bevy = { version = "0.19.1", default-features = false }
 uuid = { version = "1.24.0", features = ["v4", "serde"] }
 # This is required to force the `smol_str` feature in bevy reflect.
-bevy_reflect = { version= "0.19.1", features = ["smol_str"] }
+bevy_reflect = { version = "0.19.1", features = ["smol_str"] }
 derive_more = { version = "2.1.1", features = [
     "deref",
     "deref_mut",
@@ -50,6 +50,10 @@ publish.workspace = true
 repository.workspace = true
 authors.workspace = true
 description = "A node based data pipeline execution application."
+
+[[bin]]
+name = "sandtable"
+path = "src/bin/sandtable.rs"
 
 [dependencies]
 clap.workspace = true

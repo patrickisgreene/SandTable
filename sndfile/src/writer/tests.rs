@@ -10,7 +10,7 @@ use uuid::Uuid;
 
 use super::*;
 use crate::{
-    GraphNodeId, SndContents, SndData,
+    GraphNodeId, SndConnection, SndContents, SndData,
     graph::{GraphEdit, GraphEditOperations, GraphId},
 };
 
@@ -21,7 +21,7 @@ fn temp_path(name: &str) -> PathBuf {
 fn add_node_ops(
     id: GraphNodeId,
     kind: &str,
-) -> GraphEditOperations<BTreeMap<SmolStr, SndData>, SmolStr> {
+) -> GraphEditOperations<BTreeMap<SmolStr, SndData>, SndConnection> {
     let mut ops = GraphEditOperations::new();
     let mut map = BTreeMap::new();
     map.insert("kind".into(), SndData::String(kind.into()));

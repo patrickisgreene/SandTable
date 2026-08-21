@@ -15,7 +15,7 @@ use bevy::{
     prelude::*,
     ui_widgets::{ControlOrientation, ScrollArea, checkbox_self_update},
 };
-pub(crate) use collapse::collapse_tree_row;
+pub(crate) use collapse::{collapse_tree_row, toggle_row_on_click};
 pub use plugin::*;
 
 /// One entry in a tree hierarchy: a label, a color, a set of tags, and nested children.
@@ -142,6 +142,7 @@ fn tree_row(entry: TreeEntry, depth: usize) -> Box<dyn SceneList> {
                     },
                     border_radius: BorderRadius::all(px(4)),
                 }
+                on(toggle_row_on_click)
                 Children [
                     { toggle },
                     (

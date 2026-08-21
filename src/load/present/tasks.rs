@@ -11,5 +11,6 @@ bitflags! {
         const MAIN_MENU        = 0b00010000;
         const FILE_WIDGET      = 0b00100000;
         const EXECUTION_WIDGET = 0b01000000;
+        const LINKS            = 0b10000000;
     }
 }

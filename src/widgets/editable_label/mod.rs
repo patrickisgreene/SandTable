@@ -11,21 +11,49 @@ use bevy::{
         tokens,
     },
     prelude::*,
-    text::FontSourceTemplate,
+    text::{FontSize, FontSourceTemplate},
     ui_widgets::SelectAllOnFocus,
 };
 pub use components::*;
 pub use observers::*;
 pub use plugin::*;
 
-pub fn editable_label(initial: &'static str) -> impl Scene {
+/// Text styling for an [`editable_label`]'s committed-value display -- callers embedding the
+/// widget somewhere with its own heading style (e.g. a node card's title) pass one in instead of
+/// getting the generic text-input-label look. Doesn't affect the edit row's own input field,
+/// which always keeps the standard text-input appearance.
+///
+/// `font` is a font asset path (e.g. `fonts::BOLD`) rather than an already-built
+/// [`FontSourceTemplate`] -- the latter isn't `Copy`/`Clone` outside of a `bsn!` block, where the
+/// macro applies its own implicit conversions that don't apply to a plain struct like this one.
+#[derive(Clone, Copy)]
+pub struct EditableLabelStyle {
+    pub font:      &'static str,
+    pub font_size: FontSize,
+    pub weight:    FontWeight,
+}
+
+impl Default for EditableLabelStyle {
+    fn default() -> Self {
+        Self {
+            font:      fonts::REGULAR,
+            font_size: size::COMPACT_FONT,
+            weight:    FontWeight::NORMAL,
+        }
+    }
+}
+
+pub fn editable_label(initial: impl Into<String>, style: EditableLabelStyle) -> impl Scene {
+    let initial = initial.into();
+    let text = initial.clone();
+
     bsn! {
         Node {
             display: Display::Flex,
             flex_direction: FlexDirection::Row,
             align_items: AlignItems::Center,
         }
-        EditableLabelValue({initial.to_string()})
+        EditableLabelValue({initial})
         Children [
             (
                 Node {
@@ -47,11 +75,11 @@ pub fn editable_label(initial: &'static str) -> impl Scene {
                         }
                         Children [
                             (
-                                Text(initial)
+                                Text(text)
                                 TextFont {
-                                    font: FontSourceTemplate::Handle(fonts::REGULAR),
-                                    font_size: size::COMPACT_FONT,
-                                    weight: FontWeight::NORMAL,
+                                    font: FontSourceTemplate::Handle({style.font}),
+                                    font_size: {style.font_size},
+                                    weight: {style.weight},
                                 }
                                 PropagateOver<TextFont>
                                 ThemeTextColor(tokens::TEXT_INPUT_TEXT)

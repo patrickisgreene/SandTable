@@ -3,7 +3,8 @@ use std::collections::BTreeMap;
 use smol_str::SmolStr;
 
 use crate::{
-    RecordId, SndData, graph::GraphError, listmap::ListMapError, properties::PropertiesError,
+    RecordId, SndConnection, SndData, graph::GraphError, listmap::ListMapError,
+    properties::PropertiesError,
 };
 
 /// Errors that can occur while writing a [`FileEdit`] to disk.
@@ -20,7 +21,7 @@ pub enum SndFileWriteError {
     Io(std::io::Error),
     Encode(bincode::Error),
     Decode(bincode::Error),
-    Graph(Vec<GraphError<BTreeMap<SmolStr, SndData>, SmolStr>>),
+    Graph(Vec<GraphError<BTreeMap<SmolStr, SndData>, SndConnection>>),
     Properties(Vec<PropertiesError<SmolStr, SndData>>),
     Profiles(Vec<ListMapError<RecordId, SmolStr, SndData>>),
     Themes(Vec<ListMapError<SmolStr, SmolStr, SndData>>),

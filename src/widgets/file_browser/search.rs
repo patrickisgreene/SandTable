@@ -49,11 +49,11 @@ pub fn search_bar() -> impl Scene {
                     align_items: AlignItems::Center,
                     align_self: AlignSelf::Stretch,
                     justify_content: JustifyContent::Center,
-                    padding: UiRect::axes(px(6), px(0)),
+                    padding: UiRect::axes(px(6), px(10)),
                 }
                 ThemeBackgroundColor(tokens::TEXT_INPUT_LABEL_BG)
                 Children [
-                    Text("\u{ea6d} ")
+                    (Text("\u{ea6d} ") TextFont { font_size: FontSize::Px(11.)})
                 ]
             ),
             (

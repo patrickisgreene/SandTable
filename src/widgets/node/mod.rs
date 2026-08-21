@@ -22,7 +22,6 @@ use bevy::{
         controls::FeathersDisclosureToggle,
         cursor::EntityCursor,
         display::label,
-        palette,
         rounded_corners::RoundedCorners,
         theme::{ThemeBackgroundColor, ThemeBorderColor},
         tokens,
@@ -33,14 +32,18 @@ use bevy::{
     ui_widgets::checkbox_self_update,
     window::SystemCursorIcon,
 };
-use drag::{collapse_on_toggle, drag_card};
+use drag::{collapse_on_toggle, drag_card, raise_card_on_drag_start};
 pub use plugin::*;
 use smol_str::SmolStr;
 use sndfile::SndData;
 
 use crate::{
-    node::{NodeSpec, NodeStyle, PortDescriptor, PortDirection, Ports},
+    node::{
+        NodeSpec, NodeStyle, PORT_BORDER_RESTING_ALPHA, PortAnchor, PortDescriptor, PortDirection,
+        Ports, port_border_color, port_color,
+    },
     types::Type,
+    widgets::{EditableLabelStyle, editable_label},
 };
 
 /// The `SndData` properties a node was created/last updated with, keyed by field name --
@@ -93,7 +96,7 @@ pub fn node_card(node: &dyn NodeSpec, x: f32, y: f32) -> impl Scene {
             display: Display::Flex,
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::Stretch,
-            width: px(224),
+            //width: px(224),
             border: UiRect::all(px(1)),
             border_radius: BorderRadius::all(px(10)),
             position_type: PositionType::Absolute,
@@ -138,6 +141,16 @@ fn node_body(style: NodeStyle, ports: Ports) -> impl Scene {
             { style.header },
             port_section(ports),
             { style.footer },
+            // Two narrow strips (one per edge) rather than one overlay spanning the whole card:
+            // a `NodeLinksOverlay` exists only so a link's curve is visible where it emerges from
+            // a port *through* the card's own opaque body (see `NodeLinksOverlay`'s docs) --
+            // ports only ever sit against the left/right edges (see `port_row`/`port_socket`), so
+            // a full-card overlay drew that same curve across the entire body, making it visible
+            // through header/footer/property content it should stay hidden behind. `PORT_OVERLAY_WIDTH`
+            // just needs to comfortably clear the socket itself (10px, `padding: px(10)` in from
+            // this edge -- see `port_socket`), which it does with room to spare.
+            node_links_overlay_strip(EdgeSide::Left),
+            node_links_overlay_strip(EdgeSide::Right)
         ]
         NodeBody
     }
@@ -158,6 +171,7 @@ fn node_header(title: String, accent: Color) -> impl Scene {
         ThemeBackgroundColor(tokens::PANE_HEADER_BG)
         EntityCursor::System(SystemCursorIcon::Grab)
         on(drag_card)
+        on(raise_card_on_drag_start)
         Children [
             (
                 @FeathersDisclosureToggle
@@ -173,16 +187,11 @@ fn node_header(title: String, accent: Color) -> impl Scene {
                     flex_grow: 1.0,
                 }
                 Children [
-                    (
-                        Text(title)
-                        TextFont {
-                            font: FontSourceTemplate::Handle(fonts::BOLD),
-                            font_size: size::MEDIUM_FONT,
-                            weight: FontWeight::BOLD,
-                        }
-                        PropagateOver<TextFont>
-                        TextColor(palette::WHITE)
-                    )
+                    editable_label(title, EditableLabelStyle {
+                        font: fonts::BOLD,
+                        font_size: size::MEDIUM_FONT,
+                        weight: FontWeight::BOLD,
+                    })
                 ]
             ),
             (
@@ -193,6 +202,45 @@ fn node_header(title: String, accent: Color) -> impl Scene {
                     border_radius: BorderRadius::all(px(5)),
                 }
                 BackgroundColor({accent})
+            ),
+            (
+                // Empty while expanded; `drag::collapse_on_toggle` moves this card's input
+                // ports here while collapsed, so they stay visible and connectable instead of
+                // disappearing along with the (now `Display::None`) body. `position_type:
+                // Absolute` takes it out of the row above entirely (so it never competes with
+                // the title for space) and anchors it to the header's own left edge, straddling
+                // it (`left: px(-5)`, half the socket's own width) the same way an expanded
+                // port's socket sits right at its row's edge -- stacked vertically
+                // (`flex_direction: Column`) and centered top-to-bottom in case there's more
+                // than one.
+                Node {
+                    position_type: PositionType::Absolute,
+                    left:    px(-5),
+                    top:     px(0),
+                    bottom:  px(0),
+                    display: Display::Flex,
+                    flex_direction: FlexDirection::Column,
+                    justify_content: JustifyContent::Center,
+                    align_items: AlignItems::Center,
+                    row_gap: px(4),
+                }
+                NodeHeaderInputs
+            ),
+            (
+                // Symmetric with the inputs slot above, but anchored to the header's right edge
+                // for this card's output ports.
+                Node {
+                    position_type: PositionType::Absolute,
+                    right:   px(-5),
+                    top:     px(0),
+                    bottom:  px(0),
+                    display: Display::Flex,
+                    flex_direction: FlexDirection::Column,
+                    justify_content: JustifyContent::Center,
+                    align_items: AlignItems::Center,
+                    row_gap: px(4),
+                }
+                NodeHeaderOutputs
             )
         ]
         NodeHeader
@@ -207,22 +255,71 @@ fn node_header(title: String, accent: Color) -> impl Scene {
 #[derive(Component, Clone, Copy, Default)]
 pub struct NodeHeader;
 
-/// Marks the body container so the collapse toggle can find and hide it.
+/// Holds this card's input port sockets while its body is collapsed (see
+/// `drag::collapse_on_toggle`). Empty, and invisible by virtue of having no children, otherwise.
 #[derive(Component, Clone, Copy, Default)]
-struct NodeBody;
+pub struct NodeHeaderInputs;
+
+/// Holds this card's output port sockets while its body is collapsed. See [`NodeHeaderInputs`].
+#[derive(Component, Clone, Copy, Default)]
+pub struct NodeHeaderOutputs;
+
+/// Marks the body container so the collapse toggle can find and hide it. Also read by
+/// `editor::links::systems::sync_links_view`, since collapsing a card (`Node.display =
+/// Display::None`) takes its whole subtree -- including every `PortAnchor` -- out of layout, so
+/// a link's endpoint has to fall back to the card's `NodeHeader` (the only part still laid out)
+/// rather than the port's own now-stale `UiGlobalTransform`.
+#[derive(Component, Clone, Copy, Default)]
+pub struct NodeBody;
+
+/// Marks one of a card's invisible edge-strip overlays (see [`node_links_overlay_strip`]) --
+/// exists purely as a canvas for `editor::links::systems::attach_overlay_material` to attach the
+/// shared `LinksMaterial` to (see its docs), so a connected link's curve stays visible where it
+/// emerges from a port through the card's own opaque body, via the same shader that draws the
+/// links themselves.
+#[derive(Component, Clone, Copy, Default)]
+pub struct NodeLinksOverlay;
+
+/// Which edge of the card a [`node_links_overlay_strip`] hugs.
+#[derive(Clone, Copy)]
+enum EdgeSide {
+    Left,
+    Right,
+}
+
+/// How far in from the card's edge a [`node_links_overlay_strip`] reaches -- just needs to
+/// comfortably clear a port socket (10px wide, `padding: px(10)` in from this same edge -- see
+/// `port_socket`/`node_body`), not the card's full width.
+const PORT_OVERLAY_WIDTH: f32 = 40.0;
+
+/// A narrow, invisible strip hugging one edge of the card, from the port column out past the
+/// card's own border -- see [`NodeLinksOverlay`]'s docs for why this exists at all, and
+/// [`node_body`] for why it's two of these (one per edge) rather than one overlay spanning the
+/// whole card.
+fn node_links_overlay_strip(side: EdgeSide) -> impl Scene {
+    let (left, right) = match side {
+        EdgeSide::Left => (px(-11), Val::Auto),
+        EdgeSide::Right => (Val::Auto, px(-11)),
+    };
+
+    bsn! {
+        Node {
+            position_type: PositionType::Absolute,
+            left:    {left},
+            right:   {right},
+            width:   px(PORT_OVERLAY_WIDTH),
+            top:     px(-10),
+            bottom:  px(-11),
+        }
+        Pickable::IGNORE
+        NodeLinksOverlay
+    }
+}
 
 // ---------------------------------------------------------------------------------------
 // Port section. This is intentionally its own component/function: the port row is the unit
 // that will later be queried (via `PortAnchor`) to find socket positions for drawing links.
 // ---------------------------------------------------------------------------------------
-
-/// Marker + data for a port's connector socket. `GlobalTransform` on this entity is where a
-/// future link-rendering system would anchor a wire.
-#[derive(Component, Clone, Default)]
-struct PortAnchor {
-    name:      SmolStr,
-    direction: PortDirection,
-}
 
 /// The list of port rows for a node.
 fn port_section(ports: Ports) -> impl Scene {
@@ -272,7 +369,7 @@ fn port_row(name: SmolStr, port: PortDescriptor) -> impl Scene {
             column_gap: px(6),
         }
         Children [
-            port_socket(name, direction, color),
+            port_socket(name, direction, ty),
             (
                 Node {
                     display: Display::Flex,
@@ -286,8 +383,10 @@ fn port_row(name: SmolStr, port: PortDescriptor) -> impl Scene {
     }
 }
 
-/// The connector dot. Colored by type, tagged with `PortAnchor` for future linking.
-fn port_socket(name: SmolStr, direction: PortDirection, color: Color) -> impl Scene {
+/// The connector dot. Colored by type, tagged with `PortAnchor` so `editor::links` can find it
+/// as a wire's anchor point and drag-connect target.
+fn port_socket(name: SmolStr, direction: PortDirection, ty: Type) -> impl Scene {
+    let color = port_color(&ty);
     bsn! {
         Node {
             width: px(10),
@@ -297,8 +396,8 @@ fn port_socket(name: SmolStr, direction: PortDirection, color: Color) -> impl Sc
             border_radius: BorderRadius::all(px(5)),
         }
         BackgroundColor({color})
-        BorderColor::all(color.darker(0.12))
-        PortAnchor { name: name, direction: direction }
+        BorderColor::all(port_border_color(&ty, PORT_BORDER_RESTING_ALPHA))
+        PortAnchor { name: name, direction: direction, ty: ty }
     }
 }
 
@@ -317,13 +416,5 @@ fn port_type_label(type_label: String, color: Color) -> impl Scene {
         Node {
             margin: UiRect::top(px(-1)),
         }
-    }
-}
-
-/// A port's color dot comes from its underlying primitive type, whether or not it's wrapped
-/// in an array.
-fn port_color(ty: &Type) -> Color {
-    match ty {
-        Type::Array(primitive) | Type::Primitive(primitive) => primitive.color(),
     }
 }
