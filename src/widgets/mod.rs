@@ -5,6 +5,7 @@ pub mod enum_select;
 pub mod file_browser;
 pub mod file_panel;
 pub mod node;
+pub mod node_context_menu;
 pub mod node_picker;
 pub mod tree_view;
 pub mod types;
@@ -18,6 +19,7 @@ pub use enum_select::*;
 pub use file_browser::*;
 pub use file_panel::*;
 pub use node::*;
+pub use node_context_menu::*;
 pub use node_picker::*;
 pub use tree_view::*;
 pub use types::*;
@@ -33,6 +35,7 @@ impl PluginGroup for WidgetPlugins {
             .add(tree_view::TreeViewPlugin)
             .add(file_browser::FileBrowserPlugin)
             .add(node_picker::NodePickerPlugin)
+            .add(node_context_menu::NodeContextMenuPlugin)
             .add(types::TypeWidgetsPlugin)
             .add(node::NodePlugin)
             .add(editable_label::EditableLabelPlugin)

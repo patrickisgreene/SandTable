@@ -8,9 +8,11 @@
 //! [`NodeWorldPosition`], and [`sync::sync_card_position`] converts that into screen-space
 //! `UiTransform` values every frame based on `EditorCamera`'s current pan/zoom.
 
+mod context_menu_trigger;
 mod drag;
 mod plugin;
 mod properties;
+mod resize;
 mod sync;
 
 use std::collections::BTreeMap;
@@ -23,7 +25,7 @@ use bevy::{
         cursor::EntityCursor,
         display::label,
         rounded_corners::RoundedCorners,
-        theme::{ThemeBackgroundColor, ThemeBorderColor},
+        theme::{ThemeBackgroundColor, ThemeBorderColor, ThemeTextColor},
         tokens,
     },
     prelude::*,
@@ -32,9 +34,12 @@ use bevy::{
     ui_widgets::checkbox_self_update,
     window::SystemCursorIcon,
 };
-use drag::{collapse_on_toggle, drag_card, raise_card_on_drag_start};
+use context_menu_trigger::open_node_context_menu_on_card;
+use drag::collapse_on_toggle;
+pub(crate) use drag::{drag_card, raise_card_on_drag_start};
 pub use plugin::*;
 pub use properties::RespawnNodeBody;
+use resize::{RESIZE_HANDLE_BORDER_WIDTH, RESIZE_HANDLE_SIZE, resize_card, start_resize_drag};
 use smol_str::SmolStr;
 use sndfile::SndData;
 
@@ -79,18 +84,42 @@ pub struct NodePropertyMarker(pub SmolStr);
 #[derive(Component, Clone, Copy, Default)]
 pub struct NodeWorldPosition(pub Vec2);
 
-/// A single node card: header (collapse toggle, title, accent dot) over a body (the node's own
-/// header/footer content, and the port list). `x`/`y` are its initial world-space position on
-/// the canvas; from then on, dragging the header moves it.
+/// The card's own corner radius -- shared with [`resize_handle`] so its corner curvature always
+/// matches, however this is ever tuned.
+const CARD_CORNER_RADIUS: f32 = 10.0;
+
+/// A single node card: an optional header (collapse toggle, title, accent dot) over a body (the
+/// node's own header/footer content, and the port list), plus an optional corner resize handle.
+/// `x`/`y` are its initial world-space position on the canvas.
+///
+/// The header is only spawned when [`NodeStyle::handle`] is `true` -- when it's `false` (e.g.
+/// [`crate::nodes::TextNote`]), the card has no title bar at all, and dragging it by the body
+/// requires holding Control instead (see [`drag::drag_card`]'s docs) since the body is otherwise
+/// where port drag-to-link gestures and ordinary content live. The resize handle is only spawned
+/// when [`NodeStyle::resizable`] is `true` (see [`resize_handle`]).
 pub fn node_card(node: &dyn NodeSpec, x: f32, y: f32) -> impl Scene {
     let title = node.label().to_string();
     let style = node.style();
     let accent = style.color;
+    let show_handle = style.handle;
+    let resizable = style.resizable;
+    let renamable = style.renamable;
     let ports = node.ports();
     let type_path: SmolStr = node
         .get_represented_type_info()
         .map(|info| info.type_path().into())
         .unwrap_or_default();
+
+    let header: Box<dyn SceneList> = if show_handle {
+        Box::new(bsn_list![node_header(title, accent, renamable)])
+    } else {
+        Box::new(bsn_list![])
+    };
+    let handle: Box<dyn SceneList> = if resizable {
+        Box::new(bsn_list![resize_handle(accent)])
+    } else {
+        Box::new(bsn_list![])
+    };
 
     bsn! {
         Node {
@@ -99,7 +128,7 @@ pub fn node_card(node: &dyn NodeSpec, x: f32, y: f32) -> impl Scene {
             align_items: AlignItems::Stretch,
             //width: px(224),
             border: UiRect::all(px(1)),
-            border_radius: BorderRadius::all(px(10)),
+            border_radius: BorderRadius::all(px(CARD_CORNER_RADIUS)),
             position_type: PositionType::Absolute,
             left: px(0),
             top: px(0),
@@ -117,9 +146,11 @@ pub fn node_card(node: &dyn NodeSpec, x: f32, y: f32) -> impl Scene {
             spread_radius: px(-6),
             blur_radius: px(20),
         }]})
+        on(open_node_context_menu_on_card)
         Children [
-            node_header(title, accent),
-            node_body(style, ports)
+            { header },
+            node_body(style, ports),
+            { handle }
         ]
     }
 }
@@ -128,16 +159,39 @@ pub fn node_card(node: &dyn NodeSpec, x: f32, y: f32) -> impl Scene {
 /// list. Split out from [`node_card`] so [`properties::respawn_body`] can rebuild just this
 /// part after a property change, without disturbing the card's position or header.
 fn node_body(style: NodeStyle, ports: Ports) -> impl Scene {
+    // `RoundedCorners::Bottom` assumes `node_header` is sitting above this rounding its own top
+    // corners to match -- true whenever `NodeStyle::handle` is `true` (see `node_card`), but for
+    // a `handle: false` card there's no header at all, so this is the topmost (and only)
+    // background-carrying entity in the card and needs its own top corners rounded too. Getting
+    // this wrong doesn't just leave the top corners square -- the outer card's own 1px border,
+    // rounded to `CARD_CORNER_RADIUS`, curves inward right at those corners while this square
+    // background keeps going straight to the edge, so the border reads as if it's been clipped
+    // off exactly there.
+    let corners = if style.handle {
+        RoundedCorners::Bottom
+    } else {
+        RoundedCorners::All
+    };
+
     bsn! {
         Node {
             display: Display::Flex,
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::Stretch,
+            // `flex_grow: 1.0`/`min_height: px(0)`: without these, a resizable card (see
+            // `resize::resize_card`, which only ever mutates `Node::width`/`height` on the
+            // card's own root) grows its outer box but leaves this -- the only entity actually
+            // carrying `ThemeBackgroundColor` -- at its unstretched content height, so the extra
+            // resized area shows the canvas through rather than the body's own background.
+            flex_grow: 1.0,
+            min_height: px(0),
             row_gap: px(6),
             padding: px(10),
-            border_radius: {RoundedCorners::Bottom.to_border_radius(9.0)},
+            border_radius: {corners.to_border_radius(9.0)},
         }
         ThemeBackgroundColor(tokens::PANE_BODY_BG)
+        on(drag_card)
+        on(raise_card_on_drag_start)
         Children [
             { style.header },
             port_section(ports),
@@ -158,8 +212,31 @@ fn node_body(style: NodeStyle, ports: Ports) -> impl Scene {
 }
 
 /// Card header: a collapse toggle (pinned left), the node's title, and a small accent dot
-/// (pinned right).
-fn node_header(title: String, accent: Color) -> impl Scene {
+/// (pinned right). The title is an [`editable_label`] when [`NodeStyle::renamable`] is `true`;
+/// otherwise it's a plain, permanent label styled identically -- same font/size/weight/color --
+/// so the only visible difference is the missing rename affordance (the pencil button
+/// `editable_label` would otherwise show).
+fn node_header(title: String, accent: Color, renamable: bool) -> impl Scene {
+    let title_style = EditableLabelStyle {
+        font:      fonts::BOLD,
+        font_size: size::MEDIUM_FONT,
+        weight:    FontWeight::BOLD,
+    };
+    let title_label: Box<dyn SceneList> = if renamable {
+        Box::new(bsn_list![editable_label(title, title_style)])
+    } else {
+        Box::new(bsn_list![(
+            Text(title)
+            TextFont {
+                font: FontSourceTemplate::Handle({title_style.font}),
+                font_size: {title_style.font_size},
+                weight: {title_style.weight},
+            }
+            PropagateOver<TextFont>
+            ThemeTextColor(tokens::TEXT_INPUT_TEXT)
+        )])
+    };
+
     bsn! {
         Node {
             display: Display::Flex,
@@ -187,13 +264,7 @@ fn node_header(title: String, accent: Color) -> impl Scene {
                     justify_content: JustifyContent::End,
                     flex_grow: 1.0,
                 }
-                Children [
-                    editable_label(title, EditableLabelStyle {
-                        font: fonts::BOLD,
-                        font_size: size::MEDIUM_FONT,
-                        weight: FontWeight::BOLD,
-                    })
-                ]
+                Children [ { title_label } ]
             ),
             (
                 Node {
@@ -248,11 +319,51 @@ fn node_header(title: String, accent: Color) -> impl Scene {
     }
 }
 
+/// An invisible, slightly-larger-than-it-looks grab handle hugging the card's bottom-right
+/// corner -- only spawned for cards whose [`NodeStyle::resizable`] is `true` (see [`node_card`]).
+/// Only its right/bottom edges get a border (colored to match the card's own), rounded to match
+/// the card's own corner ([`CARD_CORNER_RADIUS`]) so it reads as a natural continuation of the
+/// card's edge rather than a separate shape. `position_type: Absolute` keeps it out of layout
+/// entirely -- it never changes how big the card looks, or takes up space that would otherwise
+/// go to its content -- while [`resize::RESIZE_HANDLE_SIZE`] being bigger than the visible
+/// border gives it a grabbable area past just that thin sliver. Dragging it is handled by
+/// [`resize::start_resize_drag`]/[`resize::resize_card`].
+fn resize_handle(accent: Color) -> impl Scene {
+    let offset = px(-RESIZE_HANDLE_SIZE / 2.0);
+
+    bsn! {
+        Node {
+            position_type: PositionType::Absolute,
+            right:  {offset},
+            bottom: {offset},
+            width:  px(RESIZE_HANDLE_SIZE),
+            height: px(RESIZE_HANDLE_SIZE),
+            border: UiRect {
+                left:   px(0),
+                top:    px(0),
+                right:  px(RESIZE_HANDLE_BORDER_WIDTH),
+                bottom: px(RESIZE_HANDLE_BORDER_WIDTH),
+            },
+            border_radius: BorderRadius {
+                top_left:     px(0),
+                top_right:    px(0),
+                bottom_left:  px(0),
+                bottom_right: px(CARD_CORNER_RADIUS),
+            },
+        }
+        BorderColor::all(accent.with_alpha(0.55))
+        EntityCursor::System(SystemCursorIcon::NwseResize)
+        on(start_resize_drag)
+        on(resize_card)
+    }
+}
+
 /// Marks the header container so the collapse toggle can re-round its corners when the body
 /// is hidden (otherwise the header's square bottom corners poke out past the card's rounded
-/// border once it's the last thing visible). Also the entity `drag_card` is attached to, so
-/// `editor::camera::pan_camera` checks for this (or a descendant of it) being hovered to know
-/// whether a drag is aimed at a card instead of the canvas.
+/// border once it's the last thing visible). Also one of the two entities `drag_card`/
+/// `raise_card_on_drag_start` are attached to (see their docs) -- `editor::camera::pan_camera`
+/// blocks canvas panning whenever a drag starts on any picked UI element, so it doesn't need to
+/// check for this specifically.
 #[derive(Component, Clone, Copy, Default)]
 pub struct NodeHeader;
 

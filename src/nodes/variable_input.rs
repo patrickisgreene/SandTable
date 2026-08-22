@@ -4,7 +4,7 @@ use bevy::prelude::*;
 use smol_str::SmolStr;
 
 use crate::{
-    node::{NodeSpec, PortDescriptor, PortDirection, Ports, ReflectNodeSpec},
+    node::{NodeSpec, NodeStyle, PortDescriptor, PortDirection, Ports, ReflectNodeSpec},
     widgets::variables::{VARIABLE_PORT_PREFIX, VariableType},
 };
 
@@ -22,6 +22,13 @@ pub struct VariableInput {
 
 impl NodeSpec for VariableInput {
     fn category(&self) -> Option<SmolStr> { Some("Control".into()) }
+
+    fn style(&self) -> NodeStyle {
+        NodeStyle {
+            renamable: false,
+            ..Default::default()
+        }
+    }
 
     fn ports(&self) -> Ports {
         self.entries
