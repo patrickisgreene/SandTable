@@ -1,19 +1,39 @@
 mod add_node;
 mod delete_node;
 mod duplicate_node;
+mod enter_subgraph;
+mod exit_to_root;
+mod load_viewed_graph;
 mod open_node_context_menu;
+mod open_save_as_panel;
 mod pick_node;
 mod pull_target;
 mod push_target;
+mod resolve_save_conflict;
+mod save_workspace;
+mod save_workspace_as;
+mod subgraph_support;
+
+use std::path::PathBuf;
 
 pub use add_node::*;
 use bevy::prelude::*;
 pub use delete_node::*;
 pub use duplicate_node::*;
+pub use enter_subgraph::*;
+pub use exit_to_root::*;
+pub use load_viewed_graph::*;
 pub use open_node_context_menu::*;
+pub use open_save_as_panel::*;
 pub use pick_node::*;
 pub use pull_target::*;
 pub use push_target::*;
+pub use resolve_save_conflict::*;
+pub use save_workspace::*;
+pub use save_workspace_as::*;
+use sndfile::ConflictResolution;
+
+use super::persistence::ConflictTarget;
 
 pub trait EditorCommandsExt {
     fn pick_node(&mut self, position: Vec2);
@@ -23,6 +43,12 @@ pub trait EditorCommandsExt {
     fn delete_node(&mut self, node: Entity);
     fn pull_target(&mut self, node: Entity);
     fn push_target(&mut self, node: Entity);
+    fn enter_subgraph(&mut self, node: Entity);
+    fn exit_to_root(&mut self);
+    fn save_workspace(&mut self);
+    fn save_workspace_as(&mut self, path: PathBuf);
+    fn open_save_as_panel(&mut self);
+    fn resolve_save_conflict(&mut self, target: ConflictTarget, resolution: ConflictResolution);
 }
 
 impl<'w, 's> EditorCommandsExt for Commands<'w, 's> {
@@ -41,4 +67,18 @@ impl<'w, 's> EditorCommandsExt for Commands<'w, 's> {
     fn pull_target(&mut self, node: Entity) { self.queue(PullTarget { node }) }
 
     fn push_target(&mut self, node: Entity) { self.queue(PushTarget { node }) }
+
+    fn enter_subgraph(&mut self, node: Entity) { self.queue(EnterSubgraph { node }) }
+
+    fn exit_to_root(&mut self) { self.queue(ExitToRoot) }
+
+    fn save_workspace(&mut self) { self.queue(SaveWorkspace) }
+
+    fn save_workspace_as(&mut self, path: PathBuf) { self.queue(SaveWorkspaceAs { path }) }
+
+    fn open_save_as_panel(&mut self) { self.queue(OpenSaveAsPanel) }
+
+    fn resolve_save_conflict(&mut self, target: ConflictTarget, resolution: ConflictResolution) {
+        self.queue(ResolveSaveConflict { target, resolution })
+    }
 }

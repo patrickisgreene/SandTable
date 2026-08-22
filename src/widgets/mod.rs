@@ -1,26 +1,34 @@
 pub mod backdrop;
+pub mod breadcrumb;
+pub mod conflict_panel;
 pub mod context_menu;
 pub mod editable_label;
 pub mod enum_select;
 pub mod file_browser;
 pub mod file_panel;
+mod icon;
 pub mod node;
 pub mod node_context_menu;
 pub mod node_picker;
+pub mod save_as_panel;
 pub mod tree_view;
 pub mod types;
 pub mod variables;
 
 pub use backdrop::*;
 use bevy::{app::PluginGroupBuilder, prelude::*};
+pub use breadcrumb::*;
+pub use conflict_panel::*;
 pub use context_menu::*;
 pub use editable_label::*;
 pub use enum_select::*;
 pub use file_browser::*;
 pub use file_panel::*;
+pub use icon::*;
 pub use node::*;
 pub use node_context_menu::*;
 pub use node_picker::*;
+pub use save_as_panel::*;
 pub use tree_view::*;
 pub use types::*;
 pub use variables::*;
@@ -41,5 +49,8 @@ impl PluginGroup for WidgetPlugins {
             .add(editable_label::EditableLabelPlugin)
             .add(file_panel::FilePanelPlugin)
             .add(variables::VariablesPlugin)
+            .add(breadcrumb::BreadcrumbPlugin)
+            .add(save_as_panel::SaveAsPanelPlugin)
+            .add(conflict_panel::ConflictPanelPlugin)
     }
 }

@@ -17,7 +17,7 @@ use crate::{
     graph::{GraphEdit, GraphEditOperations},
 };
 
-#[derive(Default, Deref, DerefMut, Serialize, Deserialize)]
+#[derive(Debug, Default, Deref, DerefMut, Serialize, Deserialize)]
 #[serde(bound = "N: Serialize + DeserializeOwned, L: Serialize + DeserializeOwned")]
 pub struct GraphDatabase<N: GraphNode, L: GraphLink> {
     checksum: u64,
@@ -165,6 +165,32 @@ impl<N: GraphNode, L: GraphLink> GraphDatabase<N, L> {
             .ok_or(GraphError::InvalidGraphId(graph))
     }
 
+    /// Every modification recorded after the revision whose `checksum_after`
+    /// matches `checksum`, concatenated in revision order. If no revision
+    /// matches (the caller's view predates every revision we have, or the
+    /// graph was reset), every revision is treated as "since" -- the same
+    /// fallback `revise` uses when scoping conflict detection.
+    pub fn revisions_since(
+        &self,
+        graph: GraphId,
+        checksum: u64,
+    ) -> Result<GraphEditOperations<N, L>, GraphError<N, L>> {
+        let graph_revisions = self.get(&graph).ok_or(GraphError::InvalidGraphId(graph))?;
+
+        let boundary = graph_revisions
+            .iter()
+            .rposition(|rev| rev.checksum_after == checksum)
+            .map(|index| index + 1)
+            .unwrap_or(0);
+
+        let mut ops = GraphEditOperations::<N, L>::new();
+        for rev in graph_revisions.iter().skip(boundary) {
+            ops.extend(rev.modifications.iter().cloned());
+        }
+
+        Ok(ops)
+    }
+
     pub fn revise(
         &mut self,
         graph: GraphId,
@@ -227,25 +253,8 @@ impl<N: GraphNode, L: GraphLink> GraphDatabase<N, L> {
         }
 
         if db_modified {
-            let conflicts = {
-                let graph_revisions = self.graph_revisions_mut(graph).map_err(|x| vec![x; 1])?;
-                // Find the newest revision the caller has incorporated (its
-                // recorded checksum matches the caller's last-seen checksum).
-                // Revisions after it are "new"; if none match, fall back to
-                // treating every revision as new.
-                let boundary = graph_revisions
-                    .iter()
-                    .rposition(|rev| rev.checksum_after == db_checksum)
-                    .map(|index| index + 1)
-                    .unwrap_or(0);
-
-                let mut remote = GraphEditOperations::<N, L>::new();
-                for rev in graph_revisions.iter().skip(boundary) {
-                    remote.extend(rev.modifications.iter().cloned());
-                }
-
-                operations.conflicts_with(&remote)
-            };
+            let remote = self.revisions_since(graph, db_checksum).map_err(|x| vec![x; 1])?;
+            let conflicts = operations.conflicts_with(&remote);
 
             if !conflicts.is_empty() {
                 return Err(vec![GraphError::Conflict(conflicts)]);

@@ -1,4 +1,7 @@
-use bevy::{prelude::*, ui_widgets::{Activate, ValueChange}};
+use bevy::{
+    prelude::*,
+    ui_widgets::{Activate, ValueChange},
+};
 use sndfile::SndData;
 
 use super::{

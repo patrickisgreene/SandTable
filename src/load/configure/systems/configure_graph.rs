@@ -1,8 +1,8 @@
 use bevy::prelude::*;
-use sndfile::SndContents;
+use sndfile::{SndContents, SndStoreChecksums};
 
 use crate::{
-    core::{WorkspaceActiveGraph, WorkspaceHandle},
+    core::{WorkspaceActiveGraph, WorkspaceHandle, WorkspaceSaveBaseline, WorkspaceViewedGraph},
     load::configure::ConfigureTask,
 };
 
@@ -18,11 +18,17 @@ pub fn configure_graph(
     }
     if let Some(file) = files.get(&**handle) {
         let state = file.properties.state();
-        let active_theme = state
+        let active_graph = state
             .entries
             .get("active_graph")
             .map(|x| x.clone().unwrap_uuid());
-        commands.insert_resource(WorkspaceActiveGraph(active_theme));
+        commands.insert_resource(WorkspaceActiveGraph(active_graph));
+        // The canvas always starts out showing the root graph -- entering/exiting a subgraph
+        // is the only thing that ever changes this afterwards (see `EnterSubgraph`/`ExitToRoot`).
+        commands.insert_resource(WorkspaceViewedGraph(active_graph));
+        // The sync point every later save diffs a fresh on-disk read against -- see
+        // `editor::persistence::save_workspace`.
+        commands.insert_resource(WorkspaceSaveBaseline(SndStoreChecksums::of(file)));
         tasks.remove(ConfigureTask::ACTIVE_GRAPH);
         *done = true;
     }

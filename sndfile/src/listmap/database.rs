@@ -14,7 +14,7 @@ use super::{
 };
 use crate::SndData;
 
-#[derive(Default, Deref, DerefMut, Serialize, Deserialize)]
+#[derive(Debug, Default, Deref, DerefMut, Serialize, Deserialize)]
 pub struct ListMapDatabase<K: ListMapKey, K2: ListMapKey, V: ListMapValue> {
     checksum: u64,
     #[deref]
@@ -183,6 +183,32 @@ impl<K: ListMapKey, K2: ListMapKey, V: ListMapValue> ListMapDatabase<K, K2, V> {
             .ok_or(ListMapError::InvalidListMapId(map))
     }
 
+    /// Every modification recorded after the revision whose `checksum_after`
+    /// matches `checksum`, concatenated in revision order. If no revision
+    /// matches (the caller's view predates every revision we have, or the
+    /// map was reset), every revision is treated as "since" -- the same
+    /// fallback `revise` uses when scoping conflict detection.
+    pub fn revisions_since(
+        &self,
+        map: ListMapId,
+        checksum: u64,
+    ) -> Result<ListMapEditOperations<K, K2, V>, ListMapError<K, K2, V>> {
+        let map_revisions = self.get(&map).ok_or(ListMapError::InvalidListMapId(map))?;
+
+        let boundary = map_revisions
+            .iter()
+            .rposition(|rev| rev.checksum_after == checksum)
+            .map(|index| index + 1)
+            .unwrap_or(0);
+
+        let mut ops = ListMapEditOperations::<K, K2, V>::new();
+        for rev in map_revisions.iter().skip(boundary) {
+            ops.extend(rev.modifications.iter().cloned());
+        }
+
+        Ok(ops)
+    }
+
     pub fn revise(
         &mut self,
         map: ListMapId,
@@ -202,25 +228,8 @@ impl<K: ListMapKey, K2: ListMapKey, V: ListMapValue> ListMapDatabase<K, K2, V> {
         let id = ListMapRevisionId::new_v4();
 
         if db_modified {
-            let conflicts = {
-                let map_revisions = self.map_revisions_mut(map).map_err(|x| vec![x; 1])?;
-                // Find the newest revision the caller has incorporated (its
-                // recorded checksum matches the caller's last-seen checksum).
-                // Revisions after it are "new"; if none match, fall back to
-                // treating every revision as new.
-                let boundary = map_revisions
-                    .iter()
-                    .rposition(|rev| rev.checksum_after == db_checksum)
-                    .map(|index| index + 1)
-                    .unwrap_or(0);
-
-                let mut remote = ListMapEditOperations::<K, K2, V>::new();
-                for rev in map_revisions.iter().skip(boundary) {
-                    remote.extend(rev.modifications.iter().cloned());
-                }
-
-                operations.conflicts_with(&remote)
-            };
+            let remote = self.revisions_since(map, db_checksum).map_err(|x| vec![x; 1])?;
+            let conflicts = operations.conflicts_with(&remote);
 
             if !conflicts.is_empty() {
                 return Err(vec![ListMapError::Conflict(conflicts)]);

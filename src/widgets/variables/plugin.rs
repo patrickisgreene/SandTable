@@ -3,8 +3,8 @@ use bevy::{ecs::observer::Observer, prelude::*};
 use super::{
     VariableType, Variables,
     observers::{
-        on_bool_value_changed, on_f32_value_changed, on_f64_value_changed,
-        on_i32_value_changed, on_i64_value_changed, on_variable_type_selected,
+        on_bool_value_changed, on_f32_value_changed, on_f64_value_changed, on_i32_value_changed,
+        on_i64_value_changed, on_variable_type_selected,
     },
     sync::{
         sync_variable_names, sync_variable_node_ports, sync_variable_rows,

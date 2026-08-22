@@ -10,10 +10,12 @@
 
 mod context_menu_trigger;
 mod drag;
+mod persistence_sync;
 mod plugin;
 mod properties;
 mod resize;
 mod sync;
+mod title_sync;
 
 use std::collections::BTreeMap;
 
@@ -36,12 +38,13 @@ use bevy::{
 };
 use context_menu_trigger::open_node_context_menu_on_card;
 use drag::collapse_on_toggle;
-pub(crate) use drag::{drag_card, raise_card_on_drag_start};
+pub(crate) use drag::{drag_card, flush_position_on_drag_end, raise_card_on_drag_start};
 pub use plugin::*;
 pub use properties::RespawnNodeBody;
 use resize::{RESIZE_HANDLE_BORDER_WIDTH, RESIZE_HANDLE_SIZE, resize_card, start_resize_drag};
 use smol_str::SmolStr;
 use sndfile::SndData;
+use title_sync::NodeTitleField;
 
 use crate::{
     node::{
@@ -84,20 +87,31 @@ pub struct NodePropertyMarker(pub SmolStr);
 #[derive(Component, Clone, Copy, Default)]
 pub struct NodeWorldPosition(pub Vec2);
 
+/// A card's stable identity in the graph's CRDT storage -- generated fresh (`Uuid::new_v4()`)
+/// when a card is created by the user, or read back from storage when a card is spawned by the
+/// graph load path. `editor::persistence`'s write hooks key every `GraphEdit` they emit off this,
+/// resolving "which card" an entity belongs to the same way [`drag::find_card`] resolves
+/// [`NodeWorldPosition`] -- either marker works for that ancestor walk since both live on the
+/// same card-root entity.
+#[derive(Component, Clone, Copy, Default)]
+pub struct NodeGraphId(pub sndfile::GraphNodeId);
+
 /// The card's own corner radius -- shared with [`resize_handle`] so its corner curvature always
 /// matches, however this is ever tuned.
 const CARD_CORNER_RADIUS: f32 = 10.0;
 
 /// A single node card: an optional header (collapse toggle, title, accent dot) over a body (the
 /// node's own header/footer content, and the port list), plus an optional corner resize handle.
-/// `x`/`y` are its initial world-space position on the canvas.
+/// `id` is its stable [`NodeGraphId`] -- a fresh `Uuid::new_v4()` from a caller creating a new
+/// card (`AddNode`/`DuplicateNode`), or one read back from storage when the graph load path
+/// reconstructs an existing card. `x`/`y` are its initial world-space position on the canvas.
 ///
 /// The header is only spawned when [`NodeStyle::handle`] is `true` -- when it's `false` (e.g.
 /// [`crate::nodes::TextNote`]), the card has no title bar at all, and dragging it by the body
 /// requires holding Control instead (see [`drag::drag_card`]'s docs) since the body is otherwise
 /// where port drag-to-link gestures and ordinary content live. The resize handle is only spawned
 /// when [`NodeStyle::resizable`] is `true` (see [`resize_handle`]).
-pub fn node_card(node: &dyn NodeSpec, x: f32, y: f32) -> impl Scene {
+pub fn node_card(node: &dyn NodeSpec, id: sndfile::GraphNodeId, x: f32, y: f32) -> impl Scene {
     let title = node.label().to_string();
     let style = node.style();
     let accent = style.color;
@@ -134,6 +148,7 @@ pub fn node_card(node: &dyn NodeSpec, x: f32, y: f32) -> impl Scene {
             top: px(0),
         }
         NodeWorldPosition({Vec2::new(x, y)})
+        NodeGraphId({id})
         UiTransform::default()
         NodeProperties::default()
         NodeTypePath({type_path})
@@ -191,6 +206,7 @@ fn node_body(style: NodeStyle, ports: Ports) -> impl Scene {
         }
         ThemeBackgroundColor(tokens::PANE_BODY_BG)
         on(drag_card)
+        on(flush_position_on_drag_end)
         on(raise_card_on_drag_start)
         Children [
             { style.header },
@@ -215,7 +231,10 @@ fn node_body(style: NodeStyle, ports: Ports) -> impl Scene {
 /// (pinned right). The title is an [`editable_label`] when [`NodeStyle::renamable`] is `true`;
 /// otherwise it's a plain, permanent label styled identically -- same font/size/weight/color --
 /// so the only visible difference is the missing rename affordance (the pencil button
-/// `editable_label` would otherwise show).
+/// `editable_label` would otherwise show). Tagged [`NodeTitleField`] so [`title_sync::sync_node_title`]
+/// can persist a committed rename into the card's own `NodeProperties["name"]` -- most node types
+/// never read that back, but e.g. `nodes::Subgraph`/`SubgraphInput`/`SubgraphOutput` fold it into
+/// their own [`crate::node::NodeSpec::label`] (and, for the latter two, their port name).
 fn node_header(title: String, accent: Color, renamable: bool) -> impl Scene {
     let title_style = EditableLabelStyle {
         font:      fonts::BOLD,
@@ -223,7 +242,7 @@ fn node_header(title: String, accent: Color, renamable: bool) -> impl Scene {
         weight:    FontWeight::BOLD,
     };
     let title_label: Box<dyn SceneList> = if renamable {
-        Box::new(bsn_list![editable_label(title, title_style)])
+        Box::new(bsn_list![(editable_label(title, title_style) NodeTitleField)])
     } else {
         Box::new(bsn_list![(
             Text(title)
@@ -249,6 +268,7 @@ fn node_header(title: String, accent: Color, renamable: bool) -> impl Scene {
         ThemeBackgroundColor(tokens::PANE_HEADER_BG)
         EntityCursor::System(SystemCursorIcon::Grab)
         on(drag_card)
+        on(flush_position_on_drag_end)
         on(raise_card_on_drag_start)
         Children [
             (

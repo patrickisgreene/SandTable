@@ -146,3 +146,53 @@ fn revise_compacts_beyond_max_revision_count() {
     let state = db.current_revision_state(map).unwrap();
     assert_eq!(state.entries.get(&1).map(|x| x.get(&1)).flatten(), Some(&3));
 }
+
+#[test]
+fn revisions_since_the_current_checksum_is_empty() {
+    // Unlike `seed_revision` (which only stamps the pushed revision's
+    // `checksum_after`, not the database's own cached checksum), `revise`
+    // keeps both in sync -- exactly what `revisions_since` needs to find a
+    // real boundary match.
+    let (mut db, map) = db_with_map();
+    db.revise(map, 0, ops(vec![insert(1, 1, 1)])).unwrap();
+
+    assert_eq!(db.revisions_since(map, db.checksum()).unwrap(), empty_ops());
+}
+
+#[test]
+fn revisions_since_returns_everything_added_after_a_checksum() {
+    let (mut db, map) = db_with_map();
+    db.revise(map, 0, ops(vec![insert(1, 1, 1)])).unwrap();
+    let before_r2 = db.checksum();
+    db.revise(map, before_r2, ops(vec![insert(2, 2, 2)]))
+        .unwrap();
+
+    assert_eq!(
+        db.revisions_since(map, before_r2).unwrap(),
+        ops(vec![insert(2, 2, 2)])
+    );
+}
+
+#[test]
+fn revisions_since_an_unknown_checksum_returns_full_history() {
+    let (mut db, map) = db_with_map();
+    db.revise(map, 0, ops(vec![insert(1, 1, 1)])).unwrap();
+    let before_r2 = db.checksum();
+    db.revise(map, before_r2, ops(vec![insert(2, 2, 2)]))
+        .unwrap();
+
+    assert_eq!(
+        db.revisions_since(map, 0).unwrap(),
+        ops(vec![insert(1, 1, 1), insert(2, 2, 2)])
+    );
+}
+
+#[test]
+fn revisions_since_rejects_unknown_map() {
+    let (db, _) = db_with_map();
+    let missing = map_id();
+    assert_eq!(
+        db.revisions_since(missing, 0).unwrap_err(),
+        ListMapError::InvalidListMapId(missing)
+    );
+}

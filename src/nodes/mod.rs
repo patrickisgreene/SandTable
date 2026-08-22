@@ -3,6 +3,7 @@ mod math_operation;
 mod path_exists;
 mod read_file;
 mod str_contains;
+mod subgraph;
 mod text_note;
 mod variable_input;
 mod variable_output;
@@ -13,6 +14,7 @@ pub use math_operation::*;
 pub use path_exists::*;
 pub use read_file::*;
 pub use str_contains::*;
+pub use subgraph::*;
 use text_note::sync_note_text;
 pub use text_note::*;
 pub use variable_input::*;
@@ -30,6 +32,9 @@ impl Plugin for NodesPlugin {
             .register_type::<VariableInput>()
             .register_type::<VariableOutput>()
             .register_type::<TextNote>()
+            .register_type::<Subgraph>()
+            .register_type::<SubgraphInput>()
+            .register_type::<SubgraphOutput>()
             .add_systems(Update, sync_note_text);
     }
 }

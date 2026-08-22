@@ -3,12 +3,19 @@ use bevy::{
     prelude::*,
     window::{PrimaryWindow, Window},
 };
+use sndfile::{
+    SndConnection, SndConnectionQuality,
+    graph::{GraphEdit, GraphEditOperations},
+};
 
 use crate::{
-    editor::links::{Link, LinkCurve, LinkDragState, Links},
+    editor::{
+        links::{Link, LinkCurve, LinkDragState, Links},
+        persistence::{GraphWriter, resolve_graph_id},
+    },
     node::{NodeRegistry, PORT_BORDER_RESTING_ALPHA, PortAnchor, PortDirection, port_border_color},
     types::{ConversionResult, Type},
-    widgets::node::{NodeProperties, NodeTypePath},
+    widgets::node::{NodeGraphId, NodeProperties, NodeTypePath},
 };
 
 /// How close (in physical pixels) the cursor needs to be to a compatible port, while dragging a
@@ -131,9 +138,12 @@ pub fn update_port_drag(
 pub fn end_port_drag(
     drag: On<Pointer<DragEnd>>,
     ports: Query<&PortAnchor>,
+    parents: Query<&ChildOf>,
+    graph_ids: Query<&NodeGraphId>,
     mut border_colors: Query<&mut BorderColor>,
     mut links: ResMut<Links>,
     mut state: ResMut<LinkDragState>,
+    mut writer: GraphWriter,
 ) {
     if drag.event.button != PointerButton::Primary {
         return;
@@ -147,6 +157,7 @@ pub fn end_port_drag(
         origin,
         origin_direction,
         candidate,
+        candidate_result,
         ..
     } = *state
     else {
@@ -176,6 +187,31 @@ pub fn end_port_drag(
             "end_port_drag: created link {from:?} -> {to:?}, total links now {}",
             links.0.len()
         );
+
+        if let (Ok(from_anchor), Ok(to_anchor)) = (ports.get(from), ports.get(to))
+            && let Some(from_id) = resolve_graph_id(from, &parents, &graph_ids)
+            && let Some(to_id) = resolve_graph_id(to, &parents, &graph_ids)
+        {
+            let quality = match candidate_result {
+                Some(ConversionResult::Cast) => SndConnectionQuality::Lossy,
+                Some(ConversionResult::Risky) => SndConnectionQuality::Failable,
+                // `update_port_drag` only ever sets a candidate when `negotiate_type` returns
+                // `None`/`Cast`/`Risky` (`WithNode` is filtered out there), so this covers both
+                // `None` and the unreachable-in-practice `WithNode`/absent cases.
+                _ => SndConnectionQuality::Solid,
+            };
+            let mut ops = GraphEditOperations::new();
+            ops.push(GraphEdit::LinkGraphNode(
+                from_id,
+                to_id,
+                SndConnection {
+                    from_port: from_anchor.name.clone(),
+                    to_port: to_anchor.name.clone(),
+                    quality,
+                },
+            ));
+            writer.revise(ops);
+        }
     } else {
         info!("end_port_drag: no candidate on drop, cancelled");
     }

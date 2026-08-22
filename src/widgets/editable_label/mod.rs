@@ -7,7 +7,7 @@ use bevy::{
     feathers::{
         constants::{fonts, size},
         controls::{ButtonVariant, FeathersButton, FeathersTextInput, FeathersTextInputContainer},
-        theme::{ThemeTextColor, ThemedText},
+        theme::ThemeTextColor,
         tokens,
     },
     prelude::*,
@@ -17,6 +17,8 @@ use bevy::{
 pub use components::*;
 pub use observers::*;
 pub use plugin::*;
+
+use crate::widgets::icon;
 
 /// Text styling for an [`editable_label`]'s committed-value display -- callers embedding the
 /// widget somewhere with its own heading style (e.g. a node card's title) pass one in instead of
@@ -89,7 +91,7 @@ pub fn editable_label(initial: impl Into<String>, style: EditableLabelStyle) -> 
                     ),
                     (
                         @FeathersButton {
-                            @caption: bsn! { Text("\u{f040} ") ThemedText },
+                            @caption: bsn! { icon("\u{f040}", 18.0) },
                             @variant: ButtonVariant::Plain,
                         }
                         on(start_edit)
@@ -119,14 +121,14 @@ pub fn editable_label(initial: impl Into<String>, style: EditableLabelStyle) -> 
                     ),
                     (
                         @FeathersButton {
-                            @caption: bsn! { Text("\u{f073a} ") ThemedText },
+                            @caption: bsn! { icon("\u{f073a}", 18.0) },
                             @variant: ButtonVariant::Plain,
                         }
                         on(cancel_edit)
                     ),
                     (
                         @FeathersButton {
-                            @caption: bsn! { Text("\u{eab2} ") ThemedText },
+                            @caption: bsn! { icon("\u{eab2}", 18.0) },
                             @variant: ButtonVariant::Primary,
                         }
                         AcceptButton

@@ -66,6 +66,5 @@ derive_more.workspace = true
 pretty-type-name.workspace = true
 bevy = { workspace = true, default-features = true, features = [
     "bevy_feathers",
-    "file_watcher",
     "debug",
 ] }

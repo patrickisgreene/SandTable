@@ -127,6 +127,7 @@ fn non_sandtable_paths_fall_through_to_the_wrapped_reader() {
 
     let reader = SndReader::<()> {
         inner:    Box::new(FileAssetReader::new(&dir)),
+        root:     dir.clone(),
         _phantom: Default::default(),
     };
     let mut bytes = Vec::new();

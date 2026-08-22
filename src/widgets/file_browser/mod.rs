@@ -1,7 +1,9 @@
 //! File browser widget: a bordered panel with a search bar, a tag filter bar, and a scrollable
 //! [`TreeView`](crate::widgets::tree_view) listing the contents of a directory given at spawn
 //! time. Nothing happens on click except expand/collapse and tag filtering -- there's no real
-//! file-opening behavior yet.
+//! file-opening behavior yet. Optionally carries a filename input row too (see
+//! [`FileBrowserNameInput`]), for callers that need the user to name a new file rather than pick
+//! an existing one -- e.g. `widgets::save_as_panel`.
 
 mod plugin;
 mod search;
@@ -17,6 +19,8 @@ use std::{
 use bevy::{
     color::palettes::tailwind,
     feathers::{
+        controls::FeathersTextInput,
+        display::label,
         theme::{ThemeBackgroundColor, ThemeBorderColor},
         tokens,
     },
@@ -27,6 +31,13 @@ pub use search::*;
 pub use tag_filter_bar::*;
 
 use crate::widgets::{TreeEntry, collect_tags, tree_view};
+
+/// Marks the optional filename input added by `file_browser(path, name_field: true)`. Not
+/// synced to any component/resource as the user types -- callers read its current
+/// `bevy::text::EditableText` value directly at the point they need it (e.g. on a Save button
+/// click), the same way `node_picker`/`variables` read text inputs elsewhere in this codebase.
+#[derive(Component, Clone, Copy, Default)]
+pub struct FileBrowserNameInput;
 
 const MAX_DEPTH: usize = 2;
 const MAX_ENTRIES_PER_DIR: usize = 10;
@@ -43,8 +54,10 @@ const COLOR_PALETTE: [Srgba; 8] = [
 ];
 
 /// A bordered panel: a search bar, a tag filter bar, then a scrollable tree of `path`'s
-/// contents.
-pub fn file_browser(path: impl Into<PathBuf>) -> impl Scene {
+/// contents. With `name_field: true`, also adds a [`FileBrowserNameInput`] row above the tree --
+/// for a Save-As flow where the browser is shown for context (so the user can see what's already
+/// there) but the actual target is a typed filename, not a click on an existing entry.
+pub fn file_browser(path: impl Into<PathBuf>, name_field: bool) -> impl Scene {
     let entries = read_dir_tree(&path.into(), 0);
 
     let mut tags: Vec<&'static str> = Vec::new();
@@ -52,6 +65,12 @@ pub fn file_browser(path: impl Into<PathBuf>) -> impl Scene {
     tags.sort_unstable();
     tags.dedup();
     let chips: Vec<_> = tags.into_iter().map(tag_filter_chip).collect();
+
+    let name_row: Box<dyn SceneList> = if name_field {
+        Box::new(bsn_list![name_input_row()])
+    } else {
+        Box::new(bsn_list![])
+    };
 
     bsn! {
         Node {
@@ -82,7 +101,32 @@ pub fn file_browser(path: impl Into<PathBuf>) -> impl Scene {
                 ThemeBorderColor(tokens::PANE_HEADER_DIVIDER)
                 Children [ { chips } ]
             ),
+            { name_row },
             tree_view(entries)
+        ]
+    }
+}
+
+/// The optional Save-As filename row -- a plain label plus a [`FileBrowserNameInput`]-marked
+/// text field, read directly (not synced to a component/resource) by whoever spawned this
+/// browser with `name_field: true`.
+fn name_input_row() -> impl Scene {
+    bsn! {
+        Node {
+            display: Display::Flex,
+            flex_direction: FlexDirection::Row,
+            align_items: AlignItems::Center,
+            column_gap: px(8),
+        }
+        Children [
+            label("Name"),
+            (
+                FileBrowserNameInput
+                @FeathersTextInput {
+                    @max_characters: 60usize,
+                }
+                Node { flex_grow: 1.0 }
+            )
         ]
     }
 }

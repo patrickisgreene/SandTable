@@ -17,9 +17,15 @@ use crate::{
     graph::GraphLink,
 };
 
-/// The directory (relative to [`FileAssetReader::get_base_path`]) assets are
-/// loaded from — matches the root [`SndAssetSourcePlugin`] registers
-/// the default asset source against. Shared so the two never drift apart.
+/// The default directory (relative to [`FileAssetReader::get_base_path`])
+/// assets are loaded from when [`SndAssetSourcePlugin`] is built via
+/// `Default`/[`SndAssetSourcePlugin::default`] rather than
+/// [`SndAssetSourcePlugin::new`]. A caller that wants assets to live at an
+/// absolute, caller-chosen directory instead — e.g. so `get_base_path`'s own
+/// quirks (`CARGO_MANIFEST_DIR` under `cargo run`, the executable's
+/// directory otherwise) never come into it — should use `new` with an
+/// absolute path: `PathBuf::join` discards the base entirely when the
+/// joined path is itself absolute, so this same plumbing works for both.
 const ASSET_ROOT: &str = "assets";
 
 /// The extension `FileReader`-backed CRDT files are recognized by. Only
@@ -52,12 +58,31 @@ pub use saver::SndAssetSaver;
 /// plugin must be added before `DefaultPlugins`, unlike
 /// [`SndAssetLoaderPlugin`], which must come after it.
 pub struct SndAssetSourcePlugin<T> {
+    /// Where assets are read from, passed to `AssetSource::get_default_reader` verbatim -- see
+    /// that function's own path-joining behavior for why an absolute path here means "exactly
+    /// this directory, ignore `get_base_path`" rather than "relative to it".
+    root:     PathBuf,
     _phantom: PhantomData<T>,
 }
 
 impl<T> Default for SndAssetSourcePlugin<T> {
     fn default() -> Self {
         Self {
+            root:     PathBuf::from(ASSET_ROOT),
+            _phantom: PhantomData,
+        }
+    }
+}
+
+impl<T> SndAssetSourcePlugin<T> {
+    /// Reads assets from `root` instead of the default `<get_base_path>/assets`. Pass an
+    /// absolute path to make `root` the asset directory outright, regardless of where
+    /// `get_base_path` resolves to (`CARGO_MANIFEST_DIR` under `cargo run`, the executable's own
+    /// directory otherwise) -- e.g. a CLI app that wants its assets rooted at the directory the
+    /// user actually launched it from, or at the parent of a file the user opened.
+    pub fn new(root: impl Into<PathBuf>) -> Self {
+        Self {
+            root:     root.into(),
             _phantom: PhantomData,
         }
     }
@@ -65,12 +90,16 @@ impl<T> Default for SndAssetSourcePlugin<T> {
 
 impl<T: GraphLink> Plugin for SndAssetSourcePlugin<T> {
     fn build(&self, app: &mut App) {
+        let root = self.root.clone();
         app.register_asset_source(
             AssetSourceId::Default,
-            AssetSourceBuilder::new(|| {
+            AssetSourceBuilder::new(move || {
                 Box::new(SndReader::<T> {
                     // This is the default reader for the current platform
-                    inner:    AssetSource::get_default_reader(ASSET_ROOT.to_string())(),
+                    inner:    AssetSource::get_default_reader(
+                        root.to_string_lossy().into_owned(),
+                    )(),
+                    root:     root.clone(),
                     _phantom: Default::default(),
                 })
             }),

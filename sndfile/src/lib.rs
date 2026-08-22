@@ -15,11 +15,14 @@ use std::{
 };
 
 use bevy::platform::hash::FixedState;
-pub use data::{SndConnection, SndData};
+pub use data::{SndConnection, SndConnectionQuality, SndData};
 pub use reader::{SndFileReadError, SndFileReader};
 use serde::{Deserialize, Serialize};
 use smol_str::SmolStr;
-pub use writer::{SndFileEdit, SndFileWriteError, SndFileWriter};
+pub use writer::{
+    ConflictResolution, SndConflictResolutions, SndFileEdit, SndFileWriteError, SndFileWriter,
+    SndSaveConflicts, SndSaveResult, SndStoreChecksums,
+};
 
 /// The `<file>.lock` sidecar path for a given data file path. Shared by
 /// [`FileWriter`] and [`FileReader`] so they always agree on which lock
@@ -37,7 +40,7 @@ pub(crate) fn lock_path_for(path: &Path) -> PathBuf {
 pub type RecordId = uuid::Uuid;
 pub type GraphNodeId = uuid::Uuid;
 
-#[derive(Default, Hash, Serialize, Deserialize)]
+#[derive(Debug, Default, Hash, Serialize, Deserialize)]
 #[derive(bevy::asset::Asset, bevy::reflect::TypePath)]
 pub struct SndContents {
     pub graph:        graph::GraphDatabase<BTreeMap<SmolStr, SndData>, SndConnection>,

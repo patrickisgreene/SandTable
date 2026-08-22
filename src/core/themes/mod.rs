@@ -1,3 +1,7 @@
-mod everforest;
+mod everforest_dark;
+mod everforest_light;
+mod light;
 
-pub use everforest::*;
+pub use everforest_dark::*;
+pub use everforest_light::*;
+pub use light::*;

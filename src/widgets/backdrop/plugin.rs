@@ -21,10 +21,7 @@ impl Plugin for BackdropPlugin {
         // Polling rather than an `Add` observer so the override is guaranteed to land *after*
         // the popup scene's own bundled `GlobalZIndex(100)` -- by the time this sees a popup, its
         // whole scene has been applied. One-shot per popup entity, no per-frame cost otherwise.
-        app.add_systems(
-            Update,
-            elevate_feathers_menu_popups,
-        );
+        app.add_systems(Update, elevate_feathers_menu_popups);
     }
 }
 
@@ -33,6 +30,8 @@ fn elevate_feathers_menu_popups(
     mut commands: Commands,
 ) {
     for popup in &popups {
-        commands.entity(popup).insert(GlobalZIndex(BACKDROP_Z_INDEX + 1));
+        commands
+            .entity(popup)
+            .insert(GlobalZIndex(BACKDROP_Z_INDEX + 1));
     }
 }

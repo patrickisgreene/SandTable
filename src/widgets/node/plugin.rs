@@ -2,11 +2,13 @@ use bevy::{ecs::observer::Observer, prelude::*};
 
 use super::{
     drag::NodeStackOrder,
+    persistence_sync::sync_properties_to_graph,
     properties::{
         on_f32_property_changed, on_f64_property_changed, on_i32_property_changed,
         on_i64_property_changed, on_respawn_node_body, on_string_property_changed,
     },
     sync::{capture_port_home_row, sync_card_position},
+    title_sync::sync_node_title,
 };
 use crate::{
     AppState,
@@ -33,6 +35,8 @@ impl Plugin for NodePlugin {
             (
                 sync_card_position.after(pan_camera).after(zoom_camera),
                 capture_port_home_row,
+                sync_properties_to_graph,
+                sync_node_title,
             )
                 .run_if(in_state(AppState::Running)),
         );

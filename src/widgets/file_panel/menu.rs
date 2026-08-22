@@ -1,24 +1,28 @@
-//! The header pill's leftmost button: an independent "File" menu (Open/Link/Import/Save/Save
-//! As/Quit -- all no-ops beyond closing the menu). Deliberately kept separate from
+//! The header pill's leftmost button: an independent "File" menu (Open/Link/Import/Quit are
+//! still no-ops beyond closing the menu; Save/Save As dispatch `editor::commands::EditorCommandsExt`).
+//! Deliberately kept separate from
 //! [`super::ActivePanel`]'s tab system (see [`FileMenuOpen`]) -- it can be open at the same time
 //! as any of the other three panels, rather than replacing them, and closes itself when a
 //! different button opens a tab or when anything else demands the same "on top of everything"
 //! treatment.
 
 use bevy::{
-    app::PropagateOver,
     feathers::{
-        constants::{fonts, size},
         controls::{ButtonVariant, FeathersButton, FeathersMenuItem},
         theme::{ThemeBackgroundColor, ThemeBorderColor, ThemedText},
         tokens,
     },
     prelude::*,
-    text::FontSourceTemplate,
     ui_widgets::Activate,
 };
 
-use crate::widgets::backdrop::{BACKDROP_Z_INDEX, DarkenedBackdrop, backdrop_tint};
+use crate::{
+    editor::commands::EditorCommandsExt,
+    widgets::{
+        backdrop::{BACKDROP_Z_INDEX, DarkenedBackdrop, backdrop_tint},
+        icon,
+    },
+};
 
 /// Whether the file menu is open. Deliberately its own resource rather than another
 /// [`super::PanelKind`] variant -- unlike the header's other three buttons, which act like tabs
@@ -57,16 +61,7 @@ pub(super) fn file_menu_button() -> impl Scene {
         Children [
             (
                 @FeathersButton {
-                    @caption: bsn! {
-                        Text("\u{eb94}")
-                        TextFont {
-                            font: FontSourceTemplate::Handle(fonts::MONO),
-                            font_size: size::MEDIUM_FONT,
-                            weight: FontWeight::NORMAL,
-                        }
-                        PropagateOver<TextFont>
-                        ThemedText
-                    },
+                    @caption: bsn_list! [ icon("\u{eb94}", 28.0) ]
                     @variant: ButtonVariant::Plain,
                 }
                 FileMenuButtonMarker
@@ -140,8 +135,8 @@ fn file_menu_panel() -> impl Scene {
             file_menu_item("Open"),
             file_menu_item("Link"),
             file_menu_item("Import"),
-            file_menu_item("Save"),
-            file_menu_item("Save As"),
+            save_menu_item(),
+            save_as_menu_item(),
             file_menu_item("Quit"),
         ]
     }
@@ -165,6 +160,24 @@ fn file_menu_item(caption: impl Into<String>) -> impl Scene {
     }
 }
 
+fn save_menu_item() -> impl Scene {
+    bsn! {
+        @FeathersMenuItem {
+            @caption: bsn! { Text("Save") ThemedText },
+        }
+        on(save_and_close_file_menu)
+    }
+}
+
+fn save_as_menu_item() -> impl Scene {
+    bsn! {
+        @FeathersMenuItem {
+            @caption: bsn! { Text("Save As") ThemedText },
+        }
+        on(save_as_and_close_file_menu)
+    }
+}
+
 fn toggle_file_menu(_activate: On<Activate>, mut open: ResMut<FileMenuOpen>) { open.0 = !open.0; }
 
 fn close_file_menu_on_backdrop_click(_click: On<Pointer<Click>>, mut open: ResMut<FileMenuOpen>) {
@@ -172,6 +185,24 @@ fn close_file_menu_on_backdrop_click(_click: On<Pointer<Click>>, mut open: ResMu
 }
 
 fn close_file_menu_on_item_click(_activate: On<Activate>, mut open: ResMut<FileMenuOpen>) {
+    open.0 = false;
+}
+
+fn save_and_close_file_menu(
+    _activate: On<Activate>,
+    mut commands: Commands,
+    mut open: ResMut<FileMenuOpen>,
+) {
+    commands.save_workspace();
+    open.0 = false;
+}
+
+fn save_as_and_close_file_menu(
+    _activate: On<Activate>,
+    mut commands: Commands,
+    mut open: ResMut<FileMenuOpen>,
+) {
+    commands.open_save_as_panel();
     open.0 = false;
 }
 

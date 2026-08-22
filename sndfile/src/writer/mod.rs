@@ -8,6 +8,7 @@
 
 mod edit;
 mod error;
+mod merge;
 mod writer;
 
 #[cfg(test)]
@@ -15,4 +16,7 @@ mod tests;
 
 pub use edit::SndFileEdit;
 pub use error::SndFileWriteError;
+pub use merge::{
+    ConflictResolution, SndConflictResolutions, SndSaveConflicts, SndSaveResult, SndStoreChecksums,
+};
 pub use writer::SndFileWriter;

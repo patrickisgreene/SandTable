@@ -8,6 +8,8 @@ use bevy::{
     prelude::*,
 };
 
+use crate::widgets::icon;
+
 /// Marks a [`search_bar`]'s text input entity so consumers (e.g. `node_picker::search`) can find
 /// it and react to its `ValueChange<String>` events, since `search_bar()` itself stays generic
 /// and doesn't wire up any filtering behavior.
@@ -49,11 +51,11 @@ pub fn search_bar() -> impl Scene {
                     align_items: AlignItems::Center,
                     align_self: AlignSelf::Stretch,
                     justify_content: JustifyContent::Center,
-                    padding: UiRect::axes(px(6), px(10)),
+                    padding: UiRect::axes(px(6), px(6)),
                 }
                 ThemeBackgroundColor(tokens::TEXT_INPUT_LABEL_BG)
                 Children [
-                    (Text("\u{ea6d} ") TextFont { font_size: FontSize::Px(11.)})
+                    icon("\u{ea6d}", 28.0)
                 ]
             ),
             (

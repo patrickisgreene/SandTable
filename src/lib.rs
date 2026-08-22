@@ -35,8 +35,13 @@ impl PluginGroup for SandTablePlugins {
     fn build(self) -> PluginGroupBuilder {
         PluginGroupBuilder::start::<Self>()
             // Note: It is important the asset source plugin loads before
-            //       bevy asset plugins.
-            .add(sndfile::asset::SndAssetSourcePlugin::<Type>::default())
+            //       bevy asset plugins. Absolute, not the `default()` (relative
+            //       to `FileAssetReader::get_base_path`, i.e. `CARGO_MANIFEST_DIR`
+            //       under `cargo run` -- never what we want here) -- see
+            //       `SndAssetSourcePlugin::new`'s own doc comment.
+            .add(sndfile::asset::SndAssetSourcePlugin::<Type>::new(
+                self.args.workspace_dir(),
+            ))
             .add_group(self.default_plugins())
             .add_group(FeathersPlugins)
             .add(InputFocusPlugin::default())
@@ -67,9 +72,13 @@ impl SandTablePlugins {
                 ..Default::default()
             })
             .set(self.args.log_plugin())
-            .set(AssetPlugin {
-                file_path: self.args.workspace_dir().to_string_lossy().into(),
-                ..Default::default()
-            })
+            // `file_path` here is inert: `SndAssetSourcePlugin` (added above, before this
+            // group) already registered the default asset source with our own absolute
+            // `workspace_dir()`, and `AssetPlugin::build`'s own default-source construction
+            // only fills in a source that isn't already registered -- see
+            // `SndAssetSourcePlugin`'s doc comment. Left at `AssetPlugin::default()` rather
+            // than also setting `file_path` here, which would misleadingly suggest it does
+            // something.
+            .set(AssetPlugin::default())
     }
 }

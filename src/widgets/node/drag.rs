@@ -4,10 +4,14 @@ use bevy::{
     prelude::*,
     ui_widgets::ValueChange,
 };
+use sndfile::graph::{GraphEdit, GraphEditOperations};
 
-use super::{NodeBody, NodeHeader, NodeHeaderInputs, NodeHeaderOutputs, NodeWorldPosition};
+use super::{
+    NodeBody, NodeGraphId, NodeHeader, NodeHeaderInputs, NodeHeaderOutputs, NodeWorldPosition,
+};
 use crate::{
     core::EditorCamera,
+    editor::persistence::GraphWriter,
     node::{PortAnchor, PortDirection, PortHomeRow},
 };
 
@@ -194,4 +198,45 @@ pub(crate) fn drag_card(
         return;
     };
     position.0 += Vec2::new(drag.event.delta.x, -drag.event.delta.y) * ortho.scale;
+}
+
+/// Flushes the card's final [`NodeWorldPosition`] into the graph's CRDT storage once a drag
+/// gesture ends, rather than on every frame of [`drag_card`]'s continuous `Pointer<Drag>`
+/// updates -- that would flood the graph's revision history with one revision per frame of a
+/// drag. Attached at the same two sites as `drag_card` (`node_header`/`node_body`), gated by the
+/// same header-or-Control rule so it only fires for gestures `drag_card` actually treated as
+/// moving the card.
+pub(crate) fn flush_position_on_drag_end(
+    drag: On<Pointer<DragEnd>>,
+    keyboard: Res<ButtonInput<KeyCode>>,
+    headers: Query<(), With<NodeHeader>>,
+    parents: Query<&ChildOf>,
+    card_markers: Query<(), With<NodeWorldPosition>>,
+    cards: Query<(&NodeGraphId, &NodeWorldPosition)>,
+    mut writer: GraphWriter,
+) {
+    if drag.event.button != PointerButton::Primary {
+        return;
+    }
+    if !headers.contains(drag.entity) && !ctrl_held(&keyboard) {
+        return;
+    }
+    let Some(card) = find_card(drag.entity, &parents, &card_markers) else {
+        return;
+    };
+    let Ok((graph_id, position)) = cards.get(card) else {
+        return;
+    };
+    let mut ops = GraphEditOperations::new();
+    ops.push(GraphEdit::UpdateNodeMeta(
+        graph_id.0,
+        "x".into(),
+        position.0.x.into(),
+    ));
+    ops.push(GraphEdit::UpdateNodeMeta(
+        graph_id.0,
+        "y".into(),
+        position.0.y.into(),
+    ));
+    writer.revise(ops);
 }

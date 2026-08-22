@@ -1,7 +1,12 @@
 use bevy::{ecs::system::SystemState, prelude::*};
+use sndfile::{
+    SndData,
+    graph::{GraphEdit, GraphEditOperations},
+};
 
 use crate::{
     core::EditorCamera,
+    editor::persistence::GraphWriter,
     node::NodeRegistry,
     widgets::{NodeProperties, NodeTypePath, NodeWorldPosition, node_card},
 };
@@ -50,16 +55,52 @@ impl Command for DuplicateNode {
             .single(world)
             .ok();
 
+        let graph_id = sndfile::GraphNodeId::new_v4();
         let spawn_position = position.0 + DUPLICATE_OFFSET;
-        // TODO: persist the duplicated node into the graph's CRDT storage (see AddNode's TODO --
-        //       nodes aren't persisted there yet at all).
-        match world.spawn_scene(node_card(&*node, spawn_position.x, spawn_position.y)) {
+        match world.spawn_scene(node_card(
+            &*node,
+            graph_id,
+            spawn_position.x,
+            spawn_position.y,
+        )) {
             Ok(mut entity) => {
+                // `node_card` always inserts an empty `NodeProperties::default()` -- overwrite it
+                // with the source's, same as `properties` above (used to reconstruct `node`
+                // itself) already carries, so the duplicate keeps the source's property values
+                // rather than reverting to its type's defaults.
+                entity.insert(properties.clone());
                 if let Some(editor_camera) = editor_camera {
                     entity.insert(UiTargetCamera(editor_camera));
                 }
             },
-            Err(err) => warn!("Failed to spawn duplicated node card: {err}"),
+            Err(err) => {
+                warn!("Failed to spawn duplicated node card: {err}");
+                return;
+            },
         }
+
+        let mut ops = GraphEditOperations::new();
+        ops.push(GraphEdit::AddGraphNode(graph_id, properties.0));
+        ops.push(GraphEdit::UpdateNodeMeta(
+            graph_id,
+            "type_path".into(),
+            SndData::String(type_path.0.to_string()),
+        ));
+        ops.push(GraphEdit::UpdateNodeMeta(
+            graph_id,
+            "x".into(),
+            spawn_position.x.into(),
+        ));
+        ops.push(GraphEdit::UpdateNodeMeta(
+            graph_id,
+            "y".into(),
+            spawn_position.y.into(),
+        ));
+
+        let mut state = SystemState::<GraphWriter>::new(world);
+        if let Ok(mut state) = state.get_mut(world) {
+            state.revise(ops);
+        }
+        state.apply(world);
     }
 }

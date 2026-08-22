@@ -11,16 +11,13 @@ mod plugin;
 mod sync;
 
 use bevy::{
-    app::PropagateOver,
     feathers::{
-        constants::{fonts, size},
         controls::{ButtonVariant, FeathersButton},
         display::label,
-        theme::{ThemeBackgroundColor, ThemeBorderColor, ThemedText},
+        theme::{ThemeBackgroundColor, ThemeBorderColor},
         tokens,
     },
     prelude::*,
-    text::FontSourceTemplate,
 };
 pub use menu::file_menu_backdrop;
 use observers::{close_on_backdrop_click, toggle_appearance, toggle_profiles, toggle_revisions};
@@ -28,7 +25,9 @@ pub use plugin::*;
 
 use crate::widgets::{
     backdrop::{BACKDROP_Z_INDEX, DarkenedBackdrop, backdrop_tint},
+    breadcrumb::breadcrumb_box,
     file_panel::observers::toggle_variables,
+    icon,
     variables::variables_panel,
 };
 
@@ -156,46 +155,16 @@ fn header_pill(filename: impl Into<String>) -> impl Scene {
             menu::file_menu_button(),
             (
                 @FeathersButton {
-                    @caption: bsn! {
-                        Text("\u{f418}")
-                        TextFont {
-                            font: FontSourceTemplate::Handle(fonts::MONO),
-                            font_size: size::MEDIUM_FONT,
-                            weight: FontWeight::NORMAL,
-                        }
-                        PropagateOver<TextFont>
-                        ThemedText
-                    },
+                    @caption: bsn_list! [icon("\u{f418}", 28.0)],
                     @variant: ButtonVariant::Plain,
                 }
                 RevisionsButton
                 on(toggle_revisions)
             ),
-            (
-                Node {
-                    display: Display::Flex,
-                    min_width: px(160),
-                    height: px(30),
-                    align_items: AlignItems::Center,
-                    justify_content: JustifyContent::Center,
-                    padding: UiRect::horizontal(px(14)),
-                    border_radius: BorderRadius::all(px(6)),
-                }
-                ThemeBackgroundColor(tokens::TEXT_INPUT_LABEL_BG)
-                Children [ label(filename) ]
-            ),
+            breadcrumb_box(filename),
             (
                 @FeathersButton {
-                    @caption: bsn! {
-                        Text("\u{f0e0c}")
-                        TextFont {
-                            font: FontSourceTemplate::Handle(fonts::MONO),
-                            font_size: size::MEDIUM_FONT,
-                            weight: FontWeight::NORMAL,
-                        }
-                        PropagateOver<TextFont>
-                        ThemedText
-                    },
+                    @caption: bsn_list! [icon("\u{f0e0c}", 28.0)],
                     @variant: ButtonVariant::Plain,
                 }
                 AppearanceButton
@@ -203,16 +172,7 @@ fn header_pill(filename: impl Into<String>) -> impl Scene {
             ),
             (
                 @FeathersButton {
-                    @caption: bsn! {
-                        Text("\u{eb52}")
-                        TextFont {
-                            font: FontSourceTemplate::Handle(fonts::MONO),
-                            font_size: size::MEDIUM_FONT,
-                            weight: FontWeight::NORMAL,
-                        }
-                        PropagateOver<TextFont>
-                        ThemedText
-                    },
+                    @caption: bsn_list! [icon("\u{eb52}", 28.0)],
                     @variant: ButtonVariant::Plain,
                 }
                 ProfilesButton
@@ -220,16 +180,7 @@ fn header_pill(filename: impl Into<String>) -> impl Scene {
             ),
             (
                 @FeathersButton {
-                    @caption: bsn! {
-                        Text("\u{f0169}")
-                        TextFont {
-                            font: FontSourceTemplate::Handle(fonts::MONO),
-                            font_size: size::MEDIUM_FONT,
-                            weight: FontWeight::NORMAL,
-                        }
-                        PropagateOver<TextFont>
-                        ThemedText
-                    },
+                    @caption: bsn_list! [icon("\u{f0169}", 28.0)],
                     @variant: ButtonVariant::Plain,
                 }
                 VariablesButton

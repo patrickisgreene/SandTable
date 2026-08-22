@@ -1,8 +1,9 @@
-use bevy::{ecs::system::SystemState, prelude::*};
+use bevy::{ecs::system::SystemState, prelude::*, reflect::TypePath};
 
 use crate::{
-    core::InterfaceCamera,
+    core::{InterfaceCamera, WorkspaceActiveGraph, WorkspaceViewedGraph},
     node::NodeRegistry,
+    nodes::Subgraph,
     widgets::{context_menu, node_picker},
 };
 
@@ -16,9 +17,27 @@ impl Command for PickNode {
     type Out = ();
 
     fn apply(self, world: &mut World) -> Self::Out {
+        // `Subgraph` nodes are root-only -- offering one while a subgraph is open would let the
+        // user create nesting the rest of this feature doesn't support (see `AddNode`'s matching
+        // guard for the same restriction on any other call path).
+        let viewing_root = world.resource::<WorkspaceViewedGraph>().0
+            == world.resource::<WorkspaceActiveGraph>().0;
+        let subgraph_path = <Subgraph as TypePath>::type_path();
+
         let nodes = {
             let mut registry = SystemState::<NodeRegistry>::new(world);
-            registry.get(world).unwrap().iter().collect::<Vec<_>>()
+            registry
+                .get(world)
+                .unwrap()
+                .iter()
+                .filter(|node| {
+                    viewing_root
+                        || node
+                            .get_represented_type_info()
+                            .map(|info| info.type_path())
+                            != Some(subgraph_path)
+                })
+                .collect::<Vec<_>>()
         };
 
         let interface_camera = world

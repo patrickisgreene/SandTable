@@ -1,6 +1,9 @@
 use bevy::{app::PluginGroupBuilder, prelude::*};
 
-use crate::editor::{InputPlugin, camera::CameraPlugin, grid::GridPlugin, links::LinksPlugin};
+use crate::editor::{
+    InputPlugin, camera::CameraPlugin, grid::GridPlugin, links::LinksPlugin,
+    persistence::PersistencePlugin,
+};
 
 pub struct EditorPlugins;
 
@@ -11,5 +14,6 @@ impl PluginGroup for EditorPlugins {
             .add(CameraPlugin)
             .add(InputPlugin)
             .add(LinksPlugin)
+            .add(PersistencePlugin)
     }
 }

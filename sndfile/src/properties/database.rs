@@ -14,7 +14,7 @@ use crate::SndData;
 /// submit operations against a previously seen database checksum and are
 /// rejected with a conflict if another writer has changed the same resource
 /// since.
-#[derive(Default, Serialize, Deserialize)]
+#[derive(Debug, Default, Serialize, Deserialize)]
 pub struct PropertiesDatabase<K: PropertiesKey = SmolStr, V: PropertiesValue = SndData> {
     checksum: u64,
     state:    PropertiesState<K, V>,

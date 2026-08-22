@@ -192,7 +192,7 @@ impl SndFileWriter {
         Ok(checksum)
     }
 
-    fn read_contents(&self) -> Result<SndContents, SndFileWriteError> {
+    pub(crate) fn read_contents(&self) -> Result<SndContents, SndFileWriteError> {
         match fs::read(&self.path) {
             Ok(bytes) => bincode::deserialize(&bytes).map_err(SndFileWriteError::Decode),
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(SndContents::default()),
@@ -200,7 +200,7 @@ impl SndFileWriter {
         }
     }
 
-    fn write_contents(&self, contents: &SndContents) -> Result<(), SndFileWriteError> {
+    pub(crate) fn write_contents(&self, contents: &SndContents) -> Result<(), SndFileWriteError> {
         let bytes = bincode::serialize(contents).map_err(SndFileWriteError::Encode)?;
         self.write_raw_bytes(&bytes)
     }

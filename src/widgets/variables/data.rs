@@ -70,7 +70,12 @@ impl Variables {
 
         let ty = VariableType::default();
         let value = ty.default_value();
-        self.entries.push(Variable { id, name, ty, value });
+        self.entries.push(Variable {
+            id,
+            name,
+            ty,
+            value,
+        });
         id
     }
 
@@ -84,7 +89,9 @@ impl Variables {
         if self.name_taken(&name, id) {
             return false;
         }
-        let Some(var) = self.get_mut(id) else { return false };
+        let Some(var) = self.get_mut(id) else {
+            return false;
+        };
         var.name = name;
         true
     }

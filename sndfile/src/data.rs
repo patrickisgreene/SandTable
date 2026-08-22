@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use bevy::reflect::Reflect;
 use derive_more::{From, IsVariant, TryUnwrap, Unwrap};
 use serde::{Deserialize, Serialize};
+use smol_str::SmolStr;
 use uuid::Uuid;
 
 #[derive(
@@ -50,6 +51,18 @@ impl Default for SndData {
     fn default() -> Self { SndData::Uint(0) }
 }
 
+/// A stored link between two [`GraphNodeId`](crate::GraphNodeId)s -- `from_port`/`to_port` say
+/// *which* of each node's ports the link connects (nodes can have several), and `quality`
+/// mirrors the `types::ConversionResult` the two ports' types negotiated when the link was
+/// created (`None -> Solid`, `Cast -> Lossy`, `Risky -> Failable`; `WithNode` is filtered out
+/// before a link is ever created, so it has no `SndConnectionQuality` counterpart).
+#[derive(Debug, Default, Reflect, PartialEq, Clone, Hash, Serialize, Deserialize)]
+pub struct SndConnection {
+    pub from_port: SmolStr,
+    pub to_port:   SmolStr,
+    pub quality:   SndConnectionQuality,
+}
+
 #[derive(
     Debug,
     Default,
@@ -62,7 +75,7 @@ impl Default for SndData {
     Serialize,
     Deserialize
 )]
-pub enum SndConnection {
+pub enum SndConnectionQuality {
     #[default]
     Solid,
     Lossy,

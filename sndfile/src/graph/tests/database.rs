@@ -229,3 +229,70 @@ fn revise_compacts_beyond_max_revision_count() {
     let state = db.current_revision_state(graph).unwrap();
     assert_eq!(state.attributes.get("x"), Some(&SndData::Uint(3)));
 }
+
+#[test]
+fn revisions_since_the_current_checksum_is_empty() {
+    // Unlike `seed_revision` (which only stamps the pushed revision's
+    // `checksum_after`, not the database's own cached checksum), `revise`
+    // keeps both in sync -- exactly what `revisions_since` needs to find a
+    // real boundary match.
+    let (mut db, graph) = db_with_graph();
+    db.revise(graph, 0, ops(vec![update_attr("x", SndData::Uint(1))]))
+        .unwrap();
+
+    assert_eq!(
+        db.revisions_since(graph, db.checksum()).unwrap(),
+        empty_ops()
+    );
+}
+
+#[test]
+fn revisions_since_returns_everything_added_after_a_checksum() {
+    let (mut db, graph) = db_with_graph();
+    db.revise(graph, 0, ops(vec![update_attr("x", SndData::Uint(1))]))
+        .unwrap();
+    let before_r2 = db.checksum();
+    db.revise(
+        graph,
+        before_r2,
+        ops(vec![update_attr("y", SndData::Uint(2))]),
+    )
+    .unwrap();
+
+    assert_eq!(
+        db.revisions_since(graph, before_r2).unwrap(),
+        ops(vec![update_attr("y", SndData::Uint(2))])
+    );
+}
+
+#[test]
+fn revisions_since_an_unknown_checksum_returns_full_history() {
+    let (mut db, graph) = db_with_graph();
+    db.revise(graph, 0, ops(vec![update_attr("x", SndData::Uint(1))]))
+        .unwrap();
+    let before_r2 = db.checksum();
+    db.revise(
+        graph,
+        before_r2,
+        ops(vec![update_attr("y", SndData::Uint(2))]),
+    )
+    .unwrap();
+
+    assert_eq!(
+        db.revisions_since(graph, 0).unwrap(),
+        ops(vec![
+            update_attr("x", SndData::Uint(1)),
+            update_attr("y", SndData::Uint(2)),
+        ])
+    );
+}
+
+#[test]
+fn revisions_since_rejects_unknown_graph() {
+    let (db, _) = db_with_graph();
+    let missing = graph_id();
+    assert_eq!(
+        db.revisions_since(missing, 0).unwrap_err(),
+        GraphError::InvalidGraphId(missing)
+    );
+}
