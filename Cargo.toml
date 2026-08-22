@@ -60,6 +60,7 @@ clap.workspace = true
 strum.workspace = true
 serde.workspace = true
 sndfile.workspace = true
+bincode.workspace = true
 bitflags.workspace = true
 smol_str.workspace = true
 derive_more.workspace = true

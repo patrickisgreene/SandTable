@@ -1,12 +1,14 @@
-use bevy::prelude::*;
-use sndfile::SndData;
+use bevy::{ecs::system::SystemState, prelude::*, reflect::GetPath};
+use sndfile::{GraphNodeId, SndContents};
 
 use super::{LoadViewedGraph, subgraph_support::clear_canvas};
 use crate::{
     core::{
-        SubgraphBreadcrumb, SubgraphBreadcrumbEntry, WorkspaceActiveGraph, WorkspaceViewedGraph,
+        SubgraphBreadcrumb, SubgraphBreadcrumbEntry, WorkspaceActiveGraph, WorkspaceHandle,
+        WorkspaceViewedGraph,
     },
-    widgets::{NodeGraphId, NodeProperties},
+    node::{NodeRegistry, node_meta_string},
+    widgets::{NodeGraphId, NodeProperties, NodeTypePath},
 };
 
 /// Enters `node`'s (a `Subgraph` card entity) nested graph: clears the canvas, points
@@ -29,17 +31,42 @@ impl Command for EnterSubgraph {
         let Some(&NodeGraphId(root_node_id)) = world.get::<NodeGraphId>(self.node) else {
             return;
         };
-        let Some(properties) = world.get::<NodeProperties>(self.node) else {
+        let Some(type_path) = world.get::<NodeTypePath>(self.node).cloned() else {
             return;
         };
-        let Some(SndData::Uuid(subgraph_id)) = properties.0.get("subgraph_id") else {
+        let Some(properties) = world.get::<NodeProperties>(self.node).cloned() else {
+            return;
+        };
+
+        let subgraph_id = {
+            let mut state = SystemState::<NodeRegistry>::new(world);
+            let registry = state.get(world).unwrap();
+            registry
+                .get_descriptor(&type_path.0, &properties.0)
+                .and_then(|node| {
+                    node.path::<Option<GraphNodeId>>("subgraph_id")
+                        .ok()
+                        .copied()
+                })
+                .flatten()
+        };
+        let Some(subgraph_id) = subgraph_id else {
             warn!("EnterSubgraph: card has no subgraph_id yet");
             return;
         };
-        let subgraph_id = *subgraph_id;
-        let label = match properties.0.get("name") {
-            Some(SndData::String(name)) if !name.is_empty() => name.clone(),
-            _ => "Subgraph".to_string(),
+
+        let label = {
+            let handle = world.resource::<WorkspaceHandle>().0.clone();
+            world
+                .resource::<WorkspaceViewedGraph>()
+                .0
+                .and_then(|viewed| {
+                    let file = world.resource::<Assets<SndContents>>().get(&handle)?;
+                    file.graph.current_revision_state(viewed).ok()
+                })
+                .and_then(|state| node_meta_string(state.node_meta.get(&root_node_id), "name"))
+                .filter(|name| !name.is_empty())
+                .unwrap_or_else(|| "Subgraph".to_string())
         };
 
         clear_canvas(world);

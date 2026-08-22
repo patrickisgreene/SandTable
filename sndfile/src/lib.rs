@@ -9,13 +9,12 @@ mod reader;
 pub mod asset;
 
 use std::{
-    collections::BTreeMap,
     hash::BuildHasher,
     path::{Path, PathBuf},
 };
 
 use bevy::platform::hash::FixedState;
-pub use data::{SndConnection, SndConnectionQuality, SndData};
+pub use data::{SndConnection, SndConnectionQuality, SndData, SndNodeData};
 pub use reader::{SndFileReadError, SndFileReader};
 use serde::{Deserialize, Serialize};
 use smol_str::SmolStr;
@@ -43,7 +42,7 @@ pub type GraphNodeId = uuid::Uuid;
 #[derive(Debug, Default, Hash, Serialize, Deserialize)]
 #[derive(bevy::asset::Asset, bevy::reflect::TypePath)]
 pub struct SndContents {
-    pub graph:        graph::GraphDatabase<BTreeMap<SmolStr, SndData>, SndConnection>,
+    pub graph:        graph::GraphDatabase<SndNodeData, SndConnection>,
     pub properties:   properties::PropertiesDatabase,
     pub linked_files: properties::PropertiesDatabase<usize, std::path::PathBuf>,
     pub profiles:     listmap::ListMapDatabase<RecordId, SmolStr, SndData>,

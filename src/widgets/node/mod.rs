@@ -17,8 +17,6 @@ mod resize;
 mod sync;
 mod title_sync;
 
-use std::collections::BTreeMap;
-
 use bevy::{
     app::PropagateOver,
     feathers::{
@@ -43,7 +41,7 @@ pub use plugin::*;
 pub use properties::RespawnNodeBody;
 use resize::{RESIZE_HANDLE_BORDER_WIDTH, RESIZE_HANDLE_SIZE, resize_card, start_resize_drag};
 use smol_str::SmolStr;
-use sndfile::SndData;
+use sndfile::SndNodeData;
 use title_sync::NodeTitleField;
 
 use crate::{
@@ -55,12 +53,12 @@ use crate::{
     widgets::{EditableLabelStyle, editable_label},
 };
 
-/// The `SndData` properties a node was created/last updated with, keyed by field name --
-/// canonical, serializable source of truth for [`properties::respawn_body`] to reconstruct an
-/// updated [`NodeSpec`] from (via [`crate::node::NodeRegistry::get_descriptor`]) whenever a
-/// [`NodePropertyMarker`]-tagged control changes.
+/// A node's own reflected data, serialized -- canonical, serializable source of truth for
+/// [`properties::respawn_body`] to reconstruct an updated [`NodeSpec`] from (via
+/// [`crate::node::NodeRegistry::get_descriptor`]) whenever a [`NodePropertyMarker`]-tagged
+/// control changes.
 #[derive(Component, Clone, Default)]
-pub struct NodeProperties(pub BTreeMap<SmolStr, SndData>);
+pub struct NodeProperties(pub SndNodeData);
 
 /// The reflected type path of the node a card was built from, so its body can be rebuilt from
 /// scratch (see [`properties::respawn_body`]) after a property change.

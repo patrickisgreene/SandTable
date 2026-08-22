@@ -5,14 +5,15 @@ use smol_str::SmolStr;
 
 use crate::{
     node::{NodeSpec, NodeStyle, PortDescriptor, PortDirection, Ports, ReflectNodeSpec},
-    widgets::variables::{VARIABLE_PORT_PREFIX, VariableType},
+    widgets::variables::VariableType,
 };
 
 /// Writes a value *from* the graph back into a file-level variable -- one `Input` port per
-/// variable (a sink). Ports are regenerated entirely from `NodeProperties` (see
-/// `widgets::variables::sync::sync_variable_node_ports`, which keeps them in step with the
-/// `Variables` resource): `NodeSpec` methods only ever see `&self`, so this node can't read that
-/// resource itself -- the property map is the only channel in.
+/// variable (a sink). Its `entries` field is regenerated entirely by
+/// `widgets::variables::sync::sync_variable_node_ports` (reflect-path-set directly, then
+/// re-serialized into this card's own [`NodeProperties`](crate::widgets::NodeProperties)) to keep
+/// it in step with the `Variables` resource: `NodeSpec` methods only ever see `&self`, so this
+/// node can't read that resource itself.
 #[derive(Debug, Default, PartialEq, Eq, Hash, Clone)]
 #[derive(Reflect)]
 #[reflect(Default, NodeSpec)]
@@ -43,17 +44,5 @@ impl NodeSpec for VariableOutput {
                 )
             })
             .collect()
-    }
-
-    fn apply_property(&mut self, name: &str, value: &sndfile::SndData) {
-        let Some(var_name) = name.strip_prefix(VARIABLE_PORT_PREFIX) else {
-            return;
-        };
-        let sndfile::SndData::String(ty) = value else {
-            return;
-        };
-        if let Ok(ty) = ty.parse::<VariableType>() {
-            self.entries.insert(SmolStr::new(var_name), ty);
-        }
     }
 }

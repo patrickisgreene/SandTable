@@ -8,7 +8,7 @@ use super::{
     },
     sync::{
         sync_variable_names, sync_variable_node_ports, sync_variable_rows,
-        sync_variable_text_values, sync_variables_panel_visibility,
+        sync_variable_text_values, sync_variables_panel_visibility, sync_variables_to_properties,
     },
 };
 use crate::AppState;
@@ -30,6 +30,7 @@ impl Plugin for VariablesPlugin {
                 sync_variable_text_values,
                 sync_variable_rows,
                 sync_variable_node_ports,
+                sync_variables_to_properties,
             )
                 .chain()
                 .run_if(in_state(AppState::Running)),

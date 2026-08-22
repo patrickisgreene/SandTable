@@ -78,15 +78,6 @@ impl NodeSpec for Constant {
 
         ports
     }
-
-    fn apply_property(&mut self, name: &str, value: &sndfile::SndData) {
-        if name == "kind"
-            && let sndfile::SndData::String(kind) = value
-            && let Ok(kind) = kind.parse::<ConstantKind>()
-        {
-            self.kind = kind;
-        }
-    }
 }
 
 fn header(item: ConstantKind) -> impl SceneList {

@@ -51,12 +51,41 @@ impl Default for SndData {
     fn default() -> Self { SndData::Uint(0) }
 }
 
+/// A single node's own data, opaque to this crate -- produced and consumed by
+/// `bevy_reflect`'s `TypedReflectSerializer`/`TypedReflectDeserializer` against the node's own
+/// registered type (tracked separately, as that node's `"type_path"` `node_meta` entry) rather
+/// than through `SndData`, which has no structural relationship to any node's own reflected
+/// shape. Nothing in `sndfile` ever looks inside these bytes; to this crate a node's data is
+/// just a blob to store and hand back unchanged.
+#[derive(
+    Debug,
+    Default,
+    Clone,
+    PartialEq,
+    Eq,
+    Hash,
+    Reflect,
+    Serialize,
+    Deserialize
+)]
+#[reflect(opaque)]
+pub struct SndNodeData(pub Vec<u8>);
+
 /// A stored link between two [`GraphNodeId`](crate::GraphNodeId)s -- `from_port`/`to_port` say
 /// *which* of each node's ports the link connects (nodes can have several), and `quality`
 /// mirrors the `types::ConversionResult` the two ports' types negotiated when the link was
 /// created (`None -> Solid`, `Cast -> Lossy`, `Risky -> Failable`; `WithNode` is filtered out
 /// before a link is ever created, so it has no `SndConnectionQuality` counterpart).
-#[derive(Debug, Default, Reflect, PartialEq, Clone, Hash, Serialize, Deserialize)]
+#[derive(
+    Debug,
+    Default,
+    Reflect,
+    PartialEq,
+    Clone,
+    Hash,
+    Serialize,
+    Deserialize
+)]
 pub struct SndConnection {
     pub from_port: SmolStr,
     pub to_port:   SmolStr,

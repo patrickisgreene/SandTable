@@ -1,9 +1,7 @@
-use std::collections::BTreeMap;
-
 use smol_str::SmolStr;
 
 use crate::{
-    RecordId, SndConnection, SndData,
+    RecordId, SndConnection, SndData, SndNodeData,
     graph::{GraphEditOperations, GraphId},
     listmap::{ListMapEditOperations, ListMapId},
     properties::PropertiesEditOperations,
@@ -20,7 +18,7 @@ pub enum SndFileEdit {
     Graph {
         graph:      GraphId,
         checksum:   u64,
-        operations: GraphEditOperations<BTreeMap<SmolStr, SndData>, SndConnection>,
+        operations: GraphEditOperations<SndNodeData, SndConnection>,
     },
     Properties {
         checksum:   u64,

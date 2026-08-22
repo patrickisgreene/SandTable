@@ -26,6 +26,7 @@ impl Plugin for NodesPlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<MathOperation>()
             .register_type::<Constant>()
+            .register_type::<ConstantKind>()
             .register_type::<StrContains>()
             .register_type::<PathExists>()
             .register_type::<ReadTextFile>()

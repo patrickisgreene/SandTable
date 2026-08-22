@@ -1,8 +1,5 @@
-use std::collections::BTreeMap;
-
 use bevy::{ecs::system::SystemParam, prelude::*};
-use smol_str::SmolStr;
-use sndfile::{GraphNodeId, SndConnection, SndContents, SndData, graph::GraphEditOperations};
+use sndfile::{GraphNodeId, SndConnection, SndContents, SndNodeData, graph::GraphEditOperations};
 
 use crate::core::{WorkspaceHandle, WorkspaceViewedGraph};
 
@@ -24,7 +21,7 @@ impl GraphWriter<'_> {
     /// Silently drops them (with a `warn!`) if there's no viewed graph or the workspace asset
     /// isn't loaded -- both are startup-ordering states rather than user-facing errors, so
     /// there's nothing more useful to do with them here.
-    pub fn revise(&mut self, ops: GraphEditOperations<BTreeMap<SmolStr, SndData>, SndConnection>) {
+    pub fn revise(&mut self, ops: GraphEditOperations<SndNodeData, SndConnection>) {
         let Some(graph_id) = self.viewed_graph.0 else {
             warn!(
                 "GraphWriter::revise: no viewed graph, dropping {} op(s)",
@@ -42,7 +39,7 @@ impl GraphWriter<'_> {
     pub fn revise_graph(
         &mut self,
         graph_id: GraphNodeId,
-        ops: GraphEditOperations<BTreeMap<SmolStr, SndData>, SndConnection>,
+        ops: GraphEditOperations<SndNodeData, SndConnection>,
     ) {
         let Some(mut file) = self.files.get_mut(&self.handle.0) else {
             warn!("GraphWriter::revise_graph: workspace asset not loaded");

@@ -1,17 +1,15 @@
 use std::{
-    collections::BTreeMap,
     fs::{self, OpenOptions},
     path::PathBuf,
     sync::Arc,
 };
 
 use fs4::FileExt;
-use smol_str::SmolStr;
 use uuid::Uuid;
 
 use super::*;
 use crate::{
-    GraphNodeId, SndConnection, SndContents, SndData, SndFileEdit, SndFileWriter,
+    GraphNodeId, SndConnection, SndContents, SndFileEdit, SndFileWriter, SndNodeData,
     graph::{GraphEdit, GraphEditOperations, GraphId},
 };
 
@@ -19,14 +17,10 @@ fn temp_path(name: &str) -> PathBuf {
     std::env::temp_dir().join(format!("snd-reader-test-{name}-{}", Uuid::new_v4()))
 }
 
-fn add_node_ops(
-    id: GraphNodeId,
-    kind: &str,
-) -> GraphEditOperations<BTreeMap<SmolStr, SndData>, SndConnection> {
+fn add_node_ops(id: GraphNodeId, kind: &str) -> GraphEditOperations<SndNodeData, SndConnection> {
     let mut ops = GraphEditOperations::new();
-    let mut map = BTreeMap::new();
-    map.insert("kind".into(), SndData::String(kind.into()));
-    ops.extend(vec![GraphEdit::AddGraphNode(id, map)]);
+    let data = SndNodeData(kind.as_bytes().to_vec());
+    ops.extend(vec![GraphEdit::AddGraphNode(id, data)]);
     ops
 }
 

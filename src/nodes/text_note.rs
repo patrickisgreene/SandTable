@@ -2,20 +2,22 @@ use bevy::{
     ecs::hierarchy::ChildOf,
     feathers::controls::{FeathersTextInput, FeathersTextInputContainer},
     prelude::*,
+    reflect::GetPath,
     text::EditableText,
 };
 use smol_str::SmolStr;
-use sndfile::SndData;
 
 use crate::{
-    node::{NodeSpec, NodeStyle, ReflectNodeSpec},
-    widgets::{NodeProperties, drag_card, raise_card_on_drag_start},
+    node::{NodeRegistry, NodeSpec, NodeStyle, ReflectNodeSpec},
+    widgets::{NodeProperties, NodeTypePath, drag_card, raise_card_on_drag_start},
 };
 
-#[derive(Debug, Default, PartialEq, Clone, Copy, Hash, Eq)]
+#[derive(Debug, Default, PartialEq, Clone, Hash, Eq)]
 #[derive(Reflect)]
 #[reflect(Default, NodeSpec)]
-pub struct TextNote;
+pub struct TextNote {
+    text: String,
+}
 
 impl NodeSpec for TextNote {
     fn category(&self) -> Option<SmolStr> { Some("Utility".into()) }
@@ -105,18 +107,19 @@ fn body() -> impl SceneList {
     }
 }
 
-/// Writes a note's live text into its card's [`NodeProperties`] as it's typed. `FeathersTextInput`
-/// fires no `ValueChange<String>` in this bevy version -- typing only mutates the `EditableText`
-/// component on the input entity itself -- so there's no event to observe and the buffer is
-/// polled instead, mirroring `widgets::variables::sync::sync_variable_text_values`.
-///
-/// This only keeps the text alive on the card's own entity for as long as it exists -- like
-/// every other node property in this app so far (see `editor::commands::AddNode`'s docs), it
-/// isn't yet written through to the graph's CRDT storage, so it won't survive a reload.
+/// Writes a note's live text into its own `text` field, reflect-path-set on the node
+/// reconstructed from its card's current [`NodeProperties`] and re-serialized back into it (see
+/// `widgets::node::properties::respawn_body` for the same pattern). `FeathersTextInput` fires no
+/// `ValueChange<String>` in this bevy version -- typing only mutates the `EditableText` component
+/// on the input entity itself -- so there's no event to observe and the buffer is polled instead,
+/// mirroring `widgets::variables::sync::sync_variable_text_values`. Deliberately doesn't trigger a
+/// body respawn -- unlike a `NodePropertyMarker`-tagged control, this text buffer *is* the body,
+/// and respawning it mid-edit would blow away the user's own text-input cursor/selection.
 pub(super) fn sync_note_text(
     inputs: Query<(Entity, Ref<EditableText>), With<NoteTextInput>>,
     parents: Query<&ChildOf>,
-    mut cards: Query<&mut NodeProperties>,
+    mut cards: Query<(&NodeTypePath, &mut NodeProperties)>,
+    registry: NodeRegistry,
 ) {
     for (entity, text) in &inputs {
         if !text.is_changed() {
@@ -128,11 +131,15 @@ pub(super) fn sync_note_text(
         else {
             continue;
         };
-        if let Ok(mut properties) = cards.get_mut(card) {
-            properties.0.insert(
-                SmolStr::new_static("text"),
-                SndData::String(text.value().to_string()),
-            );
+        let Ok((type_path, mut properties)) = cards.get_mut(card) else {
+            continue;
+        };
+        let Some(mut node) = registry.get_descriptor(&type_path.0, &properties.0) else {
+            continue;
+        };
+        if let Ok(field) = node.path_mut::<String>("text") {
+            *field = text.value().into_iter().collect();
+            properties.0 = registry.to_node_data(&*node);
         }
     }
 }

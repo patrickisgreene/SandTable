@@ -14,7 +14,7 @@ use bevy::{
 pub use input::*;
 pub use output::*;
 use smol_str::SmolStr;
-use sndfile::{GraphNodeId, SndData};
+use sndfile::GraphNodeId;
 
 use crate::{
     editor::commands::EditorCommandsExt,
@@ -22,23 +22,16 @@ use crate::{
     widgets::{NodeGraphId, variables::VariableType},
 };
 
-/// Property-key prefixes for a [`Subgraph`] node's cached port list -- one entry per
-/// `SubgraphInput`/`SubgraphOutput` node declared inside its nested graph, kept in step by
-/// `editor::commands::subgraph_support::resync_subgraph_ports` (run once, when exiting the
-/// subgraph -- see that function's docs for why not continuously). Mirrors the
-/// `VARIABLE_PORT_PREFIX` scheme `VariableInput`/`VariableOutput` use, split by direction since
-/// both live on this one node.
-pub const SUBGRAPH_INPUT_PORT_PREFIX: &str = "input.";
-pub const SUBGRAPH_OUTPUT_PORT_PREFIX: &str = "output.";
-
 /// A node containing another graph stored in the same file. `subgraph_id` is `None` only for the
 /// brief instant between `NodeRegistry::get_descriptor`'s initial default-construction and
 /// `AddNode` minting the real id a few lines later -- never otherwise observable. `inputs`/
 /// `outputs` are this card's own cached view of its nested graph's `SubgraphInput`/
-/// `SubgraphOutput` declarations, re-synced on exiting the subgraph (see `SUBGRAPH_INPUT_PORT_PREFIX`
-/// docs above). `name` is set by the card's own standard title-bar rename (`NodeStyle::renamable`,
-/// persisted by `widgets::node::title_sync::sync_node_title`) -- there's no bespoke name field
-/// here, unlike `VariableInput`/`VariableOutput`.
+/// `SubgraphOutput` declarations, reflect-path-set directly by
+/// `editor::commands::subgraph_support::resync_subgraph_ports` (run once, when exiting the
+/// subgraph -- see that function's docs for why not continuously). `name` is set by the card's
+/// own standard title-bar rename (`NodeStyle::renamable`, persisted by
+/// `widgets::node::title_sync::sync_node_title`) -- there's no bespoke name field here, unlike
+/// `VariableInput`/`VariableOutput`.
 #[derive(Debug, Default, PartialEq, Clone, Hash, Eq)]
 #[derive(Reflect)]
 #[reflect(Default, NodeSpec)]
@@ -91,30 +84,6 @@ impl NodeSpec for Subgraph {
             );
         }
         ports
-    }
-
-    fn apply_property(&mut self, name: &str, value: &SndData) {
-        if name == "subgraph_id" {
-            if let SndData::Uuid(id) = value {
-                self.subgraph_id = Some(*id);
-            }
-            return;
-        }
-        if name == "name" {
-            if let SndData::String(name) = value {
-                self.name = SmolStr::new(name);
-            }
-            return;
-        }
-        let SndData::String(ty) = value else { return };
-        let Ok(ty) = ty.parse::<VariableType>() else {
-            return;
-        };
-        if let Some(port_name) = name.strip_prefix(SUBGRAPH_INPUT_PORT_PREFIX) {
-            self.inputs.insert(SmolStr::new(port_name), ty);
-        } else if let Some(port_name) = name.strip_prefix(SUBGRAPH_OUTPUT_PORT_PREFIX) {
-            self.outputs.insert(SmolStr::new(port_name), ty);
-        }
     }
 }
 

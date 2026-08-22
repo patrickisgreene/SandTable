@@ -4,15 +4,19 @@ use bevy::{
         system::SystemParam,
     },
     prelude::*,
+    reflect::{
+        GetPath, ReflectRef,
+        enums::{DynamicEnum, DynamicVariant},
+    },
     ui_widgets::ValueChange,
 };
 use smol_str::SmolStr;
-use sndfile::SndData;
 
-use super::{NodeBody, NodeProperties, NodePropertyMarker, NodeTypePath, node_body};
+use super::{NodeBody, NodeGraphId, NodeProperties, NodePropertyMarker, NodeTypePath, node_body};
 use crate::{
+    core::{WorkspaceHandle, WorkspaceViewedGraph},
     editor::links::{Link, LinkCurve, Links},
-    node::{NodeRegistry, PortAnchor},
+    node::{NodeRegistry, PortAnchor, apply_meta_name, node_meta_string},
 };
 
 /// Everything [`respawn_card_body`] needs to walk up to a card, update its [`NodeProperties`],
@@ -20,24 +24,49 @@ use crate::{
 #[derive(SystemParam)]
 pub(super) struct RespawnContext<'w, 's> {
     parents:      Query<'w, 's, &'static ChildOf>,
-    cards:        Query<'w, 's, (&'static NodeTypePath, &'static mut NodeProperties)>,
+    cards: Query<
+        'w,
+        's,
+        (
+            &'static NodeTypePath,
+            &'static NodeGraphId,
+            &'static mut NodeProperties,
+        ),
+    >,
     children_of:  Query<'w, 's, &'static Children>,
     bodies:       Query<'w, 's, (), With<NodeBody>>,
     port_anchors: Query<'w, 's, &'static PortAnchor>,
     registry:     NodeRegistry<'w>,
     links:        ResMut<'w, Links>,
     commands:     Commands<'w, 's>,
+    handle:       Res<'w, WorkspaceHandle>,
+    viewed_graph: Res<'w, WorkspaceViewedGraph>,
+    files:        Res<'w, Assets<sndfile::SndContents>>,
 }
 
 /// Rebuilds `card`'s body from its current [`NodeProperties`], reconstructing a fresh
-/// [`NodeSpec`](crate::node::NodeSpec) via [`NodeRegistry::get_descriptor`] and preserving any
-/// link whose port still exists (matched by name) on the new body -- a link to a port that no
-/// longer exists (e.g. a variable was renamed or removed) is dropped, same as before this
-/// preservation existed. The caller is responsible for having already updated `card`'s
-/// `NodeProperties`.
+/// [`NodeSpec`](crate::node::NodeSpec) via [`NodeRegistry::get_descriptor`], folding in its
+/// card-level display name from `node_meta` (see [`apply_meta_name`] -- most node types don't
+/// have a `name` field and this is a no-op for them), and preserving any link whose port still
+/// exists (matched by name) on the new body -- a link to a port that no longer exists (e.g. a
+/// variable was renamed or removed) is dropped, same as before this preservation existed. The
+/// caller is responsible for having already updated `card`'s `NodeProperties`.
 pub(super) fn respawn_card_body(ctx: &mut RespawnContext, card: Entity) -> Option<()> {
-    let (type_path, properties) = ctx.cards.get(card).ok()?;
-    let node = ctx.registry.get_descriptor(&type_path.0, &properties.0)?;
+    let (type_path, graph_id, properties) = ctx.cards.get(card).ok()?;
+    let mut node = ctx.registry.get_descriptor(&type_path.0, &properties.0)?;
+
+    let name = ctx
+        .viewed_graph
+        .0
+        .and_then(|viewed| {
+            ctx.files
+                .get(&ctx.handle.0)?
+                .graph
+                .current_revision_state(viewed)
+                .ok()
+        })
+        .and_then(|state| node_meta_string(state.node_meta.get(&graph_id.0), "name"));
+    apply_meta_name(&mut *node, name.as_deref());
 
     let old_body = ctx
         .children_of
@@ -130,19 +159,34 @@ fn relink_after_respawn(
 }
 
 /// Walks up from `source` (the control whose value changed) to the nearest ancestor with
-/// [`NodeProperties`], records `name: value` there, and respawns its body (see
-/// [`respawn_card_body`]).
-fn respawn_body(ctx: &mut RespawnContext, source: Entity, name: SmolStr, value: SndData) {
+/// [`NodeProperties`], reflect-path-sets its `name` field to `value` on the node reconstructed
+/// from its current data, re-serializes that back into [`NodeProperties`], and respawns its body
+/// (see [`respawn_card_body`]). A `name` with no matching field on this node type is silently
+/// dropped -- `path_mut` failing is the only signal available, and every call site below only
+/// ever fires for a control this node's own `style()` chose to render in the first place.
+fn respawn_body<T: Reflect>(ctx: &mut RespawnContext, source: Entity, name: SmolStr, value: T) {
     let Some(card) = std::iter::once(source)
         .chain(ctx.parents.iter_ancestors(source))
         .find(|&entity| ctx.cards.contains(entity))
     else {
         return;
     };
-    let Ok((_, mut properties)) = ctx.cards.get_mut(card) else {
+    let Ok((type_path, _, mut properties)) = ctx.cards.get_mut(card) else {
         return;
     };
-    properties.0.insert(name, value);
+
+    let Some(mut node) = ctx.registry.get_descriptor(&type_path.0, &properties.0) else {
+        return;
+    };
+    match node.path_mut::<T>(name.as_str()) {
+        Ok(field) => *field = value,
+        Err(err) => {
+            warn!("respawn_body: {name:?} has no matching field on this node: {err:?}");
+            return;
+        },
+    }
+    properties.0 = ctx.registry.to_node_data(&*node);
+
     respawn_card_body(ctx, card);
 }
 
@@ -161,7 +205,10 @@ pub(super) fn on_respawn_node_body(event: On<RespawnNodeBody>, mut ctx: RespawnC
 }
 
 /// Reacts to any [`FeathersTextInput`](bevy::feathers::controls::FeathersTextInput) (or other
-/// `ValueChange<String>` source) tagged [`NodePropertyMarker`].
+/// `ValueChange<String>` source) tagged [`NodePropertyMarker`] -- this is also how
+/// [`crate::widgets::enum_select`] reports a chosen variant, so the target field might be a
+/// genuine `String` or a unit-variant enum addressed by its variant name; see
+/// [`respawn_string_body`] for why that needs its own path rather than [`respawn_body`]'s.
 pub(super) fn on_string_property_changed(
     change: On<ValueChange<String>>,
     markers: Query<&NodePropertyMarker>,
@@ -170,12 +217,56 @@ pub(super) fn on_string_property_changed(
     let Ok(marker) = markers.get(change.source) else {
         return;
     };
-    respawn_body(
+    respawn_string_body(
         &mut ctx,
         change.source,
         marker.0.clone(),
-        SndData::String(change.value.clone()),
+        change.value.clone(),
     );
+}
+
+/// Same card lookup/reconstruct/reserialize/respawn flow as [`respawn_body`], but for a
+/// `ValueChange<String>`: unlike [`respawn_body`]'s other callers (a `NumberInput`, always
+/// backed by a genuinely-numeric field), a `String` value can't be reflect-path-set directly onto
+/// an enum field (an `enum_select` control reports its chosen variant this way, e.g.
+/// `nodes::Constant::kind` or `nodes::SubgraphInput::ty`) -- `path_mut::<String>` would find the
+/// field but fail to downcast it. So this checks the field's own reflected shape first: an enum
+/// field gets a [`DynamicEnum`] naming the chosen unit variant applied onto it (the same
+/// mechanism `bevy_reflect`'s own scene/serde deserialization uses to construct enum values
+/// generically); anything else is assumed to be a genuine `String` field and set directly.
+fn respawn_string_body(ctx: &mut RespawnContext, source: Entity, name: SmolStr, value: String) {
+    let Some(card) = std::iter::once(source)
+        .chain(ctx.parents.iter_ancestors(source))
+        .find(|&entity| ctx.cards.contains(entity))
+    else {
+        return;
+    };
+    let Ok((type_path, _, mut properties)) = ctx.cards.get_mut(card) else {
+        return;
+    };
+
+    let Some(mut node) = ctx.registry.get_descriptor(&type_path.0, &properties.0) else {
+        return;
+    };
+    let field = match node.reflect_path_mut(name.as_str()) {
+        Ok(field) => field,
+        Err(err) => {
+            warn!("respawn_string_body: {name:?} has no matching field on this node: {err:?}");
+            return;
+        },
+    };
+    let applied = if matches!(field.reflect_ref(), ReflectRef::Enum(_)) {
+        field.try_apply(&DynamicEnum::new(value, DynamicVariant::Unit))
+    } else {
+        field.try_apply(&value)
+    };
+    if let Err(err) = applied {
+        warn!("respawn_string_body: failed to apply {name:?}: {err:?}");
+        return;
+    }
+    properties.0 = ctx.registry.to_node_data(&*node);
+
+    respawn_card_body(ctx, card);
 }
 
 /// Reacts to a [`FeathersNumberInput`](bevy::feathers::controls::FeathersNumberInput) with
@@ -188,12 +279,7 @@ pub(super) fn on_f32_property_changed(
     let Ok(marker) = markers.get(change.source) else {
         return;
     };
-    respawn_body(
-        &mut ctx,
-        change.source,
-        marker.0.clone(),
-        SndData::Float(change.value),
-    );
+    respawn_body(&mut ctx, change.source, marker.0.clone(), change.value);
 }
 
 /// Reacts to a [`FeathersNumberInput`](bevy::feathers::controls::FeathersNumberInput) with
@@ -206,12 +292,7 @@ pub(super) fn on_f64_property_changed(
     let Ok(marker) = markers.get(change.source) else {
         return;
     };
-    respawn_body(
-        &mut ctx,
-        change.source,
-        marker.0.clone(),
-        SndData::Double(change.value),
-    );
+    respawn_body(&mut ctx, change.source, marker.0.clone(), change.value);
 }
 
 /// Reacts to a [`FeathersNumberInput`](bevy::feathers::controls::FeathersNumberInput) with
@@ -224,12 +305,7 @@ pub(super) fn on_i32_property_changed(
     let Ok(marker) = markers.get(change.source) else {
         return;
     };
-    respawn_body(
-        &mut ctx,
-        change.source,
-        marker.0.clone(),
-        SndData::Int(change.value),
-    );
+    respawn_body(&mut ctx, change.source, marker.0.clone(), change.value);
 }
 
 /// Reacts to a [`FeathersNumberInput`](bevy::feathers::controls::FeathersNumberInput) with
@@ -242,10 +318,5 @@ pub(super) fn on_i64_property_changed(
     let Ok(marker) = markers.get(change.source) else {
         return;
     };
-    respawn_body(
-        &mut ctx,
-        change.source,
-        marker.0.clone(),
-        SndData::Int64(change.value),
-    );
+    respawn_body(&mut ctx, change.source, marker.0.clone(), change.value);
 }

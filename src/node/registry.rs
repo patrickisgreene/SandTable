@@ -1,7 +1,13 @@
-use std::collections::BTreeMap;
-
-use bevy::{ecs::system::SystemParam, prelude::*};
-use smol_str::SmolStr;
+use bevy::{
+    ecs::system::SystemParam,
+    prelude::*,
+    reflect::{
+        TypeRegistration, TypeRegistry,
+        serde::{TypedReflectDeserializer, TypedReflectSerializer},
+    },
+};
+use serde::de::DeserializeSeed;
+use sndfile::SndNodeData;
 
 use super::{NodeSpec, ReflectNodeSpec};
 
@@ -39,41 +45,86 @@ impl<'w> NodeRegistry<'w> {
             .into_iter()
     }
 
-    pub fn get_descriptor(
-        &self,
-        node_path: &str,
-        props: &BTreeMap<SmolStr, sndfile::SndData>,
-    ) -> Option<Box<dyn NodeSpec>> {
+    /// Reconstructs a node from its own stored data, using its registered type (found via
+    /// `node_path`) to deserialize `data`'s bytes back into a concrete instance through
+    /// `bevy_reflect`'s own serde support -- see [`SndNodeData`]'s docs for why this needs no
+    /// per-node glue, unlike the old `SndData`/`NodeSpec::apply_property` scheme it replaces.
+    /// Empty `data` (a brand-new node -- see `editor::commands::AddNode`) or data that fails to
+    /// deserialize (e.g. a node type whose shape changed since it was saved) both fall back to
+    /// the type's registered `Default`.
+    pub fn get_descriptor(&self, node_path: &str, data: &SndNodeData) -> Option<Box<dyn NodeSpec>> {
         let registry = self.inner.read();
         let Some(registration) = registry.get_with_type_path(node_path) else {
             warn!("Node does not exist in the type registry: {node_path}");
             return None;
         };
 
-        let reflect_default = registration
-            .data::<ReflectDefault>()
-            .expect("`ReflectDefault` should be registered");
+        let node_instance = Self::deserialize(data, registration, &registry).or_else(|| {
+            registration
+                .data::<ReflectDefault>()
+                .map(|reflect_default| reflect_default.default())
+        });
+        let Some(node_instance) = node_instance else {
+            warn!("Node does not have `ReflectDefault` registered: {node_path}");
+            return None;
+        };
 
         let reflect_node = registration
             .data::<ReflectNodeSpec>()
             .expect("`ReflectNode` should be registered");
 
-        let node_instance: Box<dyn Reflect> = reflect_default.default();
+        match reflect_node.get_boxed(node_instance) {
+            Ok(node) => Some(node),
+            Err(_) => {
+                warn!("Node is not implemented for Reflected Type: {node_path}");
+                None
+            },
+        }
+    }
 
-        let Ok(mut node) = reflect_node.get_boxed(node_instance) else {
-            warn!("Node is not implemented for Reflected Type: {node_path}");
+    /// Serializes `node`'s current reflected state into an [`SndNodeData`] blob -- the inverse of
+    /// [`get_descriptor`](Self::get_descriptor), used whenever a node is created or edited (see
+    /// `editor::commands::AddNode`, `widgets::node::properties::respawn_body`) to produce what
+    /// actually gets stored for it.
+    pub fn to_node_data(&self, node: &dyn NodeSpec) -> SndNodeData {
+        let registry = self.inner.read();
+        let serializer = TypedReflectSerializer::new(node.as_partial_reflect(), &registry);
+        match bincode::serialize(&serializer) {
+            Ok(bytes) => SndNodeData(bytes),
+            Err(err) => {
+                warn!("NodeRegistry::to_node_data: failed to serialize node: {err}");
+                SndNodeData::default()
+            },
+        }
+    }
+
+    /// The deserialize half of [`get_descriptor`](Self::get_descriptor) -- split out since it has
+    /// its own early-out (empty/undeserializable data), separate from `get_descriptor`'s own
+    /// `ReflectDefault`/`ReflectNodeSpec` handling.
+    fn deserialize(
+        data: &SndNodeData,
+        registration: &TypeRegistration,
+        registry: &TypeRegistry,
+    ) -> Option<Box<dyn Reflect>> {
+        if data.0.is_empty() {
             return None;
-        };
-
-        // `props` is a flat `SndData` map (the file format's on-disk value shape), which has no
-        // structural relationship to the node's own reflected shape (a struct, an enum with
-        // different variants, ...), so applying it can't go through generic reflection --
-        // instead each entry goes through `NodeSpec::apply_property`, which the node itself
-        // implements in ordinary Rust.
-        for (name, value) in props {
-            node.apply_property(name, value);
         }
 
-        Some(node)
+        let options = bincode::DefaultOptions::new();
+        let mut deserializer = bincode::Deserializer::from_slice(&data.0, options);
+        let reflect_deserializer = TypedReflectDeserializer::new(registration, registry);
+        let partial = match reflect_deserializer.deserialize(&mut deserializer) {
+            Ok(value) => value,
+            Err(err) => {
+                warn!(
+                    "NodeRegistry: failed to deserialize node data for {:?}: {err}",
+                    registration.type_info().type_path()
+                );
+                return None;
+            },
+        };
+
+        let from_reflect = registration.data::<bevy::reflect::ReflectFromReflect>()?;
+        from_reflect.from_reflect(&*partial)
     }
 }

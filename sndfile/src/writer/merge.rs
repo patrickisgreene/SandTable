@@ -7,7 +7,7 @@ use fs4::FileExt;
 use smol_str::SmolStr;
 
 use crate::{
-    RecordId, SndConnection, SndContents, SndData, SndFileWriteError,
+    RecordId, SndConnection, SndContents, SndData, SndFileWriteError, SndNodeData,
     graph::{GraphError, GraphId},
     listmap::{ListMapError, ListMapId},
     properties::{PropertiesEditOperations, PropertiesError},
@@ -59,7 +59,7 @@ impl SndStoreChecksums {
 /// surface directly.
 #[derive(Debug, Default)]
 pub struct SndSaveConflicts {
-    pub graph:        BTreeMap<GraphId, Vec<GraphError<BTreeMap<SmolStr, SndData>, SndConnection>>>,
+    pub graph:        BTreeMap<GraphId, Vec<GraphError<SndNodeData, SndConnection>>>,
     pub properties:   Vec<PropertiesError<SmolStr, SndData>>,
     pub linked_files: Vec<PropertiesError<usize, std::path::PathBuf>>,
     pub profiles:     BTreeMap<ListMapId, Vec<ListMapError<RecordId, SmolStr, SndData>>>,

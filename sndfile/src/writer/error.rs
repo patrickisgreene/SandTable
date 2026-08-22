@@ -1,9 +1,7 @@
-use std::collections::BTreeMap;
-
 use smol_str::SmolStr;
 
 use crate::{
-    RecordId, SndConnection, SndData, graph::GraphError, listmap::ListMapError,
+    RecordId, SndConnection, SndData, SndNodeData, graph::GraphError, listmap::ListMapError,
     properties::PropertiesError,
 };
 
@@ -21,7 +19,7 @@ pub enum SndFileWriteError {
     Io(std::io::Error),
     Encode(bincode::Error),
     Decode(bincode::Error),
-    Graph(Vec<GraphError<BTreeMap<SmolStr, SndData>, SndConnection>>),
+    Graph(Vec<GraphError<SndNodeData, SndConnection>>),
     Properties(Vec<PropertiesError<SmolStr, SndData>>),
     Profiles(Vec<ListMapError<RecordId, SmolStr, SndData>>),
     Themes(Vec<ListMapError<SmolStr, SmolStr, SndData>>),

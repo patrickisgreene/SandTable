@@ -1,7 +1,8 @@
-use std::collections::BTreeMap;
-
-use bevy::{ecs::system::SystemState, prelude::*, reflect::TypePath};
-use smol_str::SmolStr;
+use bevy::{
+    ecs::system::SystemState,
+    prelude::*,
+    reflect::{GetPath, TypePath},
+};
 use sndfile::{
     SndContents, SndData,
     graph::{GraphEdit, GraphEditOperations},
@@ -23,11 +24,11 @@ impl Command for AddNode {
     type Out = ();
 
     fn apply(self, world: &mut World) -> Self::Out {
-        let node = {
+        let mut node = {
             let mut state = SystemState::<NodeRegistry>::new(world);
             let registry = state.get(world).unwrap();
-
-            let Some(node) = registry.get_descriptor(&self.node, &BTreeMap::new()) else {
+            let Some(node) = registry.get_descriptor(&self.node, &sndfile::SndNodeData::default())
+            else {
                 warn!("Unknown node type: {}", self.node);
                 return;
             };
@@ -65,28 +66,31 @@ impl Command for AddNode {
         // user never adds a single node inside. This has to go directly through `Assets`, not
         // `GraphWriter::revise`, since that only ever targets `WorkspaceViewedGraph` -- a
         // different id than the one being minted here.
-        let mut node_props: BTreeMap<SmolStr, SndData> = BTreeMap::new();
         if is_subgraph {
             let subgraph_id = sndfile::GraphNodeId::new_v4();
-            node_props.insert(
-                SmolStr::new_static("subgraph_id"),
-                SndData::Uuid(subgraph_id),
-            );
+            if let Ok(field) = node.path_mut::<Option<sndfile::GraphNodeId>>("subgraph_id") {
+                *field = Some(subgraph_id);
+            }
             let handle = world.resource::<WorkspaceHandle>().0.clone();
             if let Some(mut file) = world.resource_mut::<Assets<SndContents>>().get_mut(&handle) {
                 file.graph.entry(subgraph_id).or_insert_with(Vec::new);
             }
         }
+        let node_data = {
+            let mut state = SystemState::<NodeRegistry>::new(world);
+            let registry = state.get(world).unwrap();
+            registry.to_node_data(&*node)
+        };
 
         // TODO: Position new cards more thoughtfully (e.g. near the current view center).
         match world.spawn_scene(node_card(&*node, graph_id, 0.0, 0.0)) {
             Ok(mut entity) => {
                 // Mirrors what's pushed to the CRDT below -- without this, a card's own
                 // `NodeProperties` component stays at its scene default (empty) until the next
-                // reload, which is fine for every node type created with empty props today, but
+                // reload, which is fine for every node type created with empty data today, but
                 // breaks `Subgraph`: the Open button needs to read `subgraph_id` off the live
                 // card immediately, not after a reload.
-                entity.insert(NodeProperties(node_props.clone()));
+                entity.insert(NodeProperties(node_data.clone()));
                 if let Some(editor_camera) = editor_camera {
                     entity.insert(UiTargetCamera(editor_camera));
                 }
@@ -98,7 +102,7 @@ impl Command for AddNode {
         }
 
         let mut ops = GraphEditOperations::new();
-        ops.push(GraphEdit::AddGraphNode(graph_id, node_props));
+        ops.push(GraphEdit::AddGraphNode(graph_id, node_data));
         ops.push(GraphEdit::UpdateNodeMeta(
             graph_id,
             "type_path".into(),

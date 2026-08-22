@@ -3,17 +3,26 @@ use std::{
     path::PathBuf,
 };
 
-use bevy::{prelude::*, reflect::TypePath, text::EditableText};
+use bevy::{
+    prelude::*,
+    reflect::{GetPath, TypePath},
+    text::EditableText,
+};
 use smol_str::SmolStr;
-use sndfile::SndData;
+use sndfile::{
+    SndData,
+    properties::{PropertiesEdit, PropertiesEditOperations},
+};
 
 use super::{
-    VARIABLE_PORT_PREFIX, VariableId, VariableRowsContainer, VariableType, Variables,
-    VariablesPanel,
+    VariableId, VariableRowsContainer, VariableType, Variables, VariablesPanel,
+    data::is_variables_property_key,
     observers::marked_ancestor,
     row::{VariableRow, VariableRowType, VariableValueSlot, variable_row},
 };
 use crate::{
+    editor::persistence::PropertiesWriter,
+    node::NodeRegistry,
     nodes::{VariableInput, VariableOutput},
     widgets::{
         ActivePanel, EditableLabelValue, LabelText, NodeProperties, NodeTypePath, PanelKind,
@@ -21,21 +30,30 @@ use crate::{
     },
 };
 
-/// Keeps every `VariableInput`/`VariableOutput` card's `variable.*`-prefixed properties in step
-/// with the current [`Variables`] list, triggering a body respawn ([`RespawnNodeBody`]) only when
-/// they actually differ. A pure value edit changes `Variables` (so `is_changed()` fires) but
-/// never changes the desired property map, so this is a no-op for it -- that's what keeps a
-/// value edit from respawning every variable node's ports. Also covers a `VariableInput`/
-/// `VariableOutput` card dropped onto the canvas *after* variables already exist (it would
-/// otherwise sit portless until the next structural change).
+/// Keeps every `VariableInput`/`VariableOutput` card's own `entries` field in step with the
+/// current [`Variables`] list -- reflect-path-set directly on the node reconstructed from its
+/// card's current [`NodeProperties`], then re-serialized back into it (see
+/// `widgets::node::properties::respawn_body` for the same pattern) -- triggering a body respawn
+/// ([`RespawnNodeBody`]) only when they actually differ. A pure value edit changes `Variables`
+/// (so `is_changed()` fires) but never changes the desired `entries`, so this is a no-op for it --
+/// that's what keeps a value edit from respawning every variable node's ports. Also covers a
+/// `VariableInput`/`VariableOutput` card dropped onto the canvas *after* variables already exist
+/// (it would otherwise sit portless until the next structural change).
 pub(super) fn sync_variable_node_ports(
     variables: Res<Variables>,
     mut cards: Query<(Entity, Ref<NodeTypePath>, &mut NodeProperties)>,
+    registry: NodeRegistry,
     mut commands: Commands,
 ) {
     let input_path = <VariableInput as TypePath>::type_path();
     let output_path = <VariableOutput as TypePath>::type_path();
     let variables_changed = variables.is_changed();
+
+    let desired: BTreeMap<SmolStr, VariableType> = variables
+        .iter()
+        .filter(|v| !v.name.is_empty())
+        .map(|v| (v.name.clone(), v.ty))
+        .collect();
 
     for (card, type_path, mut properties) in &mut cards {
         if type_path.0.as_str() != input_path && type_path.0.as_str() != output_path {
@@ -45,32 +63,17 @@ pub(super) fn sync_variable_node_ports(
             continue;
         }
 
-        let desired: BTreeMap<SmolStr, SndData> = variables
-            .iter()
-            .filter(|v| !v.name.is_empty())
-            .map(|v| {
-                (
-                    SmolStr::new(format!("{VARIABLE_PORT_PREFIX}{}", v.name)),
-                    SndData::String(v.ty.to_string()),
-                )
-            })
-            .collect();
-
-        let current: BTreeMap<SmolStr, SndData> = properties
-            .0
-            .iter()
-            .filter(|(k, _)| k.starts_with(VARIABLE_PORT_PREFIX))
-            .map(|(k, v)| (k.clone(), v.clone()))
-            .collect();
-
-        if current == desired {
+        let Some(mut node) = registry.get_descriptor(&type_path.0, &properties.0) else {
+            continue;
+        };
+        let Ok(entries) = node.path_mut::<BTreeMap<SmolStr, VariableType>>("entries") else {
+            continue;
+        };
+        if *entries == desired {
             continue;
         }
-
-        properties
-            .0
-            .retain(|k, _| !k.starts_with(VARIABLE_PORT_PREFIX));
-        properties.0.extend(desired);
+        *entries = desired.clone();
+        properties.0 = registry.to_node_data(&*node);
         commands.trigger(RespawnNodeBody { entity: card });
     }
 }
@@ -253,4 +256,50 @@ pub(super) fn sync_variable_text_values(
         };
         variables.set_value(slot.0, value);
     }
+}
+
+/// Mirrors [`Variables`] into the file-wide properties store (see
+/// [`Variables::desired_properties`]) whenever it changes -- the file-level counterpart to
+/// [`sync_variable_node_ports`] above, and the write-side of what
+/// `load::configure::configure_variables` reads back at load time via
+/// [`Variables::from_properties`]. Recomputes the whole desired set and diffs it against what's
+/// actually stored (scoped to this feature's own keys via [`is_variables_property_key`], so it
+/// never touches a property some other feature owns) rather than tracking incremental edits --
+/// same "whole-upsert, diff against current" pattern `sync_variable_node_ports`/
+/// `widgets::node::persistence_sync` already use.
+pub(super) fn sync_variables_to_properties(
+    variables: Res<Variables>,
+    mut writer: PropertiesWriter,
+) {
+    if !variables.is_changed() {
+        return;
+    }
+    let Some(current) = writer.current_entries() else {
+        return;
+    };
+
+    let desired = variables.desired_properties();
+    let current: BTreeMap<SmolStr, SndData> = current
+        .iter()
+        .filter(|(k, _)| is_variables_property_key(k))
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
+
+    if current == desired {
+        return;
+    }
+
+    let mut ops = PropertiesEditOperations::new();
+    for key in current.keys() {
+        if !desired.contains_key(key) {
+            ops.push(PropertiesEdit::Remove(key.clone()));
+        }
+    }
+    for (key, value) in &desired {
+        if current.get(key) != Some(value) {
+            ops.push(PropertiesEdit::Insert(key.clone(), value.clone()));
+        }
+    }
+
+    writer.apply(ops);
 }

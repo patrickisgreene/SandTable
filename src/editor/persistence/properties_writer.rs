@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use bevy::{ecs::system::SystemParam, prelude::*};
 use smol_str::SmolStr;
 use sndfile::{SndContents, SndData, properties::PropertiesEditOperations};
@@ -24,6 +26,18 @@ pub struct PropertiesWriter<'w> {
 }
 
 impl PropertiesWriter<'_> {
+    /// The properties store's current entries, for a caller that needs to diff against them
+    /// before deciding what to [`apply`](Self::apply) -- e.g.
+    /// `widgets::variables::sync::sync_variables_to_properties`. Borrows through the same
+    /// `ResMut<Assets<SndContents>>` [`apply`](Self::apply) writes through, so a caller can't hold
+    /// this and mutate through a separate `Res<Assets<SndContents>>` param in the same system
+    /// without conflicting -- read through this instead.
+    pub fn current_entries(&self) -> Option<&BTreeMap<SmolStr, SndData>> {
+        self.files
+            .get(&self.handle.0)
+            .map(|file| file.properties.entries())
+    }
+
     pub fn apply(&mut self, ops: PropertiesEditOperations<SmolStr, SndData>) {
         let Some(mut file) = self.files.get_mut(&self.handle.0) else {
             warn!("PropertiesWriter::apply: workspace asset not loaded");

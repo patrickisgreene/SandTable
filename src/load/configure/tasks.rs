@@ -8,5 +8,6 @@ bitflags! {
         const PROFILE          = 0b00000010;
         const ACTIVE_GRAPH     = 0b00000100;
         const REFERENCES       = 0b00001000;
+        const VARIABLES        = 0b00010000;
     }
 }

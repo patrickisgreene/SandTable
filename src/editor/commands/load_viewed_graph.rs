@@ -10,7 +10,7 @@ use sndfile::{GraphNodeId, SndConnection, SndContents, SndData};
 use crate::{
     core::{EditorCamera, WorkspaceHandle, WorkspaceViewedGraph},
     editor::links::{Link, LinkCurve, Links},
-    node::{NodeRegistry, PortAnchor, PortDirection},
+    node::{NodeRegistry, PortAnchor, PortDirection, apply_meta_name, node_meta_string},
     widgets::{NodeProperties, node_card},
 };
 
@@ -22,20 +22,6 @@ use crate::{
 /// produced, and `Commands::spawn_scene`'s spawn is deferred until the next sync point, so a
 /// regular system couldn't see them in the same pass.
 pub struct LoadViewedGraph;
-
-/// Reads a `String`/`Float` out of a node's `node_meta` bag by key, tolerating a missing or
-/// mismatched entry (warns and falls back) rather than panicking -- this is user-authored data
-/// accumulated across sessions, not a value this app just wrote itself.
-fn meta_string(meta: Option<&BTreeMap<SmolStr, SndData>>, key: &str) -> Option<String> {
-    match meta.and_then(|meta| meta.get(key)) {
-        Some(SndData::String(s)) => Some(s.clone()),
-        Some(_) => {
-            warn!("LoadViewedGraph: node_meta[{key:?}] isn't a string, ignoring");
-            None
-        },
-        None => None,
-    }
-}
 
 fn meta_float(meta: Option<&BTreeMap<SmolStr, SndData>>, key: &str) -> f32 {
     match meta.and_then(|meta| meta.get(key)) {
@@ -98,19 +84,20 @@ impl Command for LoadViewedGraph {
             state
                 .nodes
                 .iter()
-                .filter_map(|(id, props)| {
+                .filter_map(|(id, data)| {
                     let meta = state.node_meta.get(id);
-                    let Some(type_path) = meta_string(meta, "type_path") else {
+                    let Some(type_path) = node_meta_string(meta, "type_path") else {
                         warn!("LoadViewedGraph: node {id} has no stored type_path, skipping");
                         return None;
                     };
-                    let Some(node) = registry.get_descriptor(&type_path, props) else {
+                    let Some(mut node) = registry.get_descriptor(&type_path, data) else {
                         warn!("LoadViewedGraph: unknown node type {type_path:?} for node {id}, skipping");
                         return None;
                     };
+                    apply_meta_name(&mut *node, node_meta_string(meta, "name").as_deref());
                     let x = meta_float(meta, "x");
                     let y = meta_float(meta, "y");
-                    Some((*id, node, props.clone(), x, y))
+                    Some((*id, node, data.clone(), x, y))
                 })
                 .collect()
         };

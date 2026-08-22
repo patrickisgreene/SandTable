@@ -15,6 +15,7 @@ impl Plugin for LoadConfigurePlugin {
                 systems::configure_profile,
                 systems::configure_graph,
                 systems::configure_references,
+                systems::configure_variables,
                 systems::finish_configure,
             )
                 .chain()

@@ -1,15 +1,27 @@
+use std::collections::BTreeMap;
+
 use bevy::prelude::*;
 use smol_str::SmolStr;
 use sndfile::SndData;
 
 use super::VariableType;
 
-/// Property-key prefix used to encode a variable's type onto a `VariableInput`/`VariableOutput`
-/// card's own `NodeProperties` (see `widgets::variables::sync::sync_variable_node_ports`), one
-/// entry per variable -- e.g. a variable named `count` becomes the property
-/// `"variable.count" -> SndData::String("i32")`. Matches the same prefix the eventual
-/// `SndContents` file-wide properties map will use to store variables, so the two line up later.
-pub const VARIABLE_PORT_PREFIX: &str = "variable.";
+/// Property-key prefix [`Variables`] itself is stored under, in the file-wide
+/// [`PropertiesDatabase`](sndfile::properties::PropertiesDatabase) -- global to the whole file.
+/// `VariableInput`/`VariableOutput`'s own per-card `entries` field is kept in step with this list
+/// directly via reflection (see `widgets::variables::sync::sync_variable_node_ports`), not
+/// through any property-key scheme. One variable becomes three entries here, e.g. for id `3`:
+/// `"variables.3.name"`, `"variables.3.type"`, `"variables.3.value"`. `"variables.next_id"`
+/// separately persists the id generator so a reloaded file doesn't reuse an id still referenced
+/// by e.g. a renamed-away variable's history. See
+/// [`Variables::desired_properties`]/[`Variables::from_properties`].
+const VARIABLES_PROPERTY_PREFIX: &str = "variables.";
+const VARIABLES_NEXT_ID_KEY: &str = "variables.next_id";
+
+/// Whether `key` is one of [`Variables`]'s own entries in the file-wide properties store --
+/// `sync::sync_variables_to_properties` uses this to scope its diff to just its own keys, rather
+/// than touching properties some other feature owns (e.g. `"active_graph"`).
+pub fn is_variables_property_key(key: &str) -> bool { key.starts_with(VARIABLES_PROPERTY_PREFIX) }
 
 /// Stable identity for a variable across reorders/deletes/renames -- rows, observers, and the
 /// node-port sync all key off this rather than a `Vec` index (shifts on delete) or the name
@@ -109,5 +121,83 @@ impl Variables {
         if let Some(var) = self.get_mut(id) {
             var.value = value;
         }
+    }
+
+    /// This file's `variables.*`-prefixed entries, reconstructed from the file-wide properties
+    /// store -- used once at load time (`load::configure::configure_variables`) to seed a fresh
+    /// [`Variables`] resource. A variable missing its `name` or `type` entry (a corrupted or
+    /// hand-edited file) is skipped with a warning rather than reconstructed partially.
+    pub fn from_properties(entries: &BTreeMap<SmolStr, SndData>) -> Variables {
+        let mut by_id: BTreeMap<u64, (Option<SmolStr>, Option<VariableType>, Option<SndData>)> =
+            BTreeMap::new();
+
+        for (key, value) in entries {
+            let Some(rest) = key.strip_prefix(VARIABLES_PROPERTY_PREFIX) else {
+                continue;
+            };
+            let Some((id, field)) = rest.split_once('.') else {
+                continue;
+            };
+            let Ok(id) = id.parse::<u64>() else {
+                continue;
+            };
+            let slot = by_id.entry(id).or_default();
+            match (field, value) {
+                ("name", SndData::String(name)) => slot.0 = Some(SmolStr::new(name)),
+                ("type", SndData::String(ty)) => slot.1 = ty.parse::<VariableType>().ok(),
+                ("value", value) => slot.2 = Some(value.clone()),
+                _ => {},
+            }
+        }
+
+        let mut loaded_entries = Vec::new();
+        for (id, (name, ty, value)) in by_id {
+            let (Some(name), Some(ty)) = (name, ty) else {
+                warn!("Variables::from_properties: variable {id} is missing name/type, skipping");
+                continue;
+            };
+            let value = value.unwrap_or_else(|| ty.default_value());
+            loaded_entries.push(Variable {
+                id: VariableId(id),
+                name,
+                ty,
+                value,
+            });
+        }
+
+        let next_id = entries
+            .get(VARIABLES_NEXT_ID_KEY)
+            .map(|x| x.clone().unwrap_uint() as u64)
+            .unwrap_or_else(|| loaded_entries.iter().map(|v| v.id.0 + 1).max().unwrap_or(0));
+
+        Variables {
+            entries: loaded_entries,
+            next_id,
+        }
+    }
+
+    /// The complete set of `variables.*` properties this [`Variables`] should have in the
+    /// file-wide properties store right now -- diffed against what's actually there by
+    /// `sync::sync_variables_to_properties`, the same "recompute the whole desired set, diff,
+    /// emit only what changed" pattern `sync_variable_node_ports` uses for a node's own ports.
+    pub fn desired_properties(&self) -> BTreeMap<SmolStr, SndData> {
+        let mut desired = BTreeMap::new();
+        for var in &self.entries {
+            let prefix = format!("{VARIABLES_PROPERTY_PREFIX}{}", var.id.0);
+            desired.insert(
+                SmolStr::new(format!("{prefix}.name")),
+                SndData::String(var.name.to_string()),
+            );
+            desired.insert(
+                SmolStr::new(format!("{prefix}.type")),
+                SndData::String(var.ty.to_string()),
+            );
+            desired.insert(SmolStr::new(format!("{prefix}.value")), var.value.clone());
+        }
+        desired.insert(
+            SmolStr::new_static(VARIABLES_NEXT_ID_KEY),
+            SndData::Uint(self.next_id as u32),
+        );
+        desired
     }
 }

@@ -1,6 +1,10 @@
-use bevy::{ecs::system::SystemState, prelude::*, reflect::TypePath};
+use bevy::{
+    ecs::system::SystemState,
+    prelude::*,
+    reflect::{GetPath, TypePath},
+};
 use sndfile::{
-    SndContents, SndData,
+    GraphNodeId, SndContents,
     graph::{GraphEdit, GraphEditOperations},
 };
 
@@ -10,6 +14,7 @@ use crate::{
         links::Links,
         persistence::{GraphWriter, resolve_graph_id},
     },
+    node::NodeRegistry,
     nodes::Subgraph,
     widgets::{NodeGraphId, NodeProperties, NodeTypePath},
 };
@@ -42,11 +47,19 @@ impl Command for DeleteNode {
             .get::<NodeTypePath>(self.node)
             .is_some_and(|type_path| type_path.0.as_str() == <Subgraph as TypePath>::type_path());
         let orphaned_subgraph = is_subgraph
-            .then(|| world.get::<NodeProperties>(self.node))
+            .then(|| world.get::<NodeProperties>(self.node).cloned())
             .flatten()
-            .and_then(|properties| match properties.0.get("subgraph_id") {
-                Some(SndData::Uuid(id)) => Some(*id),
-                _ => None,
+            .and_then(|properties| {
+                let mut state = SystemState::<NodeRegistry>::new(world);
+                let registry = state.get(world).unwrap();
+                registry
+                    .get_descriptor(<Subgraph as TypePath>::type_path(), &properties.0)
+                    .and_then(|node| {
+                        node.path::<Option<GraphNodeId>>("subgraph_id")
+                            .ok()
+                            .copied()
+                    })
+                    .flatten()
             });
 
         let mut ops = GraphEditOperations::new();

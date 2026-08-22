@@ -1,6 +1,5 @@
 use bevy::{feathers::display::label, prelude::*};
 use smol_str::SmolStr;
-use sndfile::SndData;
 
 use crate::{
     node::{NodeSpec, NodeStyle, PortDescriptor, PortDirection, Ports, ReflectNodeSpec},
@@ -55,18 +54,6 @@ impl NodeSpec for SubgraphInput {
         }
         ports
     }
-
-    fn apply_property(&mut self, name: &str, value: &SndData) {
-        match (name, value) {
-            ("name", SndData::String(v)) => self.name = SmolStr::new(v),
-            ("type", SndData::String(v)) => {
-                if let Ok(ty) = v.parse::<VariableType>() {
-                    self.ty = ty;
-                }
-            },
-            _ => {},
-        }
-    }
 }
 
 fn header(ty: VariableType) -> impl SceneList {
@@ -82,7 +69,7 @@ fn header(ty: VariableType) -> impl SceneList {
                 label("type"),
                 (
                     enum_select(ty)
-                    NodePropertyMarker({smol_str::SmolStr::new_static("type")})
+                    NodePropertyMarker({smol_str::SmolStr::new_static("ty")})
                 )
             ]
         )

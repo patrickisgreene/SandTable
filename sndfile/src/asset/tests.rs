@@ -1,11 +1,11 @@
-use std::{collections::BTreeMap, fs};
+use std::fs;
 
 use bevy::asset::io::{AssetReader, Reader, file::FileAssetReader};
 use uuid::Uuid;
 
 use super::*;
 use crate::{
-    GraphNodeId, SndFileEdit, SndFileWriteError, SndFileWriter,
+    GraphNodeId, SndFileEdit, SndFileWriteError, SndFileWriter, SndNodeData,
     graph::{GraphEdit, GraphEditOperations, GraphId},
 };
 
@@ -18,7 +18,7 @@ fn write_a_graph(path: &Path) {
     let mut ops = GraphEditOperations::new();
     ops.extend(vec![GraphEdit::AddGraphNode(
         GraphNodeId::new_v4(),
-        BTreeMap::new(),
+        SndNodeData::default(),
     )]);
     writer
         .write(
