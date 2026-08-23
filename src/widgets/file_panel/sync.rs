@@ -1,42 +1,33 @@
 use bevy::{feathers::controls::ButtonVariant, prelude::*};
 
 use super::{
-    ActivePanel, AppearanceButton, DropdownBackdrop, DropdownPanel, PanelKind, ProfilesButton,
-    RevisionsButton, VariablesButton,
+    ActivePanel, AppearanceButton, DropdownBackdrop, PanelKind, ProfilesButton, RevisionsButton,
+    VariablesButton,
 };
 
-/// Shows/hides the generic dropdown panel and the darkening backdrop, and highlights whichever
-/// button opened it (`Primary`), dimming the rest (`Plain`), whenever [`ActivePanel`] changes.
-/// The generic panel only ever shows for Revisions/Appearance/Profiles now -- Variables has its
-/// own real content (`crate::widgets::variables::variables_panel`, shown by
-/// `widgets::variables::sync::sync_variables_panel_visibility`) -- but the backdrop still keys
-/// off *any* of the four being active, since it's shared chrome.
+type ButtonsQuery<'a> = (
+    Has<RevisionsButton>,
+    Has<AppearanceButton>,
+    Has<ProfilesButton>,
+    Has<VariablesButton>,
+    &'a mut ButtonVariant,
+);
+
+/// Shows/hides the darkening backdrop, and highlights whichever button opened it (`Primary`),
+/// dimming the rest (`Plain`), whenever [`ActivePanel`] changes. Variables, Revisions, Profiles,
+/// and Appearance each have their own real content (`crate::widgets::variables::variables_panel`,
+/// `crate::widgets::revisions::revisions_panel`, `crate::widgets::profile_panel::profile_panel`,
+/// `crate::widgets::theme_panel::theme_panel`, shown by their own visibility-sync systems) -- but
+/// the backdrop keys off *any* of the four being active, since it's shared chrome.
 pub(super) fn sync_active_panel(
     active: Res<ActivePanel>,
-    mut panel: Query<&mut Node, (With<DropdownPanel>, Without<DropdownBackdrop>)>,
-    mut backdrop: Query<&mut Node, (With<DropdownBackdrop>, Without<DropdownPanel>)>,
-    mut buttons: Query<(
-        Has<RevisionsButton>,
-        Has<AppearanceButton>,
-        Has<ProfilesButton>,
-        Has<VariablesButton>,
-        &mut ButtonVariant,
-    )>,
+    mut backdrop: Query<&mut Node, With<DropdownBackdrop>>,
+    mut buttons: Query<ButtonsQuery>,
 ) {
     if !active.is_changed() {
         return;
     }
 
-    if let Ok(mut node) = panel.single_mut() {
-        node.display = if matches!(
-            active.0,
-            Some(PanelKind::Revisions | PanelKind::Appearance | PanelKind::Profiles)
-        ) {
-            Display::Flex
-        } else {
-            Display::None
-        };
-    }
     if let Ok(mut node) = backdrop.single_mut() {
         node.display = if active.0.is_some() {
             Display::Flex

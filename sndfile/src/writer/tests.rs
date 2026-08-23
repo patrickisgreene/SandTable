@@ -44,7 +44,9 @@ fn write_creates_a_new_file_from_scratch() {
         .unwrap();
 
     let bytes = fs::read(&path).unwrap();
-    let contents: SndContents = bincode::deserialize(&bytes).unwrap();
+    let contents: SndContents = bincode_next::serde::decode_from_slice(&bytes, crate::SND_FORMAT)
+        .unwrap()
+        .0;
     assert_eq!(contents.graph.checksum(), checksum);
     let state = contents.graph.current_revision_state(graph).unwrap();
     assert!(state.nodes.contains_key(&node));
@@ -147,7 +149,9 @@ fn concurrent_blocking_writers_do_not_lose_updates() {
     }
 
     let bytes = fs::read(&path).unwrap();
-    let contents: SndContents = bincode::deserialize(&bytes).unwrap();
+    let contents: SndContents = bincode_next::serde::decode_from_slice(&bytes, crate::SND_FORMAT)
+        .unwrap()
+        .0;
     let state = contents.graph.current_revision_state(graph).unwrap();
     let present: BTreeSet<_> = state.nodes.keys().copied().collect();
     assert_eq!(present, node_ids.into_iter().collect::<BTreeSet<_>>());
@@ -230,7 +234,9 @@ fn save_writes_local_changes_when_disk_is_untouched() {
     };
 
     let bytes = fs::read(&path).unwrap();
-    let contents: SndContents = bincode::deserialize(&bytes).unwrap();
+    let contents: SndContents = bincode_next::serde::decode_from_slice(&bytes, crate::SND_FORMAT)
+        .unwrap()
+        .0;
     // Not `local.graph.checksum()`: replaying the op onto `fresh` inside
     // `save` mints its own fresh revision id/timestamp, so the two
     // databases' checksums diverge even though the content is the same.
@@ -291,7 +297,9 @@ fn save_merges_non_conflicting_external_changes() {
     assert!(matches!(result, SndSaveResult::Saved(_)));
 
     let bytes = fs::read(&path).unwrap();
-    let contents: SndContents = bincode::deserialize(&bytes).unwrap();
+    let contents: SndContents = bincode_next::serde::decode_from_slice(&bytes, crate::SND_FORMAT)
+        .unwrap()
+        .0;
     let state = contents.graph.current_revision_state(graph).unwrap();
     assert!(state.nodes.contains_key(&node_a));
     assert!(state.nodes.contains_key(&node_b));

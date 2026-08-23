@@ -15,7 +15,6 @@ use crate::{
 /// [`WorkspacePath`] already exists.
 pub fn open_save_as_panel(world: &mut World) {
     let workspace_dir = world.resource::<CliArgs>().workspace_dir();
-    println!("{workspace_dir:?}");
     if let Err(err) = world.spawn_scene(save_as_panel(workspace_dir)) {
         error!("open_save_as_panel: failed to open the Save As panel: {err:?}");
     }

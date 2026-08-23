@@ -19,6 +19,9 @@ pub(super) struct NodePickerSearch(pub String);
 #[derive(Component, Clone, Default)]
 pub(super) struct NodePickerRowLabel(pub SmolStr);
 
+type InputsQuery<'w, 's, 'a> =
+    Query<'w, 's, (Entity, &'a EditableText), (With<SearchBarInput>, Changed<EditableText>)>;
+
 /// Updates a picker's [`NodePickerSearch`] as the user types. `FeathersTextInput` doesn't fire a
 /// `ValueChange<String>` event in this bevy version -- typing only mutates the `EditableText`
 /// component on the input entity itself -- so this polls it instead, gated by `Changed` so it's
@@ -28,7 +31,7 @@ pub(super) struct NodePickerRowLabel(pub SmolStr);
 /// walks up to the nearest ancestor carrying [`NodePickerSearch`] (the picker's own panel root)
 /// before touching it.
 pub(super) fn update_node_picker_search(
-    inputs: Query<(Entity, &EditableText), (With<SearchBarInput>, Changed<EditableText>)>,
+    inputs: InputsQuery,
     parents: Query<&ChildOf>,
     mut searches: Query<&mut NodePickerSearch>,
 ) {

@@ -17,8 +17,8 @@ pub enum SndFileWriteError {
     /// with `block: false`.
     Locked,
     Io(std::io::Error),
-    Encode(bincode::Error),
-    Decode(bincode::Error),
+    Encode(bincode_next::error::EncodeError),
+    Decode(bincode_next::error::DecodeError),
     Graph(Vec<GraphError<SndNodeData, SndConnection>>),
     Properties(Vec<PropertiesError<SmolStr, SndData>>),
     Profiles(Vec<ListMapError<RecordId, SmolStr, SndData>>),

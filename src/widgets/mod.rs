@@ -10,7 +10,10 @@ mod icon;
 pub mod node;
 pub mod node_context_menu;
 pub mod node_picker;
+pub mod profile_panel;
+pub mod revisions;
 pub mod save_as_panel;
+pub mod theme_panel;
 pub mod tree_view;
 pub mod types;
 pub mod variables;
@@ -28,7 +31,10 @@ pub use icon::*;
 pub use node::*;
 pub use node_context_menu::*;
 pub use node_picker::*;
+pub use profile_panel::*;
+pub use revisions::*;
 pub use save_as_panel::*;
+pub use theme_panel::*;
 pub use tree_view::*;
 pub use types::*;
 pub use variables::*;
@@ -49,6 +55,9 @@ impl PluginGroup for WidgetPlugins {
             .add(editable_label::EditableLabelPlugin)
             .add(file_panel::FilePanelPlugin)
             .add(variables::VariablesPlugin)
+            .add(revisions::RevisionsPlugin)
+            .add(profile_panel::ProfilePanelPlugin)
+            .add(theme_panel::ThemePanelPlugin)
             .add(breadcrumb::BreadcrumbPlugin)
             .add(save_as_panel::SaveAsPanelPlugin)
             .add(conflict_panel::ConflictPanelPlugin)

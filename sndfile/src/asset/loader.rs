@@ -25,7 +25,7 @@ impl AssetLoader for SndAssetLoader {
     ) -> Result<Self::Asset, Self::Error> {
         let mut bytes = Vec::new();
         reader.read_to_end(&mut bytes).await?;
-        let contents = bincode::deserialize(&bytes)?;
+        let (contents, _) = bincode_next::serde::decode_from_slice(&bytes, crate::SND_FORMAT)?;
         Ok(contents)
     }
 

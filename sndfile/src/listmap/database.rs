@@ -14,6 +14,9 @@ use super::{
 };
 use crate::SndData;
 
+type DatabaseResult<T, K, K2, V> = Result<T, ListMapError<K, K2, V>>;
+type DatabaseResultMulti<T, K, K2, V> = Result<T, Vec<ListMapError<K, K2, V>>>;
+
 #[derive(Debug, Default, Deref, DerefMut, Serialize, Deserialize)]
 pub struct ListMapDatabase<K: ListMapKey, K2: ListMapKey, V: ListMapValue> {
     checksum: u64,
@@ -65,7 +68,7 @@ impl<K: ListMapKey, K2: ListMapKey, V: ListMapValue> ListMapDatabase<K, K2, V> {
     pub fn current_revision(
         &self,
         map: ListMapId,
-    ) -> Result<&ListMapRevision<K, K2, V>, ListMapError<K, K2, V>> {
+    ) -> DatabaseResult<&ListMapRevision<K, K2, V>, K, K2, V> {
         self.get(&map)
             .and_then(|x| x.iter().last())
             .ok_or(ListMapError::InvalidListMapId(map))
@@ -74,7 +77,7 @@ impl<K: ListMapKey, K2: ListMapKey, V: ListMapValue> ListMapDatabase<K, K2, V> {
     pub fn current_revision_id(
         &self,
         map: ListMapId,
-    ) -> Result<ListMapRevisionId, ListMapError<K, K2, V>> {
+    ) -> DatabaseResult<ListMapRevisionId, K, K2, V> {
         self.get(&map)
             .and_then(|x| x.iter().last().map(|x| x.id))
             .ok_or(ListMapError::InvalidListMapId(map))
@@ -84,7 +87,7 @@ impl<K: ListMapKey, K2: ListMapKey, V: ListMapValue> ListMapDatabase<K, K2, V> {
         &self,
         map: ListMapId,
         revision: ListMapRevisionId,
-    ) -> Result<&ListMapRevision<K, K2, V>, ListMapError<K, K2, V>> {
+    ) -> DatabaseResult<&ListMapRevision<K, K2, V>, K, K2, V> {
         self.get(&map)
             .ok_or(ListMapError::InvalidListMapId(map))
             .and_then(|rev_list| {
@@ -141,7 +144,7 @@ impl<K: ListMapKey, K2: ListMapKey, V: ListMapValue> ListMapDatabase<K, K2, V> {
         &self,
         map: ListMapId,
         revision: ListMapRevisionId,
-    ) -> Result<ListMapState<K, K2, V>, Vec<ListMapError<K, K2, V>>> {
+    ) -> DatabaseResultMulti<ListMapState<K, K2, V>, K, K2, V> {
         let revisions: Vec<_> = self.revisions(map).map_err(|x| vec![x; 1])?.collect();
         let revision_index = revisions
             .iter()
@@ -164,7 +167,7 @@ impl<K: ListMapKey, K2: ListMapKey, V: ListMapValue> ListMapDatabase<K, K2, V> {
     pub fn current_revision_state(
         &self,
         map: ListMapId,
-    ) -> Result<ListMapState<K, K2, V>, Vec<ListMapError<K, K2, V>>> {
+    ) -> DatabaseResultMulti<ListMapState<K, K2, V>, K, K2, V> {
         let revisions = self.revisions(map).map_err(|x| vec![x; 1])?;
 
         let mut state = ListMapState::<K, K2, V>::default();
@@ -178,7 +181,7 @@ impl<K: ListMapKey, K2: ListMapKey, V: ListMapValue> ListMapDatabase<K, K2, V> {
     pub(crate) fn map_revisions_mut(
         &mut self,
         map: ListMapId,
-    ) -> Result<&mut Vec<ListMapRevision<K, K2, V>>, ListMapError<K, K2, V>> {
+    ) -> DatabaseResult<&mut Vec<ListMapRevision<K, K2, V>>, K, K2, V> {
         self.get_mut(&map)
             .ok_or(ListMapError::InvalidListMapId(map))
     }
@@ -228,7 +231,9 @@ impl<K: ListMapKey, K2: ListMapKey, V: ListMapValue> ListMapDatabase<K, K2, V> {
         let id = ListMapRevisionId::new_v4();
 
         if db_modified {
-            let remote = self.revisions_since(map, db_checksum).map_err(|x| vec![x; 1])?;
+            let remote = self
+                .revisions_since(map, db_checksum)
+                .map_err(|x| vec![x; 1])?;
             let conflicts = operations.conflicts_with(&remote);
 
             if !conflicts.is_empty() {

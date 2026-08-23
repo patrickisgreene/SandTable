@@ -62,7 +62,10 @@ impl CliArgs {
         let cwd = std::env::current_dir().unwrap();
         match &self.file {
             None => cwd,
-            Some(file) => match file.parent().filter(|parent| !parent.as_os_str().is_empty()) {
+            Some(file) => match file
+                .parent()
+                .filter(|parent| !parent.as_os_str().is_empty())
+            {
                 // `Path::join` with an absolute `parent` discards `cwd` and uses `parent`
                 // directly, so this also handles an absolute `FILE` correctly without a separate
                 // branch.

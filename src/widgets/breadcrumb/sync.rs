@@ -1,15 +1,18 @@
-use bevy::{color::palettes::tailwind, prelude::*};
+use bevy::{color::palettes::tailwind, feathers::constants::size, prelude::*};
 
 use super::{
     BreadcrumbDirtyDot, BreadcrumbFilenameLabel, BreadcrumbSubgraphLabel, BreadcrumbSubgraphSegment,
 };
 use crate::core::{SubgraphBreadcrumb, WorkspaceDirty, WorkspacePath};
 
-/// Shows/hides and text-syncs the `› <subgraph name>` segment based on [`SubgraphBreadcrumb`].
+/// Shows/hides and text-syncs the subgraph segment based on [`SubgraphBreadcrumb`], and resizes
+/// the filename label to match: large (the sole line) at root, small (the ancestor line above the
+/// subgraph name) once a subgraph is open.
 pub(super) fn sync_breadcrumb(
     breadcrumb: Res<SubgraphBreadcrumb>,
     mut segments: Query<&mut Node, With<BreadcrumbSubgraphSegment>>,
     mut labels: Query<&mut Text, With<BreadcrumbSubgraphLabel>>,
+    mut filename_fonts: Query<&mut TextFont, With<BreadcrumbFilenameLabel>>,
 ) {
     if !breadcrumb.is_changed() {
         return;
@@ -23,8 +26,16 @@ pub(super) fn sync_breadcrumb(
             if let Ok(mut text) = labels.single_mut() {
                 text.0 = entry.label.clone();
             }
+            if let Ok(mut font) = filename_fonts.single_mut() {
+                font.font_size = size::EXTRA_SMALL_FONT;
+            }
         },
-        None => node.display = Display::None,
+        None => {
+            node.display = Display::None;
+            if let Ok(mut font) = filename_fonts.single_mut() {
+                font.font_size = size::MEDIUM_FONT;
+            }
+        },
     }
 }
 

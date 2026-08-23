@@ -72,7 +72,9 @@ fn read_bytes_returns_the_raw_written_bytes() {
         .unwrap();
 
     let bytes = reader.read_bytes(true).unwrap();
-    let contents: SndContents = bincode::deserialize(&bytes).unwrap();
+    let contents: SndContents = bincode_next::serde::decode_from_slice(&bytes, crate::SND_FORMAT)
+        .unwrap()
+        .0;
     let state = contents.graph.current_revision_state(graph).unwrap();
     assert!(state.nodes.contains_key(&node));
 

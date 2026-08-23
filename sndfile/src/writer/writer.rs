@@ -194,14 +194,17 @@ impl SndFileWriter {
 
     pub(crate) fn read_contents(&self) -> Result<SndContents, SndFileWriteError> {
         match fs::read(&self.path) {
-            Ok(bytes) => bincode::deserialize(&bytes).map_err(SndFileWriteError::Decode),
+            Ok(bytes) => bincode_next::serde::decode_from_slice(&bytes, crate::SND_FORMAT)
+                .map(|(contents, _)| contents)
+                .map_err(SndFileWriteError::Decode),
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(SndContents::default()),
             Err(err) => Err(err.into()),
         }
     }
 
     pub(crate) fn write_contents(&self, contents: &SndContents) -> Result<(), SndFileWriteError> {
-        let bytes = bincode::serialize(contents).map_err(SndFileWriteError::Encode)?;
+        let bytes = bincode_next::serde::encode_to_vec(contents, crate::SND_FORMAT)
+            .map_err(SndFileWriteError::Encode)?;
         self.write_raw_bytes(&bytes)
     }
 

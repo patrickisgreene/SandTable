@@ -1,10 +1,10 @@
 pub mod graph;
 pub mod listmap;
 pub mod properties;
-pub mod writer;
 
 mod data;
 mod reader;
+mod writer;
 
 pub mod asset;
 
@@ -32,6 +32,16 @@ pub(crate) fn lock_path_for(path: &Path) -> PathBuf {
     lock_path.push(".lock");
     PathBuf::from(lock_path)
 }
+
+/// The bincode configuration shared by every encode/decode of `.snd` bytes —
+/// little-endian, variable-width integers.
+///
+/// This constant *is* the on-disk wire format: every encoder and decoder
+/// (including consumers like the editor, whose per-node [`SndNodeData`] blobs
+/// are embedded inside the file) must pass it so they always agree, and
+/// changing it invalidates existing files rather than merely altering new
+/// writes.
+pub const SND_FORMAT: bincode_next::config::Configuration = bincode_next::config::standard();
 
 /// The id of a profile or execution record — just a `Uuid`, kept as its own
 /// alias rather than reusing `node::GraphNodeId` so the type doesn't imply

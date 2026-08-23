@@ -1,8 +1,9 @@
-use bevy::prelude::*;
+use bevy::{ecs::system::SystemState, prelude::*};
 
 use crate::{
     core::InterfaceCamera,
-    widgets::{context_menu, node_context_menu},
+    node::{NodeRegistry, NodeStyle},
+    widgets::{NodeProperties, NodeTypePath, context_menu, node_context_menu},
 };
 
 /// Opens a node header's right-click menu (Duplicate/Delete/Pull target/Push target) inside a
@@ -23,10 +24,35 @@ impl Command for OpenNodeContextMenu {
             .single(world)
             .ok();
 
+        // Reconstruct the node's own `NodeSpec` (the same way `DuplicateNode`/`respawn_body` do)
+        // just to read its `NodeStyle::{pull,push}_targetable` -- those decide whether this
+        // menu's "Pull target"/"Push target" rows even make sense for this node type. Default to
+        // showing both if the source node's card has somehow already gone away.
+        let NodeStyle {
+            pull_targetable,
+            push_targetable,
+            ..
+        } = world
+            .get::<NodeTypePath>(self.node)
+            .cloned()
+            .map(|type_path| {
+                let properties = world
+                    .get::<NodeProperties>(self.node)
+                    .cloned()
+                    .unwrap_or_default();
+                let mut state = SystemState::<NodeRegistry>::new(world);
+                let registry = state.get(world).unwrap();
+                registry
+                    .get_descriptor(&type_path.0, &properties.0)
+                    .map(|node| node.style())
+                    .unwrap_or_default()
+            })
+            .unwrap_or_default();
+
         match world.spawn_scene(context_menu(
             self.position,
             bsn_list![(
-                node_context_menu(self.node)
+                node_context_menu(self.node, pull_targetable, push_targetable)
                 BoxShadow({
                     vec![ShadowStyle {
                         color:         Color::BLACK.with_alpha(0.5),

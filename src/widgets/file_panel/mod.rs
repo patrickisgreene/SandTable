@@ -13,7 +13,6 @@ mod sync;
 use bevy::{
     feathers::{
         controls::{ButtonVariant, FeathersButton},
-        display::label,
         theme::{ThemeBackgroundColor, ThemeBorderColor},
         tokens,
     },
@@ -28,6 +27,9 @@ use crate::widgets::{
     breadcrumb::breadcrumb_box,
     file_panel::observers::toggle_variables,
     icon,
+    profile_panel::profile_panel,
+    revisions::revisions_panel,
+    theme_panel::theme_panel,
     variables::variables_panel,
 };
 
@@ -58,10 +60,6 @@ struct ProfilesButton;
 /// Marks the header pill's Variables button.
 #[derive(Component, Clone, Copy, Default)]
 struct VariablesButton;
-
-/// Marks the dropdown panel so [`sync::sync_active_panel`] can show/hide it.
-#[derive(Component, Clone, Copy, Default)]
-struct DropdownPanel;
 
 /// Marks this widget's own darkening backdrop specifically, distinct from the shared
 /// [`DarkenedBackdrop`] marker every backdrop carries -- [`sync::sync_active_panel`] needs to
@@ -94,7 +92,13 @@ pub fn file_panel(filename: impl Into<String>) -> impl Scene {
         }
         GlobalZIndex(BACKDROP_Z_INDEX)
         Pickable::IGNORE
-        Children [ header_pill(filename), dropdown_panel(), variables_panel() ]
+        Children [
+            header_pill(filename),
+            variables_panel(),
+            revisions_panel(),
+            profile_panel(),
+            theme_panel(),
+        ]
     }
 }
 
@@ -187,32 +191,5 @@ fn header_pill(filename: impl Into<String>) -> impl Scene {
                 on(toggle_variables)
             ),
         ]
-    }
-}
-
-/// The dropdown panel shown below the header pill when a button is active. Hidden by default;
-/// [`sync::sync_active_panel`] flips its `Display` based on [`ActivePanel`]. Content is a
-/// placeholder for now -- future work will swap in per-button widgets.
-fn dropdown_panel() -> impl Scene {
-    bsn! {
-        Node {
-            display: Display::None,
-            width: px(320),
-            min_height: px(160),
-            padding: px(14),
-            border: UiRect::all(px(1)),
-            border_radius: BorderRadius::all(px(10)),
-        }
-        DropdownPanel
-        ThemeBackgroundColor(tokens::PANE_HEADER_BG)
-        ThemeBorderColor(tokens::PANE_HEADER_BORDER)
-        BoxShadow({vec![ShadowStyle {
-            color: Color::BLACK.with_alpha(0.5),
-            x_offset: px(0),
-            y_offset: px(6),
-            spread_radius: px(-4),
-            blur_radius: px(16),
-        }]})
-        Children [ label("panel content here") ]
     }
 }

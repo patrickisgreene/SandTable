@@ -35,7 +35,8 @@ impl AssetSaver for SndAssetSaver {
         Output = Result<<Self::OutputLoader as bevy::asset::AssetLoader>::Settings, Self::Error>,
     > {
         async move {
-            let bytes = bincode::serialize(&*asset).map_err(SndAssetLoaderError::Encode)?;
+            let bytes = bincode_next::serde::encode_to_vec(&*asset, crate::SND_FORMAT)
+                .map_err(SndAssetLoaderError::Encode)?;
 
             let full_path = FileAssetReader::get_base_path()
                 .join(super::ASSET_ROOT)

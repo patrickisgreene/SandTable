@@ -56,15 +56,15 @@ pub(super) fn sync_card_position(
     }
 }
 
+type PortsQuery<'w, 's, 'a> =
+    Query<'w, 's, (Entity, &'a ChildOf), (With<PortAnchor>, Without<PortHomeRow>)>;
+
 /// Tags every newly-spawned port socket with [`PortHomeRow`] -- its `port_row` parent at spawn
 /// time -- so `drag::collapse_on_toggle` can move it back there after relocating it onto the
 /// card's header while collapsed. A `bsn!` scene can't record this itself (the row's `Entity` id
 /// doesn't exist until the scene is actually spawned), so it's captured here instead, once,
 /// right after spawn.
-pub(super) fn capture_port_home_row(
-    mut commands: Commands,
-    ports: Query<(Entity, &ChildOf), (With<PortAnchor>, Without<PortHomeRow>)>,
-) {
+pub(super) fn capture_port_home_row(mut commands: Commands, ports: PortsQuery) {
     for (port, parent) in &ports {
         commands.entity(port).insert(PortHomeRow(parent.parent()));
     }

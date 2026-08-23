@@ -1,4 +1,4 @@
-//! Everforest Dark theme for bevy_feathers 0.19.1
+//! Everforest Light theme for bevy_feathers 0.19.1
 //! Based on https://github.com/sainnhe/everforest (medium contrast)
 
 use bevy::{
@@ -10,42 +10,46 @@ use bevy::{
 // ---------------------------------------------------------------------------
 // Everforest Dark Medium palette (const-safe)
 // ---------------------------------------------------------------------------
-mod everforest {
+// ---------------------------------------------------------------------------
+// Everforest Light palette (const-safe)
+// Based on Everforest Light Medium
+// ---------------------------------------------------------------------------
+mod everforest_light {
     use super::*;
 
-    // Helper to keep the definitions clean
     const fn srgb(r: f32, g: f32, b: f32) -> Color { Color::Srgba(Srgba::new(r, g, b, 1.0)) }
 
-    //pub const BG_DIM: Color = srgb(0.137, 0.165, 0.180); // #232A2E
-    pub const BG0: Color = srgb(0.176, 0.208, 0.231); // #2D353B  window
-    pub const BG1: Color = srgb(0.204, 0.247, 0.267); // #343F44  pane
-    pub const BG2: Color = srgb(0.239, 0.282, 0.302); // #3D484D  item
-    pub const BG3: Color = srgb(0.278, 0.322, 0.345); // #475258  active
-    pub const BG4: Color = srgb(0.310, 0.345, 0.369); // #4F585E  borders
-    //pub const BG5: Color = srgb(0.337, 0.388, 0.373); // #56635F
+    // Backgrounds
+    //pub const BG_DIM: Color = srgb(0.914, 0.886, 0.820); // #E9E5D5
+    pub const BG0: Color = srgb(0.980, 0.969, 0.929); // #F9F5D7 window
+    pub const BG1: Color = srgb(0.949, 0.929, 0.875); // #F2EFDF pane
+    pub const BG2: Color = srgb(0.910, 0.886, 0.820); // #E8E5D5 item
+    pub const BG3: Color = srgb(0.839, 0.808, 0.741); // #D6CFBC active
+    pub const BG4: Color = srgb(0.757, 0.718, 0.651); // #C1B792 borders
+    //pub const BG5: Color = srgb(0.675, 0.639, 0.576); // #ACA592
 
-    pub const FG: Color = srgb(0.827, 0.776, 0.667); // #D3C6AA  main text
-    //pub const GREY0: Color = srgb(0.478, 0.518, 0.471); // #7A8478
-    pub const GREY1: Color = srgb(0.522, 0.573, 0.537); // #859289  dim text
-    //pub const GREY2: Color = srgb(0.616, 0.663, 0.627); // #9DA9A0
+    // Foreground
+    pub const FG: Color = srgb(0.353, 0.388, 0.333); // #5A6255
+    //pub const GREY0: Color = srgb(0.482, 0.506, 0.443); // #7B8170
+    pub const GREY1: Color = srgb(0.553, 0.580, 0.510); // #8D937D
+    //pub const GREY2: Color = srgb(0.639, 0.667, 0.592); // #A3A98A
 
-    pub const RED: Color = srgb(0.902, 0.494, 0.502); // #E67E80
-    //pub const ORANGE: Color = srgb(0.902, 0.596, 0.459); // #E69875
-    //pub const YELLOW: Color = srgb(0.859, 0.737, 0.498); // #DBBC7F
-    pub const GREEN: Color = srgb(0.655, 0.753, 0.502); // #A7C080  accent
-    //pub const AQUA: Color = srgb(0.514, 0.753, 0.573); // #83C092
-    pub const BLUE: Color = srgb(0.498, 0.733, 0.702); // #7FBBB3
-    //pub const PURPLE: Color = srgb(0.839, 0.600, 0.714); // #D699B6
+    // Accents (same as dark theme)
+    pub const RED: Color = srgb(0.855, 0.443, 0.447); // #D75F5F
+    //pub const ORANGE: Color = srgb(0.855, 0.549, 0.373); // #D78B5D
+    //pub const YELLOW: Color = srgb(0.765, 0.635, 0.353); // #C4A14A
+    pub const GREEN: Color = srgb(0.541, 0.643, 0.353); // #8DA55F
+    //pub const AQUA: Color = srgb(0.365, 0.627, 0.478); // #5DAE80
+    pub const BLUE: Color = srgb(0.357, 0.592, 0.557); // #5B978E
+    //pub const PURPLE: Color = srgb(0.722, 0.475, 0.608); // #B8799D
 
-    // Axis colors
     pub const X_AXIS: Color = RED;
     pub const Y_AXIS: Color = GREEN;
     pub const Z_AXIS: Color = BLUE;
 }
-
-/// Create a ThemeProps using the Everforest Dark Medium colorscheme.
-pub fn create_everforest_dark_theme() -> ThemeProps {
-    use everforest::*;
+/// Create a ThemeProps using the Everforest Light Medium colorscheme.
+pub fn create_everforest_light_theme() -> ThemeProps {
+    use everforest_light::*;
 
     ThemeProps {
         color: HashMap::from([

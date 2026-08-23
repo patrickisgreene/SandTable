@@ -59,6 +59,7 @@ pub struct Constant {
 impl NodeSpec for Constant {
     fn style(&self) -> NodeStyle {
         NodeStyle {
+            push_targetable: true,
             header: Box::new(header(self.kind)),
             footer: Box::new(footer(self.kind)),
             ..Default::default()

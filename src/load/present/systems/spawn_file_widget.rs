@@ -17,7 +17,10 @@ pub fn spawn_file_widget(
     }
 
     let filename = workspace_path
-        .and_then(|path| path.file_name().map(|name| name.to_string_lossy().into_owned()))
+        .and_then(|path| {
+            path.file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+        })
         .unwrap_or_else(|| "Untitled".into());
 
     commands.spawn_scene(dropdown_backdrop());

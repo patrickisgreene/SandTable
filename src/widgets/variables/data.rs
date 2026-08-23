@@ -23,6 +23,8 @@ const VARIABLES_NEXT_ID_KEY: &str = "variables.next_id";
 /// than touching properties some other feature owns (e.g. `"active_graph"`).
 pub fn is_variables_property_key(key: &str) -> bool { key.starts_with(VARIABLES_PROPERTY_PREFIX) }
 
+type VariableData = (Option<SmolStr>, Option<VariableType>, Option<SndData>);
+
 /// Stable identity for a variable across reorders/deletes/renames -- rows, observers, and the
 /// node-port sync all key off this rather than a `Vec` index (shifts on delete) or the name
 /// (edited by the user, and not guaranteed unique mid-edit).
@@ -128,8 +130,7 @@ impl Variables {
     /// [`Variables`] resource. A variable missing its `name` or `type` entry (a corrupted or
     /// hand-edited file) is skipped with a warning rather than reconstructed partially.
     pub fn from_properties(entries: &BTreeMap<SmolStr, SndData>) -> Variables {
-        let mut by_id: BTreeMap<u64, (Option<SmolStr>, Option<VariableType>, Option<SndData>)> =
-            BTreeMap::new();
+        let mut by_id: BTreeMap<u64, VariableData> = BTreeMap::new();
 
         for (key, value) in entries {
             let Some(rest) = key.strip_prefix(VARIABLES_PROPERTY_PREFIX) else {

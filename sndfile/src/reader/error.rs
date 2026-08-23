@@ -5,7 +5,7 @@ pub enum SndFileReadError {
     /// with `block: false`.
     Locked,
     Io(std::io::Error),
-    Decode(bincode::Error),
+    Decode(bincode_next::error::DecodeError),
 }
 
 impl From<std::io::Error> for SndFileReadError {

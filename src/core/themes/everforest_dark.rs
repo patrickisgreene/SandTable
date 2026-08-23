@@ -11,6 +11,8 @@ use bevy::{
 // Everforest Dark Hard palette (const-safe)
 // ---------------------------------------------------------------------------
 mod everforest_hard {
+    use std::f32::consts::FRAC_1_PI;
+
     use super::*;
 
     const fn srgb(r: f32, g: f32, b: f32) -> Color { Color::Srgba(Srgba::new(r, g, b, 1.0)) }
@@ -21,7 +23,7 @@ mod everforest_hard {
     pub const BG1: Color = srgb(0.180, 0.220, 0.235); // #2E383C  pane
     pub const BG2: Color = srgb(0.216, 0.255, 0.271); // #374145  item
     pub const BG3: Color = srgb(0.255, 0.294, 0.314); // #414B50  active
-    pub const BG4: Color = srgb(0.286, 0.318, 0.337); // #495156  borders
+    pub const BG4: Color = srgb(0.286, FRAC_1_PI, 0.337); // #495156  borders
     //pub const BG5: Color = srgb(0.310, 0.357, 0.345); // #4F5B58
 
     // Foreground / greys (same as Medium)

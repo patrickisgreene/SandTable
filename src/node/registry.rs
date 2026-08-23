@@ -6,7 +6,6 @@ use bevy::{
         serde::{TypedReflectDeserializer, TypedReflectSerializer},
     },
 };
-use serde::de::DeserializeSeed;
 use sndfile::SndNodeData;
 
 use super::{NodeSpec, ReflectNodeSpec};
@@ -89,7 +88,7 @@ impl<'w> NodeRegistry<'w> {
     pub fn to_node_data(&self, node: &dyn NodeSpec) -> SndNodeData {
         let registry = self.inner.read();
         let serializer = TypedReflectSerializer::new(node.as_partial_reflect(), &registry);
-        match bincode::serialize(&serializer) {
+        match bincode_next::serde::encode_to_vec(&serializer, sndfile::SND_FORMAT) {
             Ok(bytes) => SndNodeData(bytes),
             Err(err) => {
                 warn!("NodeRegistry::to_node_data: failed to serialize node: {err}");
@@ -110,11 +109,17 @@ impl<'w> NodeRegistry<'w> {
             return None;
         }
 
-        let options = bincode::DefaultOptions::new();
-        let mut deserializer = bincode::Deserializer::from_slice(&data.0, options);
+        // `TypedReflectDeserializer` is a serde `DeserializeSeed` rather than a plain
+        // `Deserialize`, so it goes through the seed-based decode. Trailing unread
+        // bytes are tolerated (bincode just reports how many were consumed), and
+        // [`sndfile::SND_FORMAT`] must match what `to_node_data` encoded with.
         let reflect_deserializer = TypedReflectDeserializer::new(registration, registry);
-        let partial = match reflect_deserializer.deserialize(&mut deserializer) {
-            Ok(value) => value,
+        let partial = match bincode_next::serde::seed_decode_from_slice(
+            reflect_deserializer,
+            &data.0,
+            sndfile::SND_FORMAT,
+        ) {
+            Ok((partial, _)) => partial,
             Err(err) => {
                 warn!(
                     "NodeRegistry: failed to deserialize node data for {:?}: {err}",

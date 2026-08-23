@@ -142,22 +142,20 @@ pub fn revalidate_number_input_text(
     }
 }
 
+type ShakeQuery<'a> = (
+    Entity,
+    &'a mut ShakeAnimation,
+    &'a mut UiTransform,
+    &'a NumericInputFrame,
+    &'a mut BorderColor,
+    Has<InvalidInput>,
+);
+
 /// Advances every active [`ShakeAnimation`], offsetting its frame's `UiTransform` in a decaying
 /// sine wave. On completion, settles the frame's border according to whether it's still flagged
 /// [`InvalidInput`] -- this is what reconciles the border after a rejected keystroke that turned
 /// out not to change the field's underlying validity (e.g. the text was already valid).
-pub fn animate_shake(
-    time: Res<Time>,
-    mut q_shaking: Query<(
-        Entity,
-        &mut ShakeAnimation,
-        &mut UiTransform,
-        &NumericInputFrame,
-        &mut BorderColor,
-        Has<InvalidInput>,
-    )>,
-    mut commands: Commands,
-) {
+pub fn animate_shake(time: Res<Time>, mut q_shaking: Query<ShakeQuery>, mut commands: Commands) {
     for (entity, mut shake, mut transform, frame, mut border, invalid) in &mut q_shaking {
         shake.elapsed_secs += time.delta_secs();
         let progress = (shake.elapsed_secs / SHAKE_DURATION_SECS).min(1.0);

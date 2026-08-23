@@ -39,7 +39,9 @@ impl SndFileReader {
     /// to and just reports `NotFound`).
     pub fn read(&self, block: bool) -> Result<SndContents, SndFileReadError> {
         match self.read_bytes(block) {
-            Ok(bytes) => bincode::deserialize(&bytes).map_err(SndFileReadError::Decode),
+            Ok(bytes) => bincode_next::serde::decode_from_slice(&bytes, crate::SND_FORMAT)
+                .map(|(contents, _)| contents)
+                .map_err(SndFileReadError::Decode),
             Err(SndFileReadError::Io(err)) if err.kind() == std::io::ErrorKind::NotFound => {
                 Ok(SndContents::default())
             },

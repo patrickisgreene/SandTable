@@ -12,17 +12,20 @@ mod card_lookup;
 mod conflict;
 mod dirty;
 mod graph_writer;
+mod profile_writer;
 mod properties_writer;
 mod save;
+mod theme_writer;
 
 use bevy::prelude::*;
-
 pub(crate) use card_lookup::resolve_graph_id;
 pub use conflict::*;
 pub use dirty::sync_workspace_dirty;
 pub use graph_writer::GraphWriter;
+pub use profile_writer::ProfileWriter;
 pub use properties_writer::PropertiesWriter;
 pub use save::{attempt_save, open_save_as_panel};
+pub use theme_writer::ThemeWriter;
 
 use crate::{
     AppState,

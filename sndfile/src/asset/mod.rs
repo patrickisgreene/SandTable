@@ -96,9 +96,8 @@ impl<T: GraphLink> Plugin for SndAssetSourcePlugin<T> {
             AssetSourceBuilder::new(move || {
                 Box::new(SndReader::<T> {
                     // This is the default reader for the current platform
-                    inner:    AssetSource::get_default_reader(
-                        root.to_string_lossy().into_owned(),
-                    )(),
+                    inner:    AssetSource::get_default_reader(root.to_string_lossy().into_owned())(
+                    ),
                     root:     root.clone(),
                     _phantom: Default::default(),
                 })

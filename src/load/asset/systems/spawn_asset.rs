@@ -45,7 +45,7 @@ fn new_workspace() -> (SndContents, PropertiesEditOperations<SmolStr, SndData>) 
     let mut file = SndContents::default();
 
     let graph_id: GraphId = GraphId::new_v4();
-    file.graph.entry(graph_id).or_insert_with(Vec::new);
+    file.graph.entry(graph_id).or_default();
 
     let mut ops = PropertiesEditOperations::new();
     ops.push(PropertiesEdit::Insert(

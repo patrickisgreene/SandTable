@@ -1,5 +1,7 @@
+pub mod actions;
 pub mod components;
 pub mod font;
+pub mod keybindings;
 mod pending_properties_ops;
 mod pending_save_conflicts;
 mod subgraph_breadcrumb;
@@ -14,8 +16,10 @@ mod workspace_ref;
 mod workspace_save_baseline;
 mod workspace_viewed_graph;
 
+pub use actions::*;
 use bevy::{app::PluginGroupBuilder, prelude::*};
 pub use components::*;
+pub use keybindings::*;
 pub use pending_properties_ops::*;
 pub use pending_save_conflicts::*;
 pub use subgraph_breadcrumb::*;
@@ -33,6 +37,8 @@ pub struct CorePlugins;
 
 impl PluginGroup for CorePlugins {
     fn build(self) -> PluginGroupBuilder {
-        PluginGroupBuilder::start::<Self>().add(font::FontPlugin)
+        PluginGroupBuilder::start::<Self>()
+            .add(font::FontPlugin)
+            .add(AppActionsPlugin)
     }
 }

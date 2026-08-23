@@ -11,8 +11,10 @@ impl Plugin for LoadConfigurePlugin {
         app.add_systems(
             Update,
             (
-                systems::configure_theme,
+                // `configure_theme` resolves the active profile's `"theme"` attribute, so it must
+                // run after `configure_profile` has populated `WorkspaceActiveProfile`.
                 systems::configure_profile,
+                systems::configure_theme,
                 systems::configure_graph,
                 systems::configure_references,
                 systems::configure_variables,

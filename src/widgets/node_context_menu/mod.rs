@@ -20,8 +20,39 @@ use select::{NodeContextMenuAction, NodeContextMenuRow, node_context_menu_row_cl
 
 /// A small popup panel with Duplicate/Delete/Pull target/Push target rows acting on `node` (the
 /// card entity that was right-clicked). Pull target/Push target are currently stubs -- see
-/// `crate::editor::commands::{PullTarget, PushTarget}`.
-pub fn node_context_menu(node: Entity) -> impl Scene {
+/// `crate::editor::commands::{PullTarget, PushTarget}` -- and are only shown when the node's own
+/// [`NodeStyle::pull_targetable`](crate::node::NodeStyle::pull_targetable)/
+/// [`NodeStyle::push_targetable`](crate::node::NodeStyle::push_targetable) allow it (see
+/// `crate::editor::commands::OpenNodeContextMenu`, which reads those off the node before building
+/// this menu).
+pub fn node_context_menu(node: Entity, pull_targetable: bool, push_targetable: bool) -> impl Scene {
+    let mut rows: Vec<Box<dyn SceneList>> = vec![
+        Box::new(bsn_list![node_context_menu_item(
+            "Duplicate",
+            node,
+            NodeContextMenuAction::Duplicate
+        )]),
+        Box::new(bsn_list![node_context_menu_item(
+            "Delete",
+            node,
+            NodeContextMenuAction::Delete
+        )]),
+    ];
+    if pull_targetable {
+        rows.push(Box::new(bsn_list![node_context_menu_item(
+            "Pull target",
+            node,
+            NodeContextMenuAction::PullTarget
+        )]));
+    }
+    if push_targetable {
+        rows.push(Box::new(bsn_list![node_context_menu_item(
+            "Push target",
+            node,
+            NodeContextMenuAction::PushTarget
+        )]));
+    }
+
     bsn! {
         Node {
             display: Display::Flex,
@@ -34,12 +65,7 @@ pub fn node_context_menu(node: Entity) -> impl Scene {
         }
         ThemeBackgroundColor(tokens::PANE_HEADER_BG)
         ThemeBorderColor(tokens::PANE_HEADER_BORDER)
-        Children [
-            node_context_menu_item("Duplicate", node, NodeContextMenuAction::Duplicate),
-            node_context_menu_item("Delete", node, NodeContextMenuAction::Delete),
-            node_context_menu_item("Pull target", node, NodeContextMenuAction::PullTarget),
-            node_context_menu_item("Push target", node, NodeContextMenuAction::PushTarget),
-        ]
+        Children [ { rows } ]
     }
 }
 

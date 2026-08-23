@@ -79,6 +79,7 @@ pub struct LinksMaterial {
     /// `UiGlobalTransform` affine (so the quad is drawn in the right place and at the right
     /// size), but that scale never reaches `in.size` itself. For the background (scale always
     /// 1) the two happen to be identical, which is why this only visibly breaks on a
+    ///
     /// `NodeLinksOverlay` at a non-1.0 zoom: `in.uv * in.size` would span the *unscaled* extent,
     /// while `view.xy` is a true (scaled) screen position, shearing the two apart.
     #[uniform(0)]

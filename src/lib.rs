@@ -44,7 +44,7 @@ impl PluginGroup for SandTablePlugins {
             ))
             .add_group(self.default_plugins())
             .add_group(FeathersPlugins)
-            .add(InputFocusPlugin::default())
+            .add(InputFocusPlugin)
             // Note: It is important that this loads after the bevy
             //       asset plugin.
             .add(sndfile::asset::SndAssetLoaderPlugin)

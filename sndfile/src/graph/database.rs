@@ -253,7 +253,9 @@ impl<N: GraphNode, L: GraphLink> GraphDatabase<N, L> {
         }
 
         if db_modified {
-            let remote = self.revisions_since(graph, db_checksum).map_err(|x| vec![x; 1])?;
+            let remote = self
+                .revisions_since(graph, db_checksum)
+                .map_err(|x| vec![x; 1])?;
             let conflicts = operations.conflicts_with(&remote);
 
             if !conflicts.is_empty() {

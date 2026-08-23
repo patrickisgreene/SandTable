@@ -235,8 +235,9 @@ impl SndFileWriter {
                     }
                 },
                 None => {
-                    if let Err(errors) =
-                        fresh.properties.apply(baseline.properties, local_properties_ops)
+                    if let Err(errors) = fresh
+                        .properties
+                        .apply(baseline.properties, local_properties_ops)
                     {
                         conflicts.properties = errors;
                     }
@@ -319,7 +320,10 @@ impl SndFileWriter {
         }
 
         for map_id in local.executions.map_ids() {
-            let Ok(ops) = local.executions.revisions_since(map_id, baseline.executions) else {
+            let Ok(ops) = local
+                .executions
+                .revisions_since(map_id, baseline.executions)
+            else {
                 continue;
             };
             if ops.is_empty() {
@@ -338,8 +342,7 @@ impl SndFileWriter {
                     }
                 },
                 None => {
-                    if let Err(errors) = fresh.executions.revise(map_id, baseline.executions, ops)
-                    {
+                    if let Err(errors) = fresh.executions.revise(map_id, baseline.executions, ops) {
                         conflicts.executions.insert(map_id, errors);
                     }
                 },

@@ -4,7 +4,7 @@ use bevy::prelude::*;
 use smol_str::SmolStr;
 
 use crate::{
-    node::{NodeSpec, PortDescriptor, PortDirection, Ports, ReflectNodeSpec},
+    node::{NodeSpec, NodeStyle, PortDescriptor, PortDirection, Ports, ReflectNodeSpec},
     types::{PrimitiveType, Type},
 };
 
@@ -15,6 +15,13 @@ pub struct ReadTextFile;
 
 impl NodeSpec for ReadTextFile {
     fn category(&self) -> Option<SmolStr> { Some("FileSystem".into()) }
+
+    fn style(&self) -> crate::node::NodeStyle {
+        NodeStyle {
+            push_targetable: true,
+            ..Default::default()
+        }
+    }
 
     fn ports(&self) -> Ports {
         let mut output = BTreeMap::default();

@@ -14,7 +14,6 @@ impl Command for SaveWorkspaceAs {
     type Out = ();
 
     fn apply(self, world: &mut World) -> Self::Out {
-        println!("{:?}", self.path);
         world.insert_resource(WorkspacePath(self.path));
         attempt_save(world);
     }

@@ -38,7 +38,10 @@ fn read_snd_bytes_returns_the_written_bytes() {
     write_a_graph(&path);
 
     let reader = read_snd_bytes(path.clone(), Path::new("scene.sandtable")).unwrap();
-    let contents: SndContents = bincode::deserialize(&reader.bytes).unwrap();
+    let contents: SndContents =
+        bincode_next::serde::decode_from_slice(&reader.bytes, crate::SND_FORMAT)
+            .unwrap()
+            .0;
     assert_eq!(contents.graph.graph_ids().count(), 1);
 
     let _ = fs::remove_file(&path);
@@ -77,12 +80,15 @@ fn write_snd_bytes_round_trips_through_read_snd_bytes() {
         .graph
         .entry(GraphId::new_v4())
         .or_insert_with(Vec::new);
-    let bytes = bincode::serialize(&contents).unwrap();
+    let bytes = bincode_next::serde::encode_to_vec(&contents, crate::SND_FORMAT).unwrap();
 
     write_snd_bytes(path.clone(), &bytes).unwrap();
 
     let reader = read_snd_bytes(path.clone(), Path::new("scene.sandtable")).unwrap();
-    let round_tripped: SndContents = bincode::deserialize(&reader.bytes).unwrap();
+    let round_tripped: SndContents =
+        bincode_next::serde::decode_from_slice(&reader.bytes, crate::SND_FORMAT)
+            .unwrap()
+            .0;
     assert_eq!(round_tripped.graph.graph_ids().count(), 1);
 
     let _ = fs::remove_file(&path);
@@ -103,7 +109,7 @@ fn write_snd_bytes_does_not_disturb_an_existing_graph_written_by_file_writer() {
         .graph
         .entry(GraphId::new_v4())
         .or_insert_with(Vec::new);
-    let bytes = bincode::serialize(&contents).unwrap();
+    let bytes = bincode_next::serde::encode_to_vec(&contents, crate::SND_FORMAT).unwrap();
     write_snd_bytes(path.clone(), &bytes).unwrap();
 
     let on_disk = SndFileReader::new(&path).read(true).unwrap();
