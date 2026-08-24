@@ -8,7 +8,7 @@ use bevy::{
 };
 use sndfile::SndNodeData;
 
-use super::{NodeSpec, ReflectNodeSpec};
+use super::{CpuExecute, NodeSpec, ReflectCpuExecute, ReflectNodeSpec};
 
 #[derive(SystemParam)]
 pub struct NodeRegistry<'w> {
@@ -79,6 +79,29 @@ impl<'w> NodeRegistry<'w> {
                 None
             },
         }
+    }
+
+    /// The `CpuExecute` counterpart to [`get_descriptor`](Self::get_descriptor): reconstructs the
+    /// node from its stored data the same way, then looks up its `ReflectCpuExecute` instead of
+    /// `ReflectNodeSpec`. Returns `None` (no `warn!`) for a node type that doesn't implement
+    /// `CpuExecute` at all -- that's an expected, non-error outcome (not every node has runtime
+    /// behavior), unlike `get_descriptor`'s own missing-`NodeSpec` case.
+    pub fn get_cpu_execute(
+        &self,
+        node_path: &str,
+        data: &SndNodeData,
+    ) -> Option<Box<dyn CpuExecute>> {
+        let registry = self.inner.read();
+        let registration = registry.get_with_type_path(node_path)?;
+
+        let node_instance = Self::deserialize(data, registration, &registry).or_else(|| {
+            registration
+                .data::<ReflectDefault>()
+                .map(|reflect_default| reflect_default.default())
+        })?;
+
+        let reflect_cpu_execute = registration.data::<ReflectCpuExecute>()?;
+        reflect_cpu_execute.get_boxed(node_instance).ok()
     }
 
     /// Serializes `node`'s current reflected state into an [`SndNodeData`] blob -- the inverse of

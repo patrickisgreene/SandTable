@@ -12,19 +12,16 @@ use key_code_names::key_code_from_name;
 
 use crate::{core::actions::AppActions, editor::actions::EditorActions};
 
-#[derive(Debug, PartialEq, Clone, Copy, Hash, Eq)]
+#[derive(Debug, Default, PartialEq, Clone, Copy, Hash, Eq)]
 pub enum Actions {
     App(AppActions),
     Editor(EditorActions),
+    #[default]
     /// No action. Exists purely so `Actions` can have a safe [`Default`] -- it's never produced
     /// by [`AppActions::iter`]/[`EditorActions::iter`], so it never ends up in
     /// `core::actions::ActiveKeybindings`, is never shown as a row in the profile panel's
     /// keybindings subpane, and can never be [`ActionFired`](crate::core::actions::ActionFired).
     Void,
-}
-
-impl Default for Actions {
-    fn default() -> Self { Self::Void }
 }
 
 impl Actions {

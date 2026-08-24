@@ -24,21 +24,35 @@ use bevy::{
 pub use components::*;
 pub use observers::*;
 pub use plugin::*;
+use smol_str::SmolStr;
 
-use crate::types::{MathPrimitive, MathType, PrimitiveType, VecDimension};
+use crate::{
+    types::{MathPrimitive, MathType, PrimitiveType, VecDimension},
+    widgets::NodePropertyMarker,
+};
 
 /// Returns the scene for editing a value of the given type. Carries no label of its own.
-pub fn type_input(primitive: PrimitiveType) -> Box<dyn SceneList> {
+pub fn type_input(primitive: PrimitiveType) -> Box<dyn SceneList> { type_input_impl(primitive, None) }
+
+/// Same as [`type_input`], but tags the control that actually emits `ValueChange` (not its
+/// wrapper) with a [`NodePropertyMarker`] naming `marker` -- lets a node's own `footer()` wire an
+/// edited value straight to a reflected field, the same way `header()` already tags an
+/// `enum_select` (see `nodes::constant`).
+pub fn type_input_marked(primitive: PrimitiveType, marker: SmolStr) -> Box<dyn SceneList> {
+    type_input_impl(primitive, Some(marker))
+}
+
+fn type_input_impl(primitive: PrimitiveType, marker: Option<SmolStr>) -> Box<dyn SceneList> {
     match primitive {
         PrimitiveType::String | PrimitiveType::Path | PrimitiveType::Json | PrimitiveType::Ron => {
             Box::new(
-                bsn_list![(text_input()                 ThemeBackgroundColor(tokens::GROUP_BODY_BG)
+                bsn_list![(text_input(marker)                 ThemeBackgroundColor(tokens::GROUP_BODY_BG)
                 BorderColor::all(primitive.color().with_alpha(0.6)))],
             )
         },
-        PrimitiveType::Bool => Box::new(bsn_list![checkbox()]),
+        PrimitiveType::Bool => Box::new(bsn_list![checkbox(marker)]),
         PrimitiveType::Asset(_) => Box::new(bsn_list![label("asset")]),
-        PrimitiveType::Math(MathType::Primitive(primitive)) => primitive_input(primitive),
+        PrimitiveType::Math(MathType::Primitive(primitive)) => primitive_input(primitive, marker),
         PrimitiveType::Math(MathType::Vec {
             dimension,
             primitive,
@@ -47,7 +61,7 @@ pub fn type_input(primitive: PrimitiveType) -> Box<dyn SceneList> {
 }
 
 /// Widget for a single math primitive (not part of a vector).
-fn primitive_input(primitive: MathPrimitive) -> Box<dyn SceneList> {
+fn primitive_input(primitive: MathPrimitive, marker: Option<SmolStr>) -> Box<dyn SceneList> {
     match primitive {
         MathPrimitive::Quat => Box::new(bsn_list![label("quat")]),
         MathPrimitive::Transform => Box::new(bsn_list![label("transform")]),
@@ -69,7 +83,7 @@ fn primitive_input(primitive: MathPrimitive) -> Box<dyn SceneList> {
             BorderColor::all(numeric.color().with_alpha(0.6))
             NumericInputFrame { resting_border: {numeric.color().with_alpha(0.6)} }
             UiTransform::IDENTITY
-            Children [ number_input(number_format_for(numeric)) ]
+            Children [ number_input(number_format_for(numeric), marker) ]
         )]),
     }
 }
@@ -85,31 +99,54 @@ fn number_format_for(primitive: MathPrimitive) -> NumberFormat {
     }
 }
 
-/// A plain text field, used for `string`/`path`/`json`/`ron`.
-fn text_input() -> impl Scene {
-    bsn! {
-        @FeathersTextInputContainer
-        Node { width: px(120) }
-        Children [ @FeathersTextInput ]
+/// A plain text field, used for `string`/`path`/`json`/`ron`. The marker (if any) has to go on
+/// the inner `@FeathersTextInput` -- that's the control that actually emits `ValueChange<String>`,
+/// not the `@FeathersTextInputContainer` wrapper around it.
+fn text_input(marker: Option<SmolStr>) -> Box<dyn Scene> {
+    match marker {
+        Some(marker) => Box::new(bsn! {
+            @FeathersTextInputContainer
+            Node { width: px(120) }
+            Children [ (@FeathersTextInput NodePropertyMarker(marker)) ]
+        }),
+        None => Box::new(bsn! {
+            @FeathersTextInputContainer
+            Node { width: px(120) }
+            Children [ @FeathersTextInput ]
+        }),
     }
 }
 
 /// A bare checkbox, used for `bool`. `FeathersCheckbox` doesn't manage its own state -- without
 /// `checkbox_self_update` it emits its `ValueChange<bool>` but the check mark never appears
 /// (the same pattern `node_header`'s disclosure toggle follows).
-fn checkbox() -> impl Scene {
-    bsn! {
-        (@FeathersCheckbox on(checkbox_self_update))
+fn checkbox(marker: Option<SmolStr>) -> Box<dyn Scene> {
+    match marker {
+        Some(marker) => Box::new(bsn! {
+            (@FeathersCheckbox on(checkbox_self_update) NodePropertyMarker(marker))
+        }),
+        None => Box::new(bsn! {
+            (@FeathersCheckbox on(checkbox_self_update))
+        }),
     }
 }
 
 /// A single number field, used for scalar math primitives.
-fn number_input(format: NumberFormat) -> impl Scene {
-    bsn! {
-        @FeathersNumberInput {
-            @number_format: format,
-        }
-        Node { width: px(90) }
+fn number_input(format: NumberFormat, marker: Option<SmolStr>) -> Box<dyn Scene> {
+    match marker {
+        Some(marker) => Box::new(bsn! {
+            @FeathersNumberInput {
+                @number_format: format,
+            }
+            NodePropertyMarker(marker)
+            Node { width: px(90) }
+        }),
+        None => Box::new(bsn! {
+            @FeathersNumberInput {
+                @number_format: format,
+            }
+            Node { width: px(90) }
+        }),
     }
 }
 

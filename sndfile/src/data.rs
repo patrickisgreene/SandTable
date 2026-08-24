@@ -28,6 +28,11 @@ pub enum SndData {
     Float(f32),
     Double(f64),
     Int64(i64),
+    /// An opaque byte blob -- currently used to store a bincode-encoded
+    /// `execution::ExecutionRecord` under a single attribute key, rather than flattening a
+    /// record's many fields into many prefixed `String`/`Uint`/etc. attribute keys. See
+    /// `EXECUTION.md` 1.4.
+    Blob(Vec<u8>),
 }
 
 impl std::hash::Hash for SndData {
@@ -43,6 +48,7 @@ impl std::hash::Hash for SndData {
             SndData::Float(f) => f.to_bits().hash(state),
             SndData::Double(f) => f.to_bits().hash(state),
             SndData::Int64(i) => i.hash(state),
+            SndData::Blob(bytes) => bytes.hash(state),
         }
     }
 }

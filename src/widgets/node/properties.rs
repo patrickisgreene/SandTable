@@ -8,6 +8,7 @@ use bevy::{
         GetPath, ReflectRef,
         enums::{DynamicEnum, DynamicVariant},
     },
+    text::EditableText,
     ui_widgets::ValueChange,
 };
 use smol_str::SmolStr;
@@ -319,4 +320,68 @@ pub(super) fn on_i64_property_changed(
         return;
     };
     respawn_body(&mut ctx, change.source, marker.0.clone(), change.value);
+}
+
+/// Reacts to a [`FeathersCheckbox`](bevy::feathers::controls::FeathersCheckbox), tagged
+/// [`NodePropertyMarker`].
+pub(super) fn on_bool_property_changed(
+    change: On<ValueChange<bool>>,
+    markers: Query<&NodePropertyMarker>,
+    mut ctx: RespawnContext,
+) {
+    let Ok(marker) = markers.get(change.source) else {
+        return;
+    };
+    respawn_body(&mut ctx, change.source, marker.0.clone(), change.value);
+}
+
+/// Keeps a plain text field's reflected string property in sync with what's actually typed.
+/// `FeathersTextInput` emits no `ValueChange<String>` in this Bevy version -- typing only mutates
+/// its own `EditableText` buffer directly (see `widgets::variables::sync::sync_variable_text_values`
+/// for the identical constraint on variable rows) -- so this polls that buffer every frame instead
+/// of reacting to an event, the way every other `NodePropertyMarker`-tagged control here does.
+///
+/// Deliberately does **not** respawn the card body the way [`respawn_body`]'s other callers do: a
+/// text field's own shape never changes when its text does, and respawning on every keystroke
+/// would despawn the very input the user is typing into, dropping focus after each character.
+pub(super) fn sync_text_property(
+    inputs: Query<(Entity, Ref<EditableText>)>,
+    markers: Query<&NodePropertyMarker>,
+    parents: Query<&ChildOf>,
+    mut cards: Query<(&NodeTypePath, &mut NodeProperties)>,
+    registry: NodeRegistry,
+) {
+    for (entity, text) in &inputs {
+        if !text.is_changed() {
+            continue;
+        }
+        let Ok(marker) = markers.get(entity) else {
+            continue;
+        };
+        let Some(card) = std::iter::once(entity)
+            .chain(parents.iter_ancestors(entity))
+            .find(|&candidate| cards.contains(candidate))
+        else {
+            continue;
+        };
+        let Ok((type_path, mut properties)) = cards.get_mut(card) else {
+            continue;
+        };
+        let Some(mut node) = registry.get_descriptor(&type_path.0, &properties.0) else {
+            continue;
+        };
+
+        let value: String = text.value().into_iter().collect();
+        match node.path_mut::<String>(marker.0.as_str()) {
+            Ok(field) => *field = value,
+            Err(err) => {
+                warn!(
+                    "sync_text_property: {:?} has no matching field on this node: {err:?}",
+                    marker.0
+                );
+                continue;
+            },
+        }
+        properties.0 = registry.to_node_data(&*node);
+    }
 }

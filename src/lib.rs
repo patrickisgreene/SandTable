@@ -1,5 +1,6 @@
 pub mod core;
 pub mod editor;
+pub mod execution;
 pub mod load;
 pub mod node;
 pub mod nodes;
@@ -53,6 +54,7 @@ impl PluginGroup for SandTablePlugins {
                 args: self.args.clone(),
             })
             .add(nodes::NodesPlugin)
+            .add(execution::ExecutionPlugin)
             .add_group(load::LoadPlugins)
             .add_group(editor::EditorPlugins)
             .add_group(widgets::WidgetPlugins)

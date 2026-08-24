@@ -28,4 +28,16 @@ pub trait NodeSpec: Reflect {
     fn style(&self) -> NodeStyle { Default::default() }
 
     fn negotiate_type(&self, a: Type, b: Type) -> Option<ConversionResult> { a.can_convert(b) }
+
+    /// How the scheduler (see `EXECUTION.md` Phase 2) should run this node's `CpuExecute::execute`
+    /// -- inline on the main thread (`Sync`, the default -- fine for anything cheap/fast) or
+    /// spawned via `AsyncComputeTaskPool` (`Background`, for anything slow enough to stall a frame).
+    fn execution_kind(&self) -> ExecutionKind { ExecutionKind::Sync }
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum ExecutionKind {
+    #[default]
+    Sync,
+    Background,
 }

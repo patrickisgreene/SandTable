@@ -4,8 +4,9 @@ use super::{
     drag::NodeStackOrder,
     persistence_sync::sync_properties_to_graph,
     properties::{
-        on_f32_property_changed, on_f64_property_changed, on_i32_property_changed,
-        on_i64_property_changed, on_respawn_node_body, on_string_property_changed,
+        on_bool_property_changed, on_f32_property_changed, on_f64_property_changed,
+        on_i32_property_changed, on_i64_property_changed, on_respawn_node_body,
+        on_string_property_changed, sync_text_property,
     },
     sync::{capture_port_home_row, sync_card_position},
     title_sync::sync_node_title,
@@ -37,6 +38,7 @@ impl Plugin for NodePlugin {
                 capture_port_home_row,
                 sync_properties_to_graph,
                 sync_node_title,
+                sync_text_property,
             )
                 .run_if(in_state(AppState::Running)),
         );
@@ -54,6 +56,8 @@ impl Plugin for NodePlugin {
             .spawn(Observer::new(on_i32_property_changed).run_if(in_state(AppState::Running)));
         app.world_mut()
             .spawn(Observer::new(on_i64_property_changed).run_if(in_state(AppState::Running)));
+        app.world_mut()
+            .spawn(Observer::new(on_bool_property_changed).run_if(in_state(AppState::Running)));
         app.world_mut()
             .spawn(Observer::new(on_respawn_node_body).run_if(in_state(AppState::Running)));
     }

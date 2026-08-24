@@ -1,3 +1,4 @@
+mod execute;
 mod node_spec;
 mod port;
 mod registry;
@@ -6,6 +7,7 @@ mod style;
 use std::collections::BTreeMap;
 
 use bevy::reflect::{GetPath, Reflect};
+pub use execute::*;
 pub use node_spec::*;
 pub use port::*;
 use pretty_type_name::pretty_type_name;

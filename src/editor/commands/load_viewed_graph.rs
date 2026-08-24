@@ -11,7 +11,7 @@ use crate::{
     core::{EditorCamera, WorkspaceHandle, WorkspaceViewedGraph},
     editor::links::{Link, LinkCurve, Links},
     node::{NodeRegistry, PortAnchor, PortDirection, apply_meta_name, node_meta_string},
-    widgets::{NodeProperties, node_card},
+    widgets::{NodeProperties, TargetKind, attach_target_ring, node_card},
 };
 
 /// Populates the canvas from the currently *viewed* graph's stored CRDT state -- the load-path
@@ -31,6 +31,18 @@ fn meta_float(meta: Option<&BTreeMap<SmolStr, SndData>>, key: &str) -> f32 {
             0.0
         },
         None => 0.0,
+    }
+}
+
+/// Reads a persisted `target_kind` back into the [`TargetKind`] [`crate::editor::commands::PushTarget`]/
+/// [`crate::editor::commands::PullTarget`] wrote -- an unrecognized or absent value (never
+/// targeted, or hand-edited data) is `None` rather than a warning, since "not targeted" is the
+/// overwhelmingly common case.
+fn meta_target_kind(meta: Option<&BTreeMap<SmolStr, SndData>>) -> Option<TargetKind> {
+    match node_meta_string(meta, "target_kind").as_deref() {
+        Some("push") => Some(TargetKind::Push),
+        Some("pull") => Some(TargetKind::Pull),
+        _ => None,
     }
 }
 
@@ -97,7 +109,8 @@ impl Command for LoadViewedGraph {
                     apply_meta_name(&mut *node, node_meta_string(meta, "name").as_deref());
                     let x = meta_float(meta, "x");
                     let y = meta_float(meta, "y");
-                    Some((*id, node, data.clone(), x, y))
+                    let target_kind = meta_target_kind(meta);
+                    Some((*id, node, data.clone(), x, y, target_kind))
                 })
                 .collect()
         };
@@ -108,17 +121,27 @@ impl Command for LoadViewedGraph {
             .ok();
 
         let mut entities: HashMap<GraphNodeId, Entity> = HashMap::new();
-        for (id, node, props, x, y) in resolved {
+        let mut targeted: Vec<(Entity, TargetKind)> = Vec::new();
+        for (id, node, props, x, y, target_kind) in resolved {
             match world.spawn_scene(node_card(&*node, id, x, y)) {
                 Ok(mut entity) => {
                     entity.insert(NodeProperties(props));
                     if let Some(editor_camera) = editor_camera {
                         entity.insert(UiTargetCamera(editor_camera));
                     }
+                    if let Some(kind) = target_kind {
+                        targeted.push((entity.id(), kind));
+                    }
                     entities.insert(id, entity.id());
                 },
                 Err(err) => warn!("LoadViewedGraph: failed to spawn node card for {id}: {err}"),
             }
+        }
+        // Reattach each targeted card's ring after every card exists, matching
+        // `editor::commands::{PushTarget, PullTarget}`'s own visual + persisted state -- so a
+        // reopened file shows the same rings it had when saved (see `EXECUTION.md` 1.5).
+        for (card, kind) in targeted {
+            attach_target_ring(world, card, kind);
         }
 
         for (from_id, to_id, connection) in &state.links {

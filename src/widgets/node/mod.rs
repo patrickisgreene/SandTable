@@ -95,8 +95,9 @@ pub struct NodeWorldPosition(pub Vec2);
 pub struct NodeGraphId(pub sndfile::GraphNodeId);
 
 /// The card's own corner radius -- shared with [`resize_handle`] so its corner curvature always
-/// matches, however this is ever tuned.
-const CARD_CORNER_RADIUS: f32 = 10.0;
+/// matches, however this is ever tuned. `pub(crate)` so `widgets::target_status`'s ring overlay
+/// (see `attach_target_ring`) can match it too.
+pub(crate) const CARD_CORNER_RADIUS: f32 = 10.0;
 
 /// A single node card: an optional header (collapse toggle, title, accent dot) over a body (the
 /// node's own header/footer content, and the port list), plus an optional corner resize handle.

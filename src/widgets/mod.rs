@@ -4,6 +4,7 @@ pub mod conflict_panel;
 pub mod context_menu;
 pub mod editable_label;
 pub mod enum_select;
+pub mod exec_panel;
 pub mod file_browser;
 pub mod file_panel;
 mod icon;
@@ -13,6 +14,7 @@ pub mod node_picker;
 pub mod profile_panel;
 pub mod revisions;
 pub mod save_as_panel;
+pub mod target_status;
 pub mod theme_panel;
 pub mod tree_view;
 pub mod types;
@@ -25,6 +27,7 @@ pub use conflict_panel::*;
 pub use context_menu::*;
 pub use editable_label::*;
 pub use enum_select::*;
+pub use exec_panel::*;
 pub use file_browser::*;
 pub use file_panel::*;
 pub use icon::*;
@@ -34,6 +37,7 @@ pub use node_picker::*;
 pub use profile_panel::*;
 pub use revisions::*;
 pub use save_as_panel::*;
+pub use target_status::*;
 pub use theme_panel::*;
 pub use tree_view::*;
 pub use types::*;
@@ -61,5 +65,7 @@ impl PluginGroup for WidgetPlugins {
             .add(breadcrumb::BreadcrumbPlugin)
             .add(save_as_panel::SaveAsPanelPlugin)
             .add(conflict_panel::ConflictPanelPlugin)
+            .add(target_status::TargetStatusPlugin)
+            .add(exec_panel::ExecPanelPlugin)
     }
 }

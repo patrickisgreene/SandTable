@@ -10,6 +10,7 @@ mod pick_node;
 mod pull_target;
 mod push_target;
 mod resolve_save_conflict;
+mod run_target;
 mod save_workspace;
 mod save_workspace_as;
 mod subgraph_support;
@@ -29,6 +30,7 @@ pub use pick_node::*;
 pub use pull_target::*;
 pub use push_target::*;
 pub use resolve_save_conflict::*;
+pub use run_target::*;
 pub use save_workspace::*;
 pub use save_workspace_as::*;
 use sndfile::ConflictResolution;
@@ -43,6 +45,7 @@ pub trait EditorCommandsExt {
     fn delete_node(&mut self, node: Entity);
     fn pull_target(&mut self, node: Entity);
     fn push_target(&mut self, node: Entity);
+    fn run_target(&mut self, node: Entity);
     fn enter_subgraph(&mut self, node: Entity);
     fn exit_to_root(&mut self);
     fn save_workspace(&mut self);
@@ -67,6 +70,8 @@ impl<'w, 's> EditorCommandsExt for Commands<'w, 's> {
     fn pull_target(&mut self, node: Entity) { self.queue(PullTarget { node }) }
 
     fn push_target(&mut self, node: Entity) { self.queue(PushTarget { node }) }
+
+    fn run_target(&mut self, node: Entity) { self.queue(RunTarget { node }) }
 
     fn enter_subgraph(&mut self, node: Entity) { self.queue(EnterSubgraph { node }) }
 

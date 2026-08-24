@@ -1,5 +1,6 @@
 mod spawn_active_graph;
 mod spawn_camera;
+mod spawn_exec_panel;
 mod spawn_file_widget;
 mod spawn_grid;
 mod spawn_links_background;
@@ -9,6 +10,7 @@ mod spawn_variables;
 use bevy::prelude::*;
 pub use spawn_active_graph::*;
 pub use spawn_camera::*;
+pub use spawn_exec_panel::*;
 pub use spawn_file_widget::*;
 pub use spawn_grid::*;
 pub use spawn_links_background::*;

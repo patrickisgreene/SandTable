@@ -19,6 +19,7 @@ impl Plugin for LoadPresentPlugin {
                     systems::spawn_file_widget,
                     systems::spawn_main_menu,
                     systems::spawn_variables,
+                    systems::spawn_exec_panel,
                 ),
                 systems::finish_present,
             )
