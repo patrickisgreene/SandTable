@@ -32,10 +32,29 @@ fn dot_mask(world_pos: vec2<f32>, cell: f32, radius_px: f32) -> f32 {
     return 1.0 - smoothstep(radius_px - 0.75, radius_px + 0.75, d);
 }
 
+// on-screen spacing (in px) below which a tier is considered too dense to draw.
+// must stay <= DENSITY_FADE_MAX_PX so a tier is fully faded out before it gets
+// stepped over by `lod_multiplier`, otherwise the swap would visibly pop.
+const MIN_SPACING_PX: f32 = 12.0;
+// spacing (in px) at which a tier is considered fully opaque
+const DENSITY_FADE_MAX_PX: f32 = 28.0;
+
 // fades a grid tier out once its on-screen cell spacing gets too small to read cleanly
 fn density_fade(cell: f32, zoom: f32) -> f32 {
     let cell_px = cell * zoom;
-    return smoothstep(6.0, 14.0, cell_px);
+    return smoothstep(MIN_SPACING_PX, DENSITY_FADE_MAX_PX, cell_px);
+}
+
+// steps the whole grid up in whole multiples of `cells_per_major` until the
+// finest tier's on-screen spacing clears `MIN_SPACING_PX`. This keeps the
+// dot/line count bounded when zoomed out instead of collapsing into a dense
+// mush, mirroring how the grid stays sparse when zoomed in.
+fn lod_multiplier(cell: f32, cells_per_major: f32, zoom: f32) -> f32 {
+    let spacing_px = cell * zoom;
+    if spacing_px >= MIN_SPACING_PX {
+        return 1.0;
+    }
+    return pow(cells_per_major, ceil(log(MIN_SPACING_PX / spacing_px) / log(cells_per_major)));
 }
 
 @fragment
@@ -45,8 +64,10 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     let screen_px = vec2<f32>(in.uv.x, 1.0 - in.uv.y) * in.size;
     let world_pos = (screen_px - grid.view.xy) / grid.view.z;
 
-    let cell = grid.params.x;
-    let major_cell = cell * max(grid.params.y, 1.0);
+    let cells_per_major = max(grid.params.y, 1.0);
+    let lod = lod_multiplier(grid.params.x, cells_per_major, grid.view.z);
+    let cell = grid.params.x * lod;
+    let major_cell = cell * cells_per_major;
     let thickness = grid.params.z;
 
     var color = grid.background_color;
@@ -56,7 +77,7 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
         color = mix(color, grid.major_line_color, line_mask(world_pos, major_cell, thickness * 1.5) * density_fade(major_cell, grid.view.z));
     } else {
         color = mix(color, grid.minor_line_color, dot_mask(world_pos, cell, thickness) * density_fade(cell, grid.view.z));
-        color = mix(color, grid.major_line_color, dot_mask(world_pos, major_cell, thickness * 1.75) * density_fade(major_cell, grid.view.z));
+        color = mix(color, grid.major_line_color, dot_mask(world_pos, major_cell, thickness * 3.0) * density_fade(major_cell, grid.view.z));
     }
 
     return color;

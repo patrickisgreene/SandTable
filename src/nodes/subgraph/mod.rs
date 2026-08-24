@@ -7,6 +7,7 @@ use bevy::{
     feathers::{
         controls::{ButtonVariant, FeathersButton},
         theme::{ThemeTextColor, ThemedText},
+        tokens,
     },
     prelude::*,
     ui_widgets::Activate,
@@ -91,7 +92,7 @@ fn footer() -> impl SceneList {
     bsn_list![
         (
             @FeathersButton {
-                @caption: bsn! { Text("Open \u{2197}") ThemeTextColor ThemedText },
+                @caption: bsn! { Text("Open \u{2197}") ThemeTextColor(tokens::BUTTON_TEXT) ThemedText },
                 @variant: ButtonVariant::Primary,
             }
             on(open_subgraph)

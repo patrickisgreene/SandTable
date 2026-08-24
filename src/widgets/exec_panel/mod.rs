@@ -143,8 +143,7 @@ fn error_count_badge(state: &ExecutionState) -> impl Scene {
             (
                 Text(label)
                 ThemedText
-                ThemeTextColor
-                ThemeTextColor
+                ThemeTextColor(tokens::TEXT_INPUT_TEXT)
                 TextFont {
                     font: FontSourceTemplate::Handle(fonts::REGULAR),
                     font_size: size::COMPACT_FONT,
@@ -195,7 +194,7 @@ fn status_panel(state: &ExecutionState) -> impl Scene {
                     (
                         Text(log_message)
                         ThemedText
-                        ThemeTextColor
+                        ThemeTextColor(tokens::TEXT_INPUT_TEXT)
                         TextFont {
                             font: FontSourceTemplate::Handle(fonts::REGULAR),
                             font_size: size::EXTRA_SMALL_FONT,
@@ -228,7 +227,7 @@ fn runtime_label(state: &ExecutionState) -> impl Scene {
             (
                 Text(average)
                 ThemedText
-                ThemeTextColor
+                ThemeTextColor(tokens::TEXT_INPUT_TEXT)
                 TextFont {
                     font: FontSourceTemplate::Handle(fonts::REGULAR),
                     font_size: size::EXTRA_SMALL_FONT,
@@ -239,7 +238,7 @@ fn runtime_label(state: &ExecutionState) -> impl Scene {
             (
                 Text(current)
                 ThemedText
-                ThemeTextColor
+                ThemeTextColor(tokens::TEXT_INPUT_TEXT)
                 TextFont {
                     font: FontSourceTemplate::Handle(fonts::REGULAR),
                     font_size: size::MEDIUM_FONT,
@@ -265,8 +264,7 @@ fn run_button() -> impl Scene {
                     column_gap: px(6),
                 }
                 Children [
-                    icon(PLAY_ICON, 14.0),
-                    ( Text("Run") ThemeTextColor ThemedText )
+                    icon(PLAY_ICON, 32.0),
                 ]
             },
             @variant: ButtonVariant::Primary,

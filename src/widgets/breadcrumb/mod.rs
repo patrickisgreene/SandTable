@@ -97,7 +97,7 @@ pub fn breadcrumb_box(filename: impl Into<String>) -> impl Scene {
                             @caption: bsn! {
                                 Text(filename)
                                 ThemedText
-                                ThemeTextColor
+                                ThemeTextColor(tokens::TEXT_INPUT_TEXT)
                                 BreadcrumbFilenameLabel
                                 TextFont {
                                     font: FontSourceTemplate::Handle(fonts::REGULAR),
@@ -125,7 +125,7 @@ pub fn breadcrumb_box(filename: impl Into<String>) -> impl Scene {
                             (
                                 Text("")
                                 ThemedText
-                                ThemeTextColor
+                                ThemeTextColor(tokens::TEXT_INPUT_TEXT)
                                 BreadcrumbSubgraphLabel
                                 TextFont {
                                     font: FontSourceTemplate::Handle(fonts::REGULAR),

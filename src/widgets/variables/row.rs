@@ -2,6 +2,7 @@ use bevy::{
     feathers::{
         controls::{ButtonVariant, FeathersButton},
         theme::{ThemeTextColor, ThemedText},
+        tokens,
     },
     prelude::*,
 };
@@ -67,7 +68,7 @@ pub(super) fn variable_row(id: VariableId, name: &str, ty: VariableType) -> impl
             ),
             (
                 @FeathersButton {
-                    @caption: bsn! { Text("\u{f073a} ") ThemeTextColor ThemedText },
+                    @caption: bsn! { Text("\u{f073a} ") ThemeTextColor(tokens::BUTTON_TEXT) ThemedText },
                     @variant: ButtonVariant::Plain,
                 }
                 VariableRow(id)

@@ -129,7 +129,7 @@ pub fn profile_panel() -> impl Scene {
                 Children [
                     (
                         @FeathersButton {
-                            @caption: bsn! { Text("Settings") ThemeTextColor ThemedText },
+                            @caption: bsn! { Text("Settings") ThemeTextColor(tokens::BUTTON_TEXT) ThemedText },
                             @variant: ButtonVariant::Primary,
                         }
                         SettingsTabButton
@@ -137,7 +137,7 @@ pub fn profile_panel() -> impl Scene {
                     ),
                     (
                         @FeathersButton {
-                            @caption: bsn! { Text("Revisions") ThemeTextColor ThemedText },
+                            @caption: bsn! { Text("Revisions") ThemeTextColor(tokens::BUTTON_TEXT) ThemedText },
                             @variant: ButtonVariant::Plain,
                         }
                         RevisionsTabButton

@@ -154,7 +154,7 @@ fn file_menu_item(caption: impl Into<String>) -> impl Scene {
 
     bsn! {
         @FeathersMenuItem {
-            @caption: bsn! { Text(caption) ThemeTextColor ThemedText },
+            @caption: bsn! { Text(caption) ThemeTextColor(tokens::BUTTON_TEXT) ThemedText },
         }
         on(close_file_menu_on_item_click)
     }
@@ -163,7 +163,7 @@ fn file_menu_item(caption: impl Into<String>) -> impl Scene {
 fn save_menu_item() -> impl Scene {
     bsn! {
         @FeathersMenuItem {
-            @caption: bsn! { Text("Save") ThemeTextColor ThemedText },
+            @caption: bsn! { Text("Save") ThemeTextColor(tokens::BUTTON_TEXT) ThemedText },
         }
         on(save_and_close_file_menu)
     }
@@ -172,7 +172,7 @@ fn save_menu_item() -> impl Scene {
 fn save_as_menu_item() -> impl Scene {
     bsn! {
         @FeathersMenuItem {
-            @caption: bsn! { Text("Save As") ThemeTextColor ThemedText },
+            @caption: bsn! { Text("Save As") ThemeTextColor(tokens::BUTTON_TEXT) ThemedText },
         }
         on(save_as_and_close_file_menu)
     }

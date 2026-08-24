@@ -9,6 +9,7 @@ use bevy::{
     feathers::{
         controls::{FeathersMenu, FeathersMenuButton, FeathersMenuItem, FeathersMenuPopup},
         theme::{ThemeTextColor, ThemedText},
+        tokens,
     },
     prelude::*,
     ui_widgets::Activate,
@@ -70,7 +71,7 @@ pub(super) fn profile_dropdown(initial_label: impl Into<String>) -> impl Scene {
         Node { width: px(220) }
         Children [
             @FeathersMenuButton {
-                @caption: bsn! { Text(initial_label) ThemeTextColor ThemedText ProfileDropdownLabel },
+                @caption: bsn! { Text(initial_label) ThemeTextColor(tokens::BUTTON_TEXT) ThemedText ProfileDropdownLabel },
             },
             (@FeathersMenuPopup ProfileDropdownItems)
         ]
@@ -90,7 +91,7 @@ pub(super) fn theme_dropdown(
         Node { width: px(180) }
         Children [
             @FeathersMenuButton {
-                @caption: bsn! { Text(initial_label) ThemeTextColor ThemedText ThemeDropdownLabel },
+                @caption: bsn! { Text(initial_label) ThemeTextColor(tokens::BUTTON_TEXT) ThemedText ThemeDropdownLabel },
             },
             (@FeathersMenuPopup ThemeDropdownItems)
         ]
@@ -101,7 +102,7 @@ pub(super) fn profile_dropdown_item(id: RecordId, label: String) -> impl Scene {
     let caption = label.clone();
     bsn! {
         @FeathersMenuItem {
-            @caption: bsn! { Text(caption) ThemeTextColor ThemedText },
+            @caption: bsn! { Text(caption) ThemeTextColor(tokens::BUTTON_TEXT) ThemedText },
         }
         ProfileDropdownItem(id, label)
         on(on_profile_item_selected)
@@ -112,7 +113,7 @@ pub(super) fn theme_dropdown_item(theme_ref: ThemeRef, label: String) -> impl Sc
     let caption = label.clone();
     bsn! {
         @FeathersMenuItem {
-            @caption: bsn! { Text(caption) ThemeTextColor ThemedText },
+            @caption: bsn! { Text(caption) ThemeTextColor(tokens::BUTTON_TEXT) ThemedText },
         }
         ThemeDropdownItem(theme_ref, label)
         on(on_theme_item_selected)

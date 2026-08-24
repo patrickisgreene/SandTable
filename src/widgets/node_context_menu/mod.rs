@@ -81,7 +81,7 @@ fn node_context_menu_item(
 
     bsn! {
         @FeathersMenuItem {
-            @caption: bsn! { Text(caption) ThemeTextColor ThemedText },
+            @caption: bsn! { Text(caption) ThemeTextColor(tokens::BUTTON_TEXT) ThemedText },
         }
         NodeContextMenuRow { node: node, action: action }
         on(node_context_menu_row_click)

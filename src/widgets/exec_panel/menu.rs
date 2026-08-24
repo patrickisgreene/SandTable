@@ -186,7 +186,7 @@ fn run_all_row(index: usize) -> impl Scene {
                     (
                         Text("Run All")
                         ThemedText
-                        ThemeTextColor
+                        ThemeTextColor(tokens::LISTROW_TEXT)
                         TextFont {
                             font: FontSourceTemplate::Handle(fonts::REGULAR),
                             font_size: size::EXTRA_SMALL_FONT,
@@ -253,7 +253,7 @@ fn target_row(
                     (
                         Text(name)
                         ThemedText
-                        ThemeTextColor
+                        ThemeTextColor(tokens::LISTROW_TEXT)
                         TextFont {
                             font: FontSourceTemplate::Handle(fonts::REGULAR),
                             font_size: size::EXTRA_SMALL_FONT,

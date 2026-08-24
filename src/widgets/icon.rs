@@ -3,6 +3,7 @@ use bevy::{
     feathers::{
         constants::fonts,
         theme::{ThemeTextColor, ThemedText},
+        tokens,
     },
     prelude::*,
     text::FontSourceTemplate,
@@ -18,6 +19,6 @@ pub fn icon(icon: &str, size: f32) -> impl Scene {
         }
         PropagateOver<TextFont>
         ThemedText
-        ThemeTextColor
+        ThemeTextColor(tokens::TEXT_INPUT_TEXT)
     }
 }

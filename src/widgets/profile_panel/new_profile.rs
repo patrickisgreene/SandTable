@@ -5,6 +5,7 @@ use bevy::{
     feathers::{
         controls::FeathersButton,
         theme::{ThemeTextColor, ThemedText},
+        tokens,
     },
     prelude::*,
     ui_widgets::Activate,
@@ -21,7 +22,7 @@ use crate::editor::persistence::ProfileWriter;
 pub(super) fn new_profile_button() -> impl Scene {
     bsn! {
         @FeathersButton {
-            @caption: bsn! { Text("New Profile") ThemeTextColor ThemedText },
+            @caption: bsn! { Text("New Profile") ThemeTextColor(tokens::BUTTON_TEXT) ThemedText },
         }
         on(on_new_profile_clicked)
     }

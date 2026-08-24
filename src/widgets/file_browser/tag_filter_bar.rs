@@ -1,5 +1,9 @@
 use bevy::{
-    feathers::{controls::FeathersCheckbox, theme::ThemedText},
+    feathers::{
+        controls::FeathersCheckbox,
+        theme::{ThemeTextColor, ThemedText},
+        tokens,
+    },
     platform::collections::HashSet,
     prelude::*,
     ui_widgets::{ValueChange, checkbox_self_update},
@@ -19,7 +23,7 @@ struct TagChip(&'static str);
 pub fn tag_filter_chip(tag: &'static str) -> impl Scene {
     bsn! {
         @FeathersCheckbox {
-            @caption: bsn! { Text(tag) ThemeTextColor ThemedText },
+            @caption: bsn! { Text(tag) ThemeTextColor(tokens::TEXT_INPUT_TEXT) ThemedText },
         }
         TagChip(tag)
         on(checkbox_self_update)

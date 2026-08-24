@@ -128,7 +128,7 @@ fn color_picker(token: SmolStr, theme_id: RecordId, initial: Color) -> impl Scen
         ThemeBackgroundColor(tokens::PANE_HEADER_BG)
         ThemeBorderColor(tokens::PANE_HEADER_BORDER)
         Children [
-            (Text(header) ThemeTextColor ThemedText),
+            (Text(header) ThemeTextColor(tokens::BUTTON_TEXT) ThemedText),
             ( @FeathersColorPlane::HueSaturation ColorPlaneValue(plane_value) on(on_plane_changed) ),
             (
                 @FeathersColorSlider { @value: lightness, @channel: ColorChannel::HslLightness }

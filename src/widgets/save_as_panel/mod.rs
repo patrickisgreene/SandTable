@@ -76,14 +76,14 @@ pub fn save_as_panel(workspace_dir: PathBuf) -> impl Scene {
                         Children [
                             (
                                 @FeathersButton {
-                                    @caption: bsn! { Text("Cancel") ThemeTextColor ThemedText },
+                                    @caption: bsn! { Text("Cancel") ThemeTextColor(tokens::BUTTON_TEXT) ThemedText },
                                     @variant: ButtonVariant::Normal,
                                 }
                                 on(cancel_save_as_button)
                             ),
                             (
                                 @FeathersButton {
-                                    @caption: bsn! { Text("Save") ThemeTextColor ThemedText },
+                                    @caption: bsn! { Text("Save") ThemeTextColor(tokens::BUTTON_TEXT) ThemedText },
                                     @variant: ButtonVariant::Primary,
                                 }
                                 on(confirm_save_as)
