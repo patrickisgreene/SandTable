@@ -17,7 +17,9 @@ use bevy::{
             ColorChannel, ColorPlaneValue, ColorSlider, ColorSwatchValue, FeathersColorPlane,
             FeathersColorSlider, FeathersColorSwatch, SliderBaseColor,
         },
-        theme::{ThemeBackgroundColor, ThemeBorderColor, ThemeToken, ThemedText, UiTheme},
+        theme::{
+            ThemeBackgroundColor, ThemeBorderColor, ThemeTextColor, ThemeToken, ThemedText, UiTheme,
+        },
         tokens,
     },
     prelude::*,
@@ -126,7 +128,7 @@ fn color_picker(token: SmolStr, theme_id: RecordId, initial: Color) -> impl Scen
         ThemeBackgroundColor(tokens::PANE_HEADER_BG)
         ThemeBorderColor(tokens::PANE_HEADER_BORDER)
         Children [
-            (Text(header) ThemedText),
+            (Text(header) ThemeTextColor ThemedText),
             ( @FeathersColorPlane::HueSaturation ColorPlaneValue(plane_value) on(on_plane_changed) ),
             (
                 @FeathersColorSlider { @value: lightness, @channel: ColorChannel::HslLightness }

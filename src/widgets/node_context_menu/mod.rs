@@ -10,7 +10,7 @@ mod select;
 use bevy::{
     feathers::{
         controls::FeathersMenuItem,
-        theme::{ThemeBackgroundColor, ThemeBorderColor, ThemedText},
+        theme::{ThemeBackgroundColor, ThemeBorderColor, ThemeTextColor, ThemedText},
         tokens,
     },
     prelude::*,
@@ -81,7 +81,7 @@ fn node_context_menu_item(
 
     bsn! {
         @FeathersMenuItem {
-            @caption: bsn! { Text(caption) ThemedText },
+            @caption: bsn! { Text(caption) ThemeTextColor ThemedText },
         }
         NodeContextMenuRow { node: node, action: action }
         on(node_context_menu_row_click)

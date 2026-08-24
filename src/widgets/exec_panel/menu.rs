@@ -6,7 +6,7 @@ use bevy::{
     feathers::{
         constants::{fonts, size},
         controls::{ButtonVariant, FeathersButton, FeathersScrollbar},
-        theme::{ThemeBackgroundColor, ThemeBorderColor, ThemeToken, ThemedText},
+        theme::{ThemeBackgroundColor, ThemeBorderColor, ThemeTextColor, ThemeToken, ThemedText},
         tokens,
     },
     prelude::*,
@@ -186,6 +186,7 @@ fn run_all_row(index: usize) -> impl Scene {
                     (
                         Text("Run All")
                         ThemedText
+                        ThemeTextColor
                         TextFont {
                             font: FontSourceTemplate::Handle(fonts::REGULAR),
                             font_size: size::EXTRA_SMALL_FONT,
@@ -252,6 +253,7 @@ fn target_row(
                     (
                         Text(name)
                         ThemedText
+                        ThemeTextColor
                         TextFont {
                             font: FontSourceTemplate::Handle(fonts::REGULAR),
                             font_size: size::EXTRA_SMALL_FONT,

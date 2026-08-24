@@ -16,7 +16,7 @@ mod sync;
 use bevy::{
     feathers::{
         controls::{ButtonVariant, FeathersButton, FeathersScrollbar},
-        theme::{ThemeBackgroundColor, ThemeBorderColor, ThemedText},
+        theme::{ThemeBackgroundColor, ThemeBorderColor, ThemeTextColor, ThemedText},
         tokens,
     },
     prelude::*,
@@ -129,7 +129,7 @@ pub fn profile_panel() -> impl Scene {
                 Children [
                     (
                         @FeathersButton {
-                            @caption: bsn! { Text("Settings") ThemedText },
+                            @caption: bsn! { Text("Settings") ThemeTextColor ThemedText },
                             @variant: ButtonVariant::Primary,
                         }
                         SettingsTabButton
@@ -137,7 +137,7 @@ pub fn profile_panel() -> impl Scene {
                     ),
                     (
                         @FeathersButton {
-                            @caption: bsn! { Text("Revisions") ThemedText },
+                            @caption: bsn! { Text("Revisions") ThemeTextColor ThemedText },
                             @variant: ButtonVariant::Plain,
                         }
                         RevisionsTabButton

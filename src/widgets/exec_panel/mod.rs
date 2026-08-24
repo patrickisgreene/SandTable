@@ -14,7 +14,7 @@ use bevy::{
     feathers::{
         constants::{fonts, size},
         controls::{ButtonVariant, FeathersButton},
-        theme::{ThemeBackgroundColor, ThemeBorderColor, ThemedText},
+        theme::{ThemeBackgroundColor, ThemeBorderColor, ThemeTextColor, ThemedText},
         tokens,
     },
     prelude::*,
@@ -143,6 +143,8 @@ fn error_count_badge(state: &ExecutionState) -> impl Scene {
             (
                 Text(label)
                 ThemedText
+                ThemeTextColor
+                ThemeTextColor
                 TextFont {
                     font: FontSourceTemplate::Handle(fonts::REGULAR),
                     font_size: size::COMPACT_FONT,
@@ -193,9 +195,10 @@ fn status_panel(state: &ExecutionState) -> impl Scene {
                     (
                         Text(log_message)
                         ThemedText
+                        ThemeTextColor
                         TextFont {
                             font: FontSourceTemplate::Handle(fonts::REGULAR),
-                            font_size: size::COMPACT_FONT,
+                            font_size: size::EXTRA_SMALL_FONT,
                             weight: FontWeight::NORMAL,
                         }
                         template_value(ExecPanelLabel::StatusLog)
@@ -225,6 +228,7 @@ fn runtime_label(state: &ExecutionState) -> impl Scene {
             (
                 Text(average)
                 ThemedText
+                ThemeTextColor
                 TextFont {
                     font: FontSourceTemplate::Handle(fonts::REGULAR),
                     font_size: size::EXTRA_SMALL_FONT,
@@ -235,6 +239,7 @@ fn runtime_label(state: &ExecutionState) -> impl Scene {
             (
                 Text(current)
                 ThemedText
+                ThemeTextColor
                 TextFont {
                     font: FontSourceTemplate::Handle(fonts::REGULAR),
                     font_size: size::MEDIUM_FONT,
@@ -261,7 +266,7 @@ fn run_button() -> impl Scene {
                 }
                 Children [
                     icon(PLAY_ICON, 14.0),
-                    ( Text("Run") ThemedText )
+                    ( Text("Run") ThemeTextColor ThemedText )
                 ]
             },
             @variant: ButtonVariant::Primary,

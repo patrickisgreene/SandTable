@@ -43,6 +43,7 @@ pub struct PortHomeRow(pub Entity);
 pub fn port_color(ty: &Type) -> Color {
     match ty {
         Type::Array(primitive) | Type::Primitive(primitive) => primitive.color(),
+        Type::Any => Color::WHITE
     }
 }
 

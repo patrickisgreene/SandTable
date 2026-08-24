@@ -10,7 +10,7 @@ use bevy::{
     feathers::{
         controls::{ButtonVariant, FeathersButton},
         display::label_dim,
-        theme::ThemedText,
+        theme::{ThemeTextColor, ThemedText},
     },
     input::{keyboard::KeyCode, mouse::MouseButton as BevyMouseButton},
     platform::collections::HashSet,
@@ -62,7 +62,7 @@ pub(super) fn keybinding_row(
             ( Node { width: px(130) } Children [ label_dim(binding_text) ] ),
             (
                 @FeathersButton {
-                    @caption: bsn! { Text(button_caption) ThemedText },
+                    @caption: bsn! { Text(button_caption) ThemeTextColor ThemedText },
                     @variant: ButtonVariant::Plain,
                 }
                 KeybindingRecordButton(profile, action)

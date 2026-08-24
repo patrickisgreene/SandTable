@@ -9,7 +9,7 @@
 use bevy::{
     feathers::{
         controls::{ButtonVariant, FeathersButton, FeathersMenuItem},
-        theme::{ThemeBackgroundColor, ThemeBorderColor, ThemedText},
+        theme::{ThemeBackgroundColor, ThemeBorderColor, ThemeTextColor, ThemedText},
         tokens,
     },
     prelude::*,
@@ -154,7 +154,7 @@ fn file_menu_item(caption: impl Into<String>) -> impl Scene {
 
     bsn! {
         @FeathersMenuItem {
-            @caption: bsn! { Text(caption) ThemedText },
+            @caption: bsn! { Text(caption) ThemeTextColor ThemedText },
         }
         on(close_file_menu_on_item_click)
     }
@@ -163,7 +163,7 @@ fn file_menu_item(caption: impl Into<String>) -> impl Scene {
 fn save_menu_item() -> impl Scene {
     bsn! {
         @FeathersMenuItem {
-            @caption: bsn! { Text("Save") ThemedText },
+            @caption: bsn! { Text("Save") ThemeTextColor ThemedText },
         }
         on(save_and_close_file_menu)
     }
@@ -172,7 +172,7 @@ fn save_menu_item() -> impl Scene {
 fn save_as_menu_item() -> impl Scene {
     bsn! {
         @FeathersMenuItem {
-            @caption: bsn! { Text("Save As") ThemedText },
+            @caption: bsn! { Text("Save As") ThemeTextColor ThemedText },
         }
         on(save_as_and_close_file_menu)
     }

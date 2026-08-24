@@ -20,7 +20,7 @@ use bevy::{
     feathers::{
         constants::{fonts, size},
         controls::{ButtonVariant, FeathersButton},
-        theme::{ThemeBackgroundColor, ThemedText},
+        theme::{ThemeBackgroundColor, ThemeTextColor, ThemedText},
         tokens,
     },
     prelude::*,
@@ -97,6 +97,7 @@ pub fn breadcrumb_box(filename: impl Into<String>) -> impl Scene {
                             @caption: bsn! {
                                 Text(filename)
                                 ThemedText
+                                ThemeTextColor
                                 BreadcrumbFilenameLabel
                                 TextFont {
                                     font: FontSourceTemplate::Handle(fonts::REGULAR),
@@ -124,6 +125,7 @@ pub fn breadcrumb_box(filename: impl Into<String>) -> impl Scene {
                             (
                                 Text("")
                                 ThemedText
+                                ThemeTextColor
                                 BreadcrumbSubgraphLabel
                                 TextFont {
                                     font: FontSourceTemplate::Handle(fonts::REGULAR),

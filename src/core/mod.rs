@@ -15,6 +15,7 @@ mod workspace_path;
 mod workspace_ref;
 mod workspace_save_baseline;
 mod workspace_viewed_graph;
+mod working_graph_revisions;
 
 pub use actions::*;
 use bevy::{app::PluginGroupBuilder, prelude::*};
@@ -32,6 +33,7 @@ pub use workspace_path::*;
 pub use workspace_ref::*;
 pub use workspace_save_baseline::*;
 pub use workspace_viewed_graph::*;
+pub use working_graph_revisions::*;
 
 pub struct CorePlugins;
 

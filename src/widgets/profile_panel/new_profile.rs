@@ -2,7 +2,10 @@
 //! no builtin profile to fork from, so this just creates a blank one and selects it.
 
 use bevy::{
-    feathers::{controls::FeathersButton, theme::ThemedText},
+    feathers::{
+        controls::FeathersButton,
+        theme::{ThemeTextColor, ThemedText},
+    },
     prelude::*,
     ui_widgets::Activate,
 };
@@ -18,7 +21,7 @@ use crate::editor::persistence::ProfileWriter;
 pub(super) fn new_profile_button() -> impl Scene {
     bsn! {
         @FeathersButton {
-            @caption: bsn! { Text("New Profile") ThemedText },
+            @caption: bsn! { Text("New Profile") ThemeTextColor ThemedText },
         }
         on(on_new_profile_clicked)
     }

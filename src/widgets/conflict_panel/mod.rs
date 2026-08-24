@@ -12,7 +12,7 @@ use bevy::{
     feathers::{
         controls::{ButtonVariant, FeathersButton},
         display::label,
-        theme::{ThemeBackgroundColor, ThemeBorderColor, ThemedText},
+        theme::{ThemeBackgroundColor, ThemeBorderColor, ThemeTextColor, ThemedText},
         tokens,
     },
     prelude::*,
@@ -103,7 +103,7 @@ fn conflict_row(row: ConflictRow) -> Box<dyn SceneList> {
         }
         ThemeBorderColor(tokens::PANE_HEADER_DIVIDER)
         Children [
-            (Text(description) ThemedText),
+            (Text(description) ThemeTextColor ThemedText),
             (
                 Node {
                     display: Display::Flex,
@@ -114,7 +114,7 @@ fn conflict_row(row: ConflictRow) -> Box<dyn SceneList> {
                     (
                         ConflictRowTarget({target})
                         @FeathersButton {
-                            @caption: bsn! { Text("Keep Mine") ThemedText },
+                            @caption: bsn! { Text("Keep Mine") ThemeTextColor ThemedText },
                             @variant: ButtonVariant::Primary,
                         }
                         on(resolve_keep_mine)
@@ -122,7 +122,7 @@ fn conflict_row(row: ConflictRow) -> Box<dyn SceneList> {
                     (
                         ConflictRowTarget({target})
                         @FeathersButton {
-                            @caption: bsn! { Text("Keep Theirs") ThemedText },
+                            @caption: bsn! { Text("Keep Theirs") ThemeTextColor ThemedText },
                             @variant: ButtonVariant::Normal,
                         }
                         on(resolve_keep_theirs)

@@ -138,8 +138,11 @@ pub(super) fn sync_note_text(
             continue;
         };
         if let Ok(field) = node.path_mut::<String>("text") {
-            *field = text.value().into_iter().collect();
-            properties.0 = registry.to_node_data(&*node);
+            let value: String = text.value().into_iter().collect();
+            if *field != value {
+                *field = value;
+                properties.0 = registry.to_node_data(&*node);
+            }
         }
     }
 }

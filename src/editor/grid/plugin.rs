@@ -1,4 +1,4 @@
-use bevy::{asset::embedded_asset, prelude::*};
+use bevy::{asset::embedded_asset, feathers::theme::UiTheme, prelude::*};
 
 use super::{GridMaterial, systems};
 use crate::editor::camera::{pan_camera, zoom_camera};
@@ -11,7 +11,12 @@ impl Plugin for GridPlugin {
         app.add_plugins(UiMaterialPlugin::<GridMaterial>::default());
         app.add_systems(
             Update,
-            systems::sync_grid_view.after(pan_camera).after(zoom_camera),
+            (
+                systems::sync_grid_view,
+                systems::update_on_theme_change.run_if(resource_changed::<UiTheme>),
+            )
+                .after(pan_camera)
+                .after(zoom_camera),
         );
     }
 }

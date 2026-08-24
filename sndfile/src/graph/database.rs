@@ -191,28 +191,19 @@ impl<N: GraphNode, L: GraphLink> GraphDatabase<N, L> {
         Ok(ops)
     }
 
-    pub fn revise(
-        &mut self,
+    /// Validates that every `AddGraphNode`/`RemoveGraphNode`/`LinkGraphNode`/`UnlinkGraphNodes` in
+    /// `operations` references a node that actually exists at the point it's applied -- shared by
+    /// [`revise`](Self::revise) (a brand new revision) and [`amend`](Self::amend) (folding into
+    /// the currently open one), since both need to check against the same "state so far"
+    /// (`current_revision_state` already folds every revision, including whichever one is being
+    /// amended). Walks the batch in order, tracking nodes added/removed earlier in this same
+    /// batch, so e.g. an `AddGraphNode` followed by a `LinkGraphNode` referencing it in the same
+    /// batch is recognized rather than checked against a single pre-batch snapshot.
+    fn validate_ops(
+        &self,
         graph: GraphId,
-        db_checksum: u64,
-        operations: GraphEditOperations<N, L>,
-    ) -> Result<GraphRevisionId, Vec<GraphError<N, L>>> {
-        // Identify wether the database has changed since we've last seen it.
-        let db_modified = db_checksum != self.checksum;
-
-        // Get max revision count from the revised options first else check the initial options
-        // and return MAX_REVISION_COUNT if neither one is set.
-        let max_revision_count = operations
-            .attribute("max_revision_count")
-            .map(|x| x.clone().unwrap_uint() as usize)
-            .unwrap_or(self.max_revision_count(graph));
-
-        let id = GraphRevisionId::new_v4();
-
-        // Check for invalid nodes. Walk the batch in order, tracking nodes
-        // added/removed earlier in this same batch, so e.g. an `AddGraphNode`
-        // followed by a `LinkGraphNode` referencing it in the same batch is
-        // recognized rather than checked against a single pre-batch snapshot.
+        operations: &GraphEditOperations<N, L>,
+    ) -> Result<(), Vec<GraphError<N, L>>> {
         let current_revision = self.current_revision_state(graph)?;
         let mut known_nodes: BTreeSet<GraphNodeId> =
             current_revision.nodes.keys().copied().collect();
@@ -251,6 +242,28 @@ impl<N: GraphNode, L: GraphLink> GraphDatabase<N, L> {
         if !node_errors.is_empty() {
             return Err(node_errors);
         }
+        Ok(())
+    }
+
+    pub fn revise(
+        &mut self,
+        graph: GraphId,
+        db_checksum: u64,
+        operations: GraphEditOperations<N, L>,
+    ) -> Result<GraphRevisionId, Vec<GraphError<N, L>>> {
+        // Identify wether the database has changed since we've last seen it.
+        let db_modified = db_checksum != self.checksum;
+
+        // Get max revision count from the revised options first else check the initial options
+        // and return MAX_REVISION_COUNT if neither one is set.
+        let max_revision_count = operations
+            .attribute("max_revision_count")
+            .map(|x| x.clone().unwrap_uint() as usize)
+            .unwrap_or(self.max_revision_count(graph));
+
+        let id = GraphRevisionId::new_v4();
+
+        self.validate_ops(graph, &operations)?;
 
         if db_modified {
             let remote = self
@@ -299,5 +312,57 @@ impl<N: GraphNode, L: GraphLink> GraphDatabase<N, L> {
         self.checksum = checksum;
 
         Ok(id)
+    }
+
+    /// Folds `operations` into `working` -- the currently open (not-yet-saved) revision for
+    /// `graph` -- instead of appending a brand new [`GraphRevision`], so an editing session
+    /// between saves accumulates into one revision rather than one per edit (see the app's own
+    /// `GraphWriter`, which tracks which revision is still open). Reuses the same
+    /// [`GraphEditOperations::merge_into_self`] that [`revise`](Self::revise)'s max-revision-count
+    /// cap already uses to squash old history, so the amended revision ends up exactly as it
+    /// would have if it had always contained every folded-in op, with superseded ops pruned along
+    /// the way.
+    ///
+    /// Skips `revise`'s conflict check: this only ever folds this app's own not-yet-saved local
+    /// edits into a revision it itself just created, never a remote writer's -- there's nothing to
+    /// conflict with.
+    pub fn amend(
+        &mut self,
+        graph: GraphId,
+        working: GraphRevisionId,
+        operations: GraphEditOperations<N, L>,
+    ) -> Result<(), Vec<GraphError<N, L>>> {
+        self.validate_ops(graph, &operations)?;
+
+        let mut operations = operations;
+        {
+            let graph_revisions = self.graph_revisions_mut(graph).map_err(|x| vec![x; 1])?;
+            let Some(last) = graph_revisions.last_mut() else {
+                return Err(vec![GraphError::InvalidRevisionId(working)]);
+            };
+            if last.id != working {
+                return Err(vec![GraphError::InvalidRevisionId(working)]);
+            }
+
+            let existing = std::mem::replace(&mut last.modifications, GraphEditOperations::new());
+            existing
+                .merge_into_self(&mut operations)
+                .map_err(|x| vec![x; 1])?;
+            last.modifications = operations;
+            last.datetime = Utc::now();
+        }
+
+        // Record the database checksum as of this amendment, same as `revise` does.
+        let checksum = self.calculate_checksum();
+        if let Some(last) = self
+            .graph_revisions_mut(graph)
+            .map_err(|x| vec![x; 1])?
+            .last_mut()
+        {
+            last.checksum_after = checksum;
+        }
+        self.checksum = checksum;
+
+        Ok(())
     }
 }

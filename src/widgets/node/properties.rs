@@ -191,6 +191,41 @@ fn respawn_body<T: Reflect>(ctx: &mut RespawnContext, source: Entity, name: Smol
     respawn_card_body(ctx, card);
 }
 
+/// Same reflect-path-set/re-serialize as [`respawn_body`], but skips the respawn: a numeric
+/// field's value never changes a node's own shape (unlike an `enum_select`'s chosen variant), and
+/// unlike `FeathersTextInput`, `FeathersNumberInput` emits a `ValueChange` on *every keystroke*
+/// (bevy_feathers' `number_input_on_text_change`), not just on commit -- respawning on each one
+/// would despawn the very input being typed into and drop focus after each character, the same
+/// trap [`sync_text_property`]'s doc comment already covers for plain text fields.
+fn update_numeric_property<T: Reflect>(
+    ctx: &mut RespawnContext,
+    source: Entity,
+    name: SmolStr,
+    value: T,
+) {
+    let Some(card) = std::iter::once(source)
+        .chain(ctx.parents.iter_ancestors(source))
+        .find(|&entity| ctx.cards.contains(entity))
+    else {
+        return;
+    };
+    let Ok((type_path, _, mut properties)) = ctx.cards.get_mut(card) else {
+        return;
+    };
+
+    let Some(mut node) = ctx.registry.get_descriptor(&type_path.0, &properties.0) else {
+        return;
+    };
+    match node.path_mut::<T>(name.as_str()) {
+        Ok(field) => *field = value,
+        Err(err) => {
+            warn!("update_numeric_property: {name:?} has no matching field on this node: {err:?}");
+            return;
+        },
+    }
+    properties.0 = ctx.registry.to_node_data(&*node);
+}
+
 /// Rebuilds `event.entity`'s card body from whatever its [`NodeProperties`] currently say.
 /// Deliberately an event rather than an exported [`RespawnContext`] -- a caller that mutates a
 /// card's `NodeProperties` directly (see `widgets::variables::sync::sync_variable_node_ports`)
@@ -227,8 +262,8 @@ pub(super) fn on_string_property_changed(
 }
 
 /// Same card lookup/reconstruct/reserialize/respawn flow as [`respawn_body`], but for a
-/// `ValueChange<String>`: unlike [`respawn_body`]'s other callers (a `NumberInput`, always
-/// backed by a genuinely-numeric field), a `String` value can't be reflect-path-set directly onto
+/// `ValueChange<String>`: unlike [`respawn_body`]'s remaining caller (a `Checkbox`, always
+/// backed by a genuinely-boolean field), a `String` value can't be reflect-path-set directly onto
 /// an enum field (an `enum_select` control reports its chosen variant this way, e.g.
 /// `nodes::Constant::kind` or `nodes::SubgraphInput::ty`) -- `path_mut::<String>` would find the
 /// field but fail to downcast it. So this checks the field's own reflected shape first: an enum
@@ -280,7 +315,7 @@ pub(super) fn on_f32_property_changed(
     let Ok(marker) = markers.get(change.source) else {
         return;
     };
-    respawn_body(&mut ctx, change.source, marker.0.clone(), change.value);
+    update_numeric_property(&mut ctx, change.source, marker.0.clone(), change.value);
 }
 
 /// Reacts to a [`FeathersNumberInput`](bevy::feathers::controls::FeathersNumberInput) with
@@ -293,7 +328,7 @@ pub(super) fn on_f64_property_changed(
     let Ok(marker) = markers.get(change.source) else {
         return;
     };
-    respawn_body(&mut ctx, change.source, marker.0.clone(), change.value);
+    update_numeric_property(&mut ctx, change.source, marker.0.clone(), change.value);
 }
 
 /// Reacts to a [`FeathersNumberInput`](bevy::feathers::controls::FeathersNumberInput) with
@@ -306,7 +341,7 @@ pub(super) fn on_i32_property_changed(
     let Ok(marker) = markers.get(change.source) else {
         return;
     };
-    respawn_body(&mut ctx, change.source, marker.0.clone(), change.value);
+    update_numeric_property(&mut ctx, change.source, marker.0.clone(), change.value);
 }
 
 /// Reacts to a [`FeathersNumberInput`](bevy::feathers::controls::FeathersNumberInput) with
@@ -319,7 +354,7 @@ pub(super) fn on_i64_property_changed(
     let Ok(marker) = markers.get(change.source) else {
         return;
     };
-    respawn_body(&mut ctx, change.source, marker.0.clone(), change.value);
+    update_numeric_property(&mut ctx, change.source, marker.0.clone(), change.value);
 }
 
 /// Reacts to a [`FeathersCheckbox`](bevy::feathers::controls::FeathersCheckbox), tagged
@@ -373,7 +408,12 @@ pub(super) fn sync_text_property(
 
         let value: String = text.value().into_iter().collect();
         match node.path_mut::<String>(marker.0.as_str()) {
-            Ok(field) => *field = value,
+            Ok(field) => {
+                if *field == value {
+                    continue;
+                }
+                *field = value;
+            },
             Err(err) => {
                 warn!(
                     "sync_text_property: {:?} has no matching field on this node: {err:?}",

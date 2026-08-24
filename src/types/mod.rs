@@ -26,6 +26,7 @@ use serde::{Deserialize, Serialize};
     Deserialize
 )]
 pub enum Type {
+    Any,
     #[display("[{_0}]")]
     Array(PrimitiveType),
     #[display("{_0}")]
@@ -39,11 +40,14 @@ impl Default for Type {
 impl Type {
     pub fn can_convert(&self, other: Self) -> Option<ConversionResult> {
         match self {
+            Type::Any => Some(ConversionResult::None),
             Type::Array(primitive) => match other {
+                Type::Any => Some(ConversionResult::None),
                 Type::Array(primitive2) => primitive.can_convert(primitive2),
                 Type::Primitive(_) => None,
             },
             Type::Primitive(primitive) => match other {
+                Type::Any => Some(ConversionResult::None),
                 Type::Primitive(primitive2) => primitive.can_convert(primitive2),
                 Type::Array(_) => None,
             },

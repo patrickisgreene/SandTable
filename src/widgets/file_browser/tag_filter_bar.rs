@@ -19,7 +19,7 @@ struct TagChip(&'static str);
 pub fn tag_filter_chip(tag: &'static str) -> impl Scene {
     bsn! {
         @FeathersCheckbox {
-            @caption: bsn! { Text(tag) ThemedText },
+            @caption: bsn! { Text(tag) ThemeTextColor ThemedText },
         }
         TagChip(tag)
         on(checkbox_self_update)

@@ -1,6 +1,8 @@
+use std::collections::BTreeSet;
+
 use bevy::{feathers::display::label_dim, prelude::*};
 use sndfile::{
-    SndConnection, SndContents, SndNodeData,
+    GraphNodeId, SndConnection, SndContents, SndNodeData,
     graph::{GraphEdit, GraphEditOperations},
 };
 
@@ -73,9 +75,19 @@ pub(super) fn sync_revision_rows(
         return;
     }
 
+    // Summarized in forward (oldest-first) order so `known_nodes` reflects each revision's actual
+    // prior state -- `AddGraphNode` is reused as a whole-node upsert for property edits too (see
+    // `widgets::node::persistence_sync::sync_properties_to_graph`), so telling a genuine creation
+    // apart from an edit to an already-known node needs that running history, not just the one
+    // revision's own ops in isolation.
+    let mut known_nodes = BTreeSet::new();
+    let summaries: Vec<String> = revisions
+        .iter()
+        .map(|rev| summarize_ops(&rev.modifications, &mut known_nodes))
+        .collect();
+
     let current_id = revisions.last().map(|rev| rev.id);
-    for rev in revisions.iter().rev() {
-        let summary = summarize_ops(&rev.modifications);
+    for (rev, summary) in revisions.iter().zip(summaries).rev() {
         let is_current = current_id == Some(rev.id);
         commands
             .entity(container)
@@ -89,16 +101,31 @@ pub(super) fn sync_revision_rows(
 }
 
 /// A `git log --stat`-style one-liner: counts each edit kind in `ops` and joins the non-zero
-/// ones, e.g. `"+2 nodes  -1 node  ~1 attr"`.
-fn summarize_ops(ops: &GraphEditOperations<SndNodeData, SndConnection>) -> String {
-    let (mut nodes_added, mut nodes_removed) = (0u32, 0u32);
+/// ones, e.g. `"+2 nodes  ~1 node  -1 node  ~1 attr"`. `known_nodes` is the set of node ids that
+/// exist as of the start of this revision, threaded in from the caller and updated in place as
+/// `ops` are walked, so an `AddGraphNode` for an id already in it -- a wholesale property-update
+/// upsert, not a real creation -- counts as `~1 node` instead of `+1 node`.
+fn summarize_ops(
+    ops: &GraphEditOperations<SndNodeData, SndConnection>,
+    known_nodes: &mut BTreeSet<GraphNodeId>,
+) -> String {
+    let (mut nodes_added, mut nodes_updated, mut nodes_removed) = (0u32, 0u32, 0u32);
     let (mut links_added, mut links_removed) = (0u32, 0u32);
     let (mut meta, mut attrs) = (0u32, 0u32);
 
     for op in ops.iter() {
         match op {
-            GraphEdit::AddGraphNode(..) => nodes_added += 1,
-            GraphEdit::RemoveGraphNode(..) => nodes_removed += 1,
+            GraphEdit::AddGraphNode(id, _) => {
+                if known_nodes.insert(*id) {
+                    nodes_added += 1;
+                } else {
+                    nodes_updated += 1;
+                }
+            },
+            GraphEdit::RemoveGraphNode(id) => {
+                known_nodes.remove(id);
+                nodes_removed += 1;
+            },
             GraphEdit::LinkGraphNode(..) => links_added += 1,
             GraphEdit::UnlinkGraphNodes(..) => links_removed += 1,
             GraphEdit::UpdateNodeMeta(..) | GraphEdit::DeleteNodeMeta(..) => meta += 1,
@@ -108,6 +135,7 @@ fn summarize_ops(ops: &GraphEditOperations<SndNodeData, SndConnection>) -> Strin
 
     let counts = [
         (nodes_added, "+", "node"),
+        (nodes_updated, "~", "node"),
         (nodes_removed, "-", "node"),
         (links_added, "+", "link"),
         (links_removed, "-", "link"),

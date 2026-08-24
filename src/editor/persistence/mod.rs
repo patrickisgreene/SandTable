@@ -29,7 +29,10 @@ pub use theme_writer::ThemeWriter;
 
 use crate::{
     AppState,
-    core::{PendingLinkedFilesOps, PendingPropertiesOps, PendingSaveConflicts, WorkspaceDirty},
+    core::{
+        PendingLinkedFilesOps, PendingPropertiesOps, PendingSaveConflicts, WorkingGraphRevisions,
+        WorkspaceDirty,
+    },
 };
 
 pub struct PersistencePlugin;
@@ -40,6 +43,7 @@ impl Plugin for PersistencePlugin {
         app.init_resource::<PendingPropertiesOps>();
         app.init_resource::<PendingLinkedFilesOps>();
         app.init_resource::<PendingSaveConflicts>();
+        app.init_resource::<WorkingGraphRevisions>();
 
         app.add_systems(
             Update,

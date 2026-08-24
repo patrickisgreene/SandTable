@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use bevy::{
     feathers::{
         controls::{ButtonVariant, FeathersButton},
-        theme::ThemedText,
+        theme::{ThemeTextColor, ThemedText},
     },
     prelude::*,
     ui_widgets::Activate,
@@ -91,7 +91,7 @@ fn footer() -> impl SceneList {
     bsn_list![
         (
             @FeathersButton {
-                @caption: bsn! { Text("Open \u{2197}") ThemedText },
+                @caption: bsn! { Text("Open \u{2197}") ThemeTextColor ThemedText },
                 @variant: ButtonVariant::Primary,
             }
             on(open_subgraph)

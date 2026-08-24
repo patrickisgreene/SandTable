@@ -296,3 +296,45 @@ fn revisions_since_rejects_unknown_graph() {
         GraphError::InvalidGraphId(missing)
     );
 }
+
+#[test]
+fn amend_folds_edits_into_the_open_revision() {
+    let a = node_id();
+    let (mut db, graph) = db_with_graph();
+    let working = db.revise(graph, 0, ops(vec![add_node(a, 1)])).unwrap();
+
+    db.amend(graph, working, ops(vec![update_attr("x", SndData::Uint(1))]))
+        .unwrap();
+    db.amend(graph, working, ops(vec![update_attr("x", SndData::Uint(2))]))
+        .unwrap();
+
+    // Still one revision -- `amend` folds in place rather than appending.
+    assert_eq!(db.revisions(graph).unwrap().count(), 1);
+    assert_eq!(db.current_revision_id(graph).unwrap(), working);
+
+    let state = db.current_revision_state(graph).unwrap();
+    assert_eq!(state.nodes.get(&a), Some(&1));
+    assert_eq!(state.attributes.get("x"), Some(&SndData::Uint(2)));
+}
+
+#[test]
+fn amend_rejects_a_stale_revision_id() {
+    let (mut db, graph) = db_with_graph();
+    db.revise(graph, 0, ops(vec![])).unwrap();
+    let stale = revision_id();
+
+    let err = db.amend(graph, stale, ops(vec![])).unwrap_err();
+    assert_eq!(err, vec![GraphError::InvalidRevisionId(stale)]);
+}
+
+#[test]
+fn amend_rejects_operations_on_missing_nodes() {
+    let missing = node_id();
+    let (mut db, graph) = db_with_graph();
+    let working = db.revise(graph, 0, ops(vec![])).unwrap();
+
+    let err = db
+        .amend(graph, working, ops(vec![remove_node(missing)]))
+        .unwrap_err();
+    assert_eq!(err, vec![GraphError::InvalidNodeId(missing)]);
+}

@@ -1,7 +1,7 @@
 use bevy::{
     feathers::{
         controls::{FeathersMenu, FeathersMenuButton, FeathersMenuItem, FeathersMenuPopup},
-        theme::ThemedText,
+        theme::{ThemeTextColor, ThemedText},
     },
     prelude::*,
 };
@@ -34,6 +34,7 @@ where
                 @caption: bsn! {
                     Text(initial_label)
                     ThemedText
+                    ThemeTextColorlor
                     EnumSelectLabel
                 },
             },
@@ -49,7 +50,7 @@ pub fn enum_menu_item<E: std::fmt::Display>(variant: E) -> impl Scene {
 
     bsn! {
         @FeathersMenuItem {
-            @caption: bsn! { Text(label) ThemedText },
+            @caption: bsn! { Text(label) ThemeTextColor ThemedText },
         }
         EnumSelectItem(item_label)
         on(selected::on_enum_item_selected)

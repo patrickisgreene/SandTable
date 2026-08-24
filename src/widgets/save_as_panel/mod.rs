@@ -12,7 +12,7 @@ use bevy::{
     ecs::hierarchy::ChildOf,
     feathers::{
         controls::{ButtonVariant, FeathersButton},
-        theme::{ThemeBackgroundColor, ThemeBorderColor, ThemedText},
+        theme::{ThemeBackgroundColor, ThemeBorderColor, ThemeTextColor, ThemedText},
         tokens,
     },
     prelude::*,
@@ -76,14 +76,14 @@ pub fn save_as_panel(workspace_dir: PathBuf) -> impl Scene {
                         Children [
                             (
                                 @FeathersButton {
-                                    @caption: bsn! { Text("Cancel") ThemedText },
+                                    @caption: bsn! { Text("Cancel") ThemeTextColor ThemedText },
                                     @variant: ButtonVariant::Normal,
                                 }
                                 on(cancel_save_as_button)
                             ),
                             (
                                 @FeathersButton {
-                                    @caption: bsn! { Text("Save") ThemedText },
+                                    @caption: bsn! { Text("Save") ThemeTextColor ThemedText },
                                     @variant: ButtonVariant::Primary,
                                 }
                                 on(confirm_save_as)

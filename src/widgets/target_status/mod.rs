@@ -20,14 +20,17 @@ pub const OVERLAY_MARGIN: f32 = OUTLINE_OFFSET + RING_THICKNESS * 2.0;
 pub const RUNNING_OUTLINE_OFFSET: f32 = OUTLINE_OFFSET + RING_THICKNESS + 2.0;
 pub const RUNNING_OVERLAY_MARGIN: f32 = RUNNING_OUTLINE_OFFSET + RING_THICKNESS * 2.0;
 
-/// The "failed" ring (see [`attach::sync_failed_status_rings`]) sits concentric with, and just
-/// outside, the running ring -- same reasoning as [`RUNNING_OUTLINE_OFFSET`] -- so a node that's
-/// targeted, was running, and is now failed can show all three rings distinctly. Unlike the
-/// target/running rings, this one persists after the run finishes (nothing clears
-/// `ExecutionState::node_status` until the next `RunTarget`), which is the point: it's how you
-/// see which node broke a run after the fact, not just while it's in flight.
-pub const FAILED_OUTLINE_OFFSET: f32 = RUNNING_OUTLINE_OFFSET + RING_THICKNESS + 2.0;
-pub const FAILED_OVERLAY_MARGIN: f32 = FAILED_OUTLINE_OFFSET + RING_THICKNESS * 2.0;
+/// The "terminal" ring -- red for [`attach::sync_failed_status_rings`], green for
+/// [`attach::sync_succeeded_status_rings`] -- sits concentric with, and just outside, the running
+/// ring -- same reasoning as [`RUNNING_OUTLINE_OFFSET`] -- so a node that's targeted, was running,
+/// and has now finished (either way) can show all three rings distinctly. Shared between the two
+/// outcomes rather than each getting its own layer: [`NodeExecStatus::Done`](crate::execution::NodeExecStatus::Done)
+/// and `Failed` are mutually exclusive, so a node only ever wears one terminal ring at a time.
+/// Unlike the target/running rings, this one persists after the run finishes (nothing clears
+/// `ExecutionState::node_status` until the next `RunTarget`), which is the point: it's how you see
+/// how a node's last run went after the fact, not just while it's in flight.
+pub const TERMINAL_OUTLINE_OFFSET: f32 = RUNNING_OUTLINE_OFFSET + RING_THICKNESS + 2.0;
+pub const TERMINAL_OVERLAY_MARGIN: f32 = TERMINAL_OUTLINE_OFFSET + RING_THICKNESS * 2.0;
 
 /// Which role a node currently holds -- also a live [`Component`] on the card entity itself (set
 /// by [`attach::attach_target_ring`]), so `editor::commands::RunTarget` (and, in Phase 3, the exec

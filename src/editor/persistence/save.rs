@@ -5,7 +5,7 @@ use crate::{
     CliArgs,
     core::{
         PendingConflictSession, PendingLinkedFilesOps, PendingPropertiesOps, PendingSaveConflicts,
-        WorkspaceHandle, WorkspacePath, WorkspaceSaveBaseline,
+        WorkingGraphRevisions, WorkspaceHandle, WorkspacePath, WorkspaceSaveBaseline,
     },
     widgets::save_as_panel::save_as_panel,
 };
@@ -77,6 +77,7 @@ pub fn attempt_save(world: &mut World) {
             world.resource_mut::<PendingPropertiesOps>().0 = Default::default();
             world.resource_mut::<PendingLinkedFilesOps>().0 = Default::default();
             world.resource_mut::<PendingSaveConflicts>().0 = None;
+            world.resource_mut::<WorkingGraphRevisions>().0.clear();
         },
         Ok(SndSaveResult::Conflicts(conflicts)) => {
             world.resource_mut::<PendingSaveConflicts>().0 = Some(PendingConflictSession {

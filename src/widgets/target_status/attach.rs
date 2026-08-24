@@ -3,8 +3,8 @@ use bevy::{
 };
 
 use super::{
-    FAILED_OUTLINE_OFFSET, FAILED_OVERLAY_MARGIN, OUTLINE_OFFSET, OVERLAY_MARGIN, RING_THICKNESS,
-    RUNNING_OUTLINE_OFFSET, RUNNING_OVERLAY_MARGIN, TargetKind, TargetOutlineMaterial,
+    OUTLINE_OFFSET, OVERLAY_MARGIN, RING_THICKNESS, RUNNING_OUTLINE_OFFSET, RUNNING_OVERLAY_MARGIN,
+    TERMINAL_OUTLINE_OFFSET, TERMINAL_OVERLAY_MARGIN, TargetKind, TargetOutlineMaterial,
 };
 use crate::{
     execution::{ExecutionState, NodeExecStatus},
@@ -31,6 +31,14 @@ pub struct RunningRingOverlay;
 /// counterpart of [`RunningRingOverlay`] for a node's terminal state instead of its in-flight one.
 #[derive(Component, Clone, Copy, Default)]
 pub struct FailedRingOverlay;
+
+/// Marks the green "succeeded" ring overlay [`sync_succeeded_status_rings`] spawns under whichever
+/// node card(s) [`ExecutionState::node_status`] currently says are [`NodeExecStatus::Done`] -- the
+/// counterpart of [`FailedRingOverlay`] for the other terminal outcome. Mutually exclusive with it
+/// per node (a node is never both `Done` and `Failed` at once), so the two share the same ring
+/// layer (see [`super::TERMINAL_OUTLINE_OFFSET`]) rather than stacking.
+#[derive(Component, Clone, Copy, Default)]
+pub struct SucceededRingOverlay;
 
 /// Attaches (or replaces) the animated purple target ring on `card`, directioned for `kind` --
 /// the actual effect behind a node context menu's "Push target"/"Pull target" rows (see
@@ -90,6 +98,12 @@ pub fn attach_target_ring(world: &mut World, card: Entity, kind: TargetKind) {
                 ..default()
             },
             Pickable::IGNORE,
+            // Behind this card's own content (default `ZIndex(0)`, including the `NodeLinksOverlay`
+            // strips nested in its body -- see `widgets::node::NodeLinksOverlay`'s docs) so a link
+            // curve emerging from a port stays visible on top of the ring instead of the ring
+            // painting over it. Local `ZIndex`, not `GlobalZIndex`: this should only reorder among
+            // this card's own siblings, not against every other card's rings in the whole app.
+            ZIndex(-1),
             TargetRingOverlay,
             MaterialNode(handle),
         ));
@@ -183,6 +197,10 @@ pub(super) fn sync_running_status_rings(
                     ..default()
                 },
                 Pickable::IGNORE,
+                // See `attach_target_ring`'s matching `ZIndex(-1)` for why -- keeps this ring
+                // behind the card's own content (link overlay strips included) instead of
+                // painting over a link curve at the port it's attached to.
+                ZIndex(-1),
                 RunningRingOverlay,
                 MaterialNode(handle),
             ));
@@ -232,7 +250,7 @@ pub(super) fn sync_failed_status_rings(
         let handle = materials.add(TargetOutlineMaterial {
             half_size,
             corner_radius: CARD_CORNER_RADIUS,
-            outline_offset: FAILED_OUTLINE_OFFSET,
+            outline_offset: TERMINAL_OUTLINE_OFFSET,
             ring_thickness: RING_THICKNESS,
             wave_speed: 5.0,
             wave_repeats: 25.0,
@@ -248,14 +266,85 @@ pub(super) fn sync_failed_status_rings(
             parent.spawn((
                 Node {
                     position_type: PositionType::Absolute,
-                    left: px(-FAILED_OVERLAY_MARGIN),
-                    right: px(-FAILED_OVERLAY_MARGIN),
-                    top: px(-FAILED_OVERLAY_MARGIN),
-                    bottom: px(-FAILED_OVERLAY_MARGIN),
+                    left: px(-TERMINAL_OVERLAY_MARGIN),
+                    right: px(-TERMINAL_OVERLAY_MARGIN),
+                    top: px(-TERMINAL_OVERLAY_MARGIN),
+                    bottom: px(-TERMINAL_OVERLAY_MARGIN),
                     ..default()
                 },
                 Pickable::IGNORE,
+                // See `attach_target_ring`'s matching `ZIndex(-1)` for why.
+                ZIndex(-1),
                 FailedRingOverlay,
+                MaterialNode(handle),
+            ));
+        });
+    }
+}
+
+/// Reconciles every [`SucceededRingOverlay`] against [`ExecutionState::node_status`] each time it
+/// changes -- same shape as [`sync_failed_status_rings`], but green, for [`NodeExecStatus::Done`]
+/// instead of `Failed`. Persists after the run ends the same way the failed ring does, so you can
+/// see which nodes last completed successfully, not just which one is currently running.
+pub(super) fn sync_succeeded_status_rings(
+    mut commands: Commands,
+    state: Res<ExecutionState>,
+    existing: Query<(Entity, &ChildOf), With<SucceededRingOverlay>>,
+    cards: Query<&ComputedNode>,
+    mut materials: ResMut<Assets<TargetOutlineMaterial>>,
+) {
+    if !state.is_changed() {
+        return;
+    }
+
+    let succeeded =
+        |entity: Entity| matches!(state.node_status.get(&entity), Some(NodeExecStatus::Done));
+
+    let mut already_ringed: HashSet<Entity> = HashSet::default();
+    for (overlay, child_of) in &existing {
+        let card = child_of.parent();
+        if succeeded(card) {
+            already_ringed.insert(card);
+        } else {
+            commands.entity(overlay).despawn();
+        }
+    }
+
+    let newly_succeeded = state.node_status.iter().filter_map(|(&entity, status)| {
+        (matches!(status, NodeExecStatus::Done) && !already_ringed.contains(&entity))
+            .then_some(entity)
+    });
+    for card in newly_succeeded {
+        let half_size = cards.get(card).map(ComputedNode::size).unwrap_or_default() / 2.0;
+        let handle = materials.add(TargetOutlineMaterial {
+            half_size,
+            corner_radius: CARD_CORNER_RADIUS,
+            outline_offset: TERMINAL_OUTLINE_OFFSET,
+            ring_thickness: RING_THICKNESS,
+            wave_speed: 5.0,
+            wave_repeats: 25.0,
+            direction: 1.0,
+            base_color: tailwind::GREEN_500.into(),
+            wave_color: tailwind::GREEN_900.into(),
+        });
+
+        let Ok(mut card_entity) = commands.get_entity(card) else {
+            continue;
+        };
+        card_entity.with_children(|parent| {
+            parent.spawn((
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: px(-TERMINAL_OVERLAY_MARGIN),
+                    right: px(-TERMINAL_OVERLAY_MARGIN),
+                    top: px(-TERMINAL_OVERLAY_MARGIN),
+                    bottom: px(-TERMINAL_OVERLAY_MARGIN),
+                    ..default()
+                },
+                Pickable::IGNORE,
+                // See `attach_target_ring`'s matching `ZIndex(-1)` for why.
+                ZIndex(-1),
+                SucceededRingOverlay,
                 MaterialNode(handle),
             ));
         });

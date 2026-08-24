@@ -1,18 +1,25 @@
 use bevy::{ecs::system::SystemParam, prelude::*};
 use sndfile::{GraphNodeId, SndConnection, SndContents, SndNodeData, graph::GraphEditOperations};
 
-use crate::core::{WorkspaceHandle, WorkspaceViewedGraph};
+use crate::core::{WorkingGraphRevisions, WorkspaceHandle, WorkspaceViewedGraph};
 
 /// Applies a batch of `GraphEdit`s directly onto the currently loaded [`SndContents`] asset in
 /// memory -- see the `editor::persistence` module docs for why this doesn't touch disk. Every
 /// [`revise`](Self::revise) call reads the graph's checksum immediately beforehand, so as long as
 /// this app is the only writer touching the asset (true today -- nothing else calls `revise`),
 /// `GraphDatabase::revise`'s concurrent-modification check never trips.
+///
+/// Folds edits into one open revision per graph rather than minting a new one every call --
+/// [`WorkingGraphRevisions`] tracks which revision (if any) is still open, so a whole editing
+/// session between saves accumulates into a single [`GraphRevision`](sndfile::graph::GraphRevision),
+/// the same way `git commit` doesn't happen on every keystroke. `editor::persistence::attempt_save`
+/// clears it on a successful save, so the next edit starts a fresh revision.
 #[derive(SystemParam)]
 pub struct GraphWriter<'w> {
     handle:       Res<'w, WorkspaceHandle>,
     viewed_graph: Res<'w, WorkspaceViewedGraph>,
     files:        ResMut<'w, Assets<SndContents>>,
+    working:      ResMut<'w, WorkingGraphRevisions>,
 }
 
 impl GraphWriter<'_> {
@@ -50,8 +57,18 @@ impl GraphWriter<'_> {
         // `GraphDatabase::revise` itself errors on an unregistered graph id (`InvalidGraphId`)
         // rather than creating one, so every caller needs this same step first.
         file.graph.entry(graph_id).or_insert_with(Vec::new);
-        let checksum = file.graph.checksum();
-        if let Err(errors) = file.graph.revise(graph_id, checksum, ops) {
+
+        // Fold into the already-open revision if this graph has one; otherwise this is the first
+        // edit since the last save (or since load), so start a new one and remember its id.
+        let outcome = if let Some(&working) = self.working.0.get(&graph_id) {
+            file.graph.amend(graph_id, working, ops)
+        } else {
+            let checksum = file.graph.checksum();
+            file.graph.revise(graph_id, checksum, ops).map(|id| {
+                self.working.0.insert(graph_id, id);
+            })
+        };
+        if let Err(errors) = outcome {
             warn!("GraphWriter::revise_graph failed: {errors:?}");
         }
     }

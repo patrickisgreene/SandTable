@@ -12,7 +12,7 @@ mod variable_type;
 use bevy::{
     feathers::{
         controls::{ButtonVariant, FeathersButton, FeathersScrollbar},
-        theme::{ThemeBackgroundColor, ThemeBorderColor, ThemedText},
+        theme::{ThemeBackgroundColor, ThemeBorderColor, ThemeTextColor, ThemedText},
         tokens,
     },
     prelude::*,
@@ -70,7 +70,7 @@ pub fn variables_panel() -> impl Scene {
                 Children [
                     (
                         @FeathersButton {
-                            @caption: bsn! { Text("+ variable") ThemedText },
+                            @caption: bsn! { Text("+ variable") ThemeTextColor ThemedText },
                             @variant: ButtonVariant::Primary,
                         }
                         on(add_variable)
