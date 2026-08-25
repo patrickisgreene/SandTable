@@ -13,21 +13,36 @@ use std::time::Duration;
 use bevy::{
     feathers::{
         constants::{fonts, size},
-        controls::{ButtonVariant, FeathersButton},
+        controls::ButtonVariant,
         theme::{ThemeBackgroundColor, ThemeBorderColor, ThemeTextColor, ThemedText},
         tokens,
     },
     prelude::*,
     text::FontSourceTemplate,
+    ui_widgets::Activate,
+    window::PrimaryWindow,
 };
 use menu::*;
 pub use plugin::*;
 
-use crate::{exec::ExecutionState, interface::widgets::IconButton};
+use crate::{
+    app::RunningState,
+    edit::commands::EditorCommandsExt,
+    exec::ExecutionState,
+    graph::NodeRegistry,
+    interface::{
+        elements::{NodeProperties, NodeTypePath},
+        widgets::{IconButton, TargetKind},
+    },
+};
 
 /// Font Awesome's "play" glyph -- see `examples/exec_panel.rs`'s original doc comment for the
 /// caveat about it being unverified against an actual Nerd Font render.
 const PLAY_ICON: &str = "\u{f04b}";
+/// Font Awesome's "stop" glyph.
+const STOP_ICON: &str = "\u{f04d}";
+/// Font Awesome's "pencil" glyph.
+const EDIT_ICON: &str = "\u{f303}";
 
 /// Gap between the bottom of the screen and the pill -- shared by [`exec_panel`] (to position the
 /// pill itself) and [`menu::open_run_menu`] (to anchor the popup just above it).
@@ -48,6 +63,16 @@ pub enum ExecPanelLabel {
     RuntimeCurrent,
     RuntimeAverage,
 }
+
+/// Marks the exec panel's outer pill so [`sync::sync_panel_running_state`] can override its
+/// border color based on [`RunningState`].
+#[derive(Component, Clone, Copy, Default)]
+pub struct ExecPanelPill;
+
+/// Marks the exec panel's run/stop/edit button so [`sync::sync_panel_running_state`] can swap
+/// its icon and variant, and [`handle_run_click`] can dispatch the correct command.
+#[derive(Component, Clone, Copy, Default)]
+pub struct RunButton;
 
 /// The text a given label currently reads, from `state` -- used both to build the pill's initial
 /// scene (see below) and by [`sync::sync_exec_panel`] to keep it live.
@@ -100,7 +125,8 @@ fn exec_pill(state: &ExecutionState) -> impl Scene {
             border_radius: BorderRadius::all(px(6)),
         }
         ThemeBackgroundColor(tokens::PANE_HEADER_BG)
-        ThemeBorderColor(tokens::PANE_HEADER_BORDER)
+        BorderColor::all(Color::srgba(1.0, 1.0, 1.0, 0.15))
+        ExecPanelPill
         BoxShadow({vec![ShadowStyle {
             color: Color::BLACK.with_alpha(0.5),
             x_offset: px(0),
@@ -161,6 +187,7 @@ fn error_count_badge(state: &ExecutionState) -> impl Scene {
 /// stacked current/average runtime on the right.
 fn status_panel(state: &ExecutionState) -> impl Scene {
     let log_message = label_text(ExecPanelLabel::StatusLog, state);
+    println!("{log_message:?}");
 
     bsn! {
         Node {
@@ -252,26 +279,52 @@ fn runtime_label(state: &ExecutionState) -> impl Scene {
 
 /// The pill's primary action -- pinned to the far right since [`status_panel`]'s own `flex_grow`
 /// consumes all the space between it and the error badge, opposite corner from
-/// `file_panel::header_pill`'s File-menu button.
+/// `file_panel::header_pill`'s File-menu button. Swaps icon and behavior based on
+/// [`RunningState`]: play/menu in Edit, stop in Executing, pencil/return in Trace.
 fn run_button() -> impl Scene {
     bsn! {
-        @FeathersButton {
-            @caption: bsn! {
-                Node {
-                    display: Display::Flex,
-                    flex_direction: FlexDirection::Row,
-                    align_items: AlignItems::Center,
-                    column_gap: px(6),
-                }
-                Children [
-                    @IconButton {
-                        @icon: PLAY_ICON,
-                        @font_size: FontSize::Px(32.0)
-                    }
-                ]
-            },
+        @IconButton {
+            @icon: PLAY_ICON,
             @variant: ButtonVariant::Primary,
+            @font_size: FontSize::Px(32.0)
         }
-        on(open_run_menu)
+        RunButton
+        on(handle_run_click)
+    }
+}
+
+/// Routes the run button's click to the right command based on [`RunningState`]: opens the run
+/// target menu in Edit, soft-stops execution in Executing, or returns to Edit in Trace.
+fn handle_run_click(
+    _activate: On<Activate>,
+    state: Res<State<RunningState>>,
+    window: Query<&Window, With<PrimaryWindow>>,
+    cards: Query<(Entity, &TargetKind, &NodeTypePath, &NodeProperties)>,
+    registry: NodeRegistry,
+    mut commands: Commands,
+) {
+    match state.get() {
+        RunningState::Edit => {
+            let Ok(window) = window.single() else { return };
+            let Some(cursor) = window.cursor_position() else {
+                return;
+            };
+
+            let targets: Vec<(Entity, String, TargetKind)> = cards
+                .iter()
+                .filter_map(|(entity, &kind, type_path, properties)| {
+                    let node = registry.get_descriptor(&type_path.0, &properties.0)?;
+                    Some((entity, node.label().to_string(), kind))
+                })
+                .collect();
+
+            commands.spawn_scene(context_menu_from_bottom(
+                cursor.x,
+                PANEL_BOTTOM_MARGIN + PILL_HEIGHT + MENU_GAP,
+                bsn_list![target_list_panel(targets)],
+            ));
+        },
+        RunningState::Executing => commands.stop_execution(),
+        RunningState::Trace { .. } => commands.return_to_edit(),
     }
 }

@@ -1,7 +1,7 @@
 use bevy::prelude::*;
 
-use super::sync::sync_exec_panel;
-use crate::app::AppState;
+use super::sync::{reset_edit_appearance, sync_exec_panel, sync_panel_running_state};
+use crate::app::{AppState, RunningState};
 
 pub struct ExecPanelPlugin;
 
@@ -9,6 +9,15 @@ impl Plugin for ExecPanelPlugin {
     fn build(&self, app: &mut App) {
         // The pill only ever exists once `AppState::Running` is reached (see
         // `load::present::systems::spawn_exec_panel`), same gating as `NodePlugin`'s systems.
-        app.add_systems(Update, sync_exec_panel.run_if(in_state(AppState::Running)));
+        app.add_systems(
+            Update,
+            (sync_exec_panel, sync_panel_running_state).run_if(in_state(AppState::Running)),
+        );
+        // Reset borders/button immediately on entering Edit to avoid a one-frame flash of the
+        // previous state's colors (yellow/red/green).
+        app.add_systems(
+            OnEnter(RunningState::Edit),
+            reset_edit_appearance.run_if(in_state(AppState::Running)),
+        );
     }
 }

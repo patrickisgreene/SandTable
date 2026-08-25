@@ -16,13 +16,24 @@ use bevy::{
 #[reflect(Component, Clone, Default)]
 pub struct IconButton;
 
-#[derive(Default)]
 pub struct IconButtonProps {
     pub icon:        String,
     pub variant:     ButtonVariant,
     pub font_size:   FontSize,
     pub font_weight: FontWeight,
     pub icon_token:  ThemeToken,
+}
+
+impl Default for IconButtonProps {
+    fn default() -> Self {
+        Self {
+            icon_token:  tokens::BUTTON_TEXT,
+            icon:        Default::default(),
+            variant:     Default::default(),
+            font_size:   Default::default(),
+            font_weight: Default::default(),
+        }
+    }
 }
 
 impl IconButton {
@@ -62,7 +73,7 @@ impl Default for IconProps {
             icon:        Default::default(),
             font_size:   Default::default(),
             font_weight: Default::default(),
-            theme_token: tokens::TEXT_INPUT_TEXT,
+            theme_token: tokens::BUTTON_TEXT,
         }
     }
 }

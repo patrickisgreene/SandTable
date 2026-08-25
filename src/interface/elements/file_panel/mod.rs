@@ -11,10 +11,7 @@ mod plugin;
 mod sync;
 
 use bevy::{
-    feathers::{
-        theme::{ThemeBackgroundColor, ThemeBorderColor},
-        tokens,
-    },
+    feathers::{theme::ThemeBackgroundColor, tokens},
     prelude::*,
 };
 pub use menu::file_menu_backdrop;
@@ -60,6 +57,11 @@ struct ProfilesButton;
 /// Marks the header pill's Variables button.
 #[derive(Component, Clone, Copy, Default)]
 struct VariablesButton;
+
+/// Marks the file panel's header pill so [`super::exec_panel::sync::sync_panel_running_state`]
+/// can override its border color based on [`RunningState`].
+#[derive(Component, Clone, Copy, Default)]
+pub struct FileHeaderPill;
 
 /// Marks this widget's own darkening backdrop specifically, distinct from the shared
 /// [`DarkenedBackdrop`] marker every backdrop carries -- [`sync::sync_active_panel`] needs to
@@ -147,7 +149,8 @@ fn header_pill(filename: impl Into<String>) -> impl Scene {
             border_radius: BorderRadius::all(px(6)),
         }
         ThemeBackgroundColor(tokens::PANE_HEADER_BG)
-        ThemeBorderColor(tokens::PANE_HEADER_BORDER)
+        BorderColor::all(Color::srgba(1.0, 1.0, 1.0, 0.15))
+        FileHeaderPill
         BoxShadow({vec![ShadowStyle {
             color: Color::BLACK.with_alpha(0.5),
             x_offset: px(0),

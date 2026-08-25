@@ -48,6 +48,20 @@ pub struct SucceededRingOverlay;
 /// push/pull target at a time" globally -- it only ever touches `card` itself, replacing whatever
 /// ring/component it already had (if any) so repeated clicks don't stack overlays or leave a
 /// stale `TargetKind` behind.
+/// Despawns all execution-status ring overlays (running, failed, succeeded) when entering
+/// [`RunningState::Edit`]. The purple [`TargetRingOverlay`] push/pull rings are intentionally
+/// left alone -- they represent the user's explicit target selection, not run progress.
+pub(super) fn despawn_status_rings_on_edit(
+    mut commands: Commands,
+    running: Query<Entity, With<RunningRingOverlay>>,
+    failed: Query<Entity, With<FailedRingOverlay>>,
+    succeeded: Query<Entity, With<SucceededRingOverlay>>,
+) {
+    for entity in running.iter().chain(failed.iter()).chain(succeeded.iter()) {
+        commands.entity(entity).despawn();
+    }
+}
+
 pub fn attach_target_ring(world: &mut World, card: Entity, kind: TargetKind) {
     if let Ok(mut card_entity) = world.get_entity_mut(card) {
         card_entity.insert(kind);
@@ -137,53 +151,65 @@ pub(super) fn sync_ring_materials(
 /// a context-menu click), this runs continuously while a run is in progress -- a node's
 /// running/not-running state changes on its own as the Phase 2 scheduler works through a run, not
 /// from user input.
-pub(super) fn sync_running_status_rings(
-    mut commands: Commands,
-    state: Res<ExecutionState>,
-    existing: Query<(Entity, &ChildOf), With<RunningRingOverlay>>,
-    cards: Query<&ComputedNode>,
-    mut materials: ResMut<Assets<TargetOutlineMaterial>>,
-) {
-    if !state.is_changed() {
-        return;
-    }
+///
+/// Uses `&mut World` (exclusive system) rather than deferred `Commands` so ring entities are
+/// created **immediately** in the hierarchy. This is critical: `attach_target_ring` works because
+/// it also uses `&mut World` synchronously, meaning its ring entities exist before
+/// `UiSystems::Stack` builds the render stack and `ComputedStackIndex` is assigned. Deferred
+/// `Commands` cannot guarantee this -- even explicit `ApplyDeferred` scheduling may not flush
+/// before the stack system, leaving rings without a proper `ComputedStackIndex` and causing them
+/// to render above link overlays despite carrying `ZIndex(-1)`.
+pub(super) fn sync_running_status_rings(world: &mut World) {
+    let node_status = world.resource::<ExecutionState>().node_status.clone();
 
     let running = |entity: Entity| {
-        matches!(
-            state.node_status.get(&entity),
-            Some(NodeExecStatus::Running)
-        )
+        matches!(node_status.get(&entity), Some(NodeExecStatus::Running))
     };
 
+    let existing: Vec<(Entity, Entity)> = world
+        .query_filtered::<(Entity, &ChildOf), With<RunningRingOverlay>>()
+        .iter(world)
+        .map(|(entity, child_of)| (entity, child_of.parent()))
+        .collect();
+
     let mut already_ringed: HashSet<Entity> = HashSet::default();
-    for (overlay, child_of) in &existing {
-        let card = child_of.parent();
+    for (overlay, card) in existing {
         if running(card) {
             already_ringed.insert(card);
-        } else {
-            commands.entity(overlay).despawn();
+        } else if let Ok(entity) = world.get_entity_mut(overlay) {
+            entity.despawn();
         }
     }
 
-    let newly_running = state.node_status.iter().filter_map(|(&entity, status)| {
-        (matches!(status, NodeExecStatus::Running) && !already_ringed.contains(&entity))
-            .then_some(entity)
-    });
-    for card in newly_running {
-        let half_size = cards.get(card).map(ComputedNode::size).unwrap_or_default() / 2.0;
-        let handle = materials.add(TargetOutlineMaterial {
-            half_size,
-            corner_radius: CARD_CORNER_RADIUS,
-            outline_offset: RUNNING_OUTLINE_OFFSET,
-            ring_thickness: RING_THICKNESS,
-            wave_speed: 5.0,
-            wave_repeats: 25.0,
-            direction: 1.0,
-            base_color: tailwind::YELLOW_400.into(),
-            wave_color: tailwind::YELLOW_700.into(),
-        });
+    let newly_running: Vec<Entity> = node_status
+        .iter()
+        .filter_map(|(&entity, status)| {
+            (matches!(status, NodeExecStatus::Running) && !already_ringed.contains(&entity))
+                .then_some(entity)
+        })
+        .collect();
 
-        let Ok(mut card_entity) = commands.get_entity(card) else {
+    for card in newly_running {
+        let half_size = world
+            .get::<ComputedNode>(card)
+            .map(ComputedNode::size)
+            .unwrap_or_default()
+            / 2.0;
+        let handle = world
+            .resource_mut::<Assets<TargetOutlineMaterial>>()
+            .add(TargetOutlineMaterial {
+                half_size,
+                corner_radius: CARD_CORNER_RADIUS,
+                outline_offset: RUNNING_OUTLINE_OFFSET,
+                ring_thickness: RING_THICKNESS,
+                wave_speed: 5.0,
+                wave_repeats: 25.0,
+                direction: 1.0,
+                base_color: tailwind::YELLOW_400.into(),
+                wave_color: tailwind::YELLOW_700.into(),
+            });
+
+        let Ok(mut card_entity) = world.get_entity_mut(card) else {
             continue;
         };
         card_entity.with_children(|parent| {
@@ -213,53 +239,57 @@ pub(super) fn sync_running_status_rings(
 /// instead of `Running`. A failed node's ring stays up after the run ends (nothing clears
 /// `node_status` until the next `RunTarget`), so it keeps marking the broken node until you run
 /// again.
-pub(super) fn sync_failed_status_rings(
-    mut commands: Commands,
-    state: Res<ExecutionState>,
-    existing: Query<(Entity, &ChildOf), With<FailedRingOverlay>>,
-    cards: Query<&ComputedNode>,
-    mut materials: ResMut<Assets<TargetOutlineMaterial>>,
-) {
-    if !state.is_changed() {
-        return;
-    }
+pub(super) fn sync_failed_status_rings(world: &mut World) {
+    let node_status = world.resource::<ExecutionState>().node_status.clone();
 
     let failed = |entity: Entity| {
-        matches!(
-            state.node_status.get(&entity),
-            Some(NodeExecStatus::Failed(_))
-        )
+        matches!(node_status.get(&entity), Some(NodeExecStatus::Failed(_)))
     };
 
+    let existing: Vec<(Entity, Entity)> = world
+        .query_filtered::<(Entity, &ChildOf), With<FailedRingOverlay>>()
+        .iter(world)
+        .map(|(entity, child_of)| (entity, child_of.parent()))
+        .collect();
+
     let mut already_ringed: HashSet<Entity> = HashSet::default();
-    for (overlay, child_of) in &existing {
-        let card = child_of.parent();
+    for (overlay, card) in existing {
         if failed(card) {
             already_ringed.insert(card);
-        } else {
-            commands.entity(overlay).despawn();
+        } else if let Ok(entity) = world.get_entity_mut(overlay) {
+            entity.despawn();
         }
     }
 
-    let newly_failed = state.node_status.iter().filter_map(|(&entity, status)| {
-        (matches!(status, NodeExecStatus::Failed(_)) && !already_ringed.contains(&entity))
-            .then_some(entity)
-    });
-    for card in newly_failed {
-        let half_size = cards.get(card).map(ComputedNode::size).unwrap_or_default() / 2.0;
-        let handle = materials.add(TargetOutlineMaterial {
-            half_size,
-            corner_radius: CARD_CORNER_RADIUS,
-            outline_offset: TERMINAL_OUTLINE_OFFSET,
-            ring_thickness: RING_THICKNESS,
-            wave_speed: 5.0,
-            wave_repeats: 25.0,
-            direction: 1.0,
-            base_color: tailwind::RED_500.into(),
-            wave_color: tailwind::RED_900.into(),
-        });
+    let newly_failed: Vec<Entity> = node_status
+        .iter()
+        .filter_map(|(&entity, status)| {
+            (matches!(status, NodeExecStatus::Failed(_)) && !already_ringed.contains(&entity))
+                .then_some(entity)
+        })
+        .collect();
 
-        let Ok(mut card_entity) = commands.get_entity(card) else {
+    for card in newly_failed {
+        let half_size = world
+            .get::<ComputedNode>(card)
+            .map(ComputedNode::size)
+            .unwrap_or_default()
+            / 2.0;
+        let handle = world
+            .resource_mut::<Assets<TargetOutlineMaterial>>()
+            .add(TargetOutlineMaterial {
+                half_size,
+                corner_radius: CARD_CORNER_RADIUS,
+                outline_offset: TERMINAL_OUTLINE_OFFSET,
+                ring_thickness: RING_THICKNESS,
+                wave_speed: 5.0,
+                wave_repeats: 25.0,
+                direction: 1.0,
+                base_color: tailwind::RED_500.into(),
+                wave_color: tailwind::RED_900.into(),
+            });
+
+        let Ok(mut card_entity) = world.get_entity_mut(card) else {
             continue;
         };
         card_entity.with_children(|parent| {
@@ -285,50 +315,57 @@ pub(super) fn sync_failed_status_rings(
 /// Reconciles every [`SucceededRingOverlay`] against [`ExecutionState::node_status`] each time it
 /// changes -- same shape as [`sync_failed_status_rings`], but green, for [`NodeExecStatus::Done`]
 /// instead of `Failed`. Persists after the run ends the same way the failed ring does, so you can
-/// see which nodes last completed successfully, not just which one is currently running.
-pub(super) fn sync_succeeded_status_rings(
-    mut commands: Commands,
-    state: Res<ExecutionState>,
-    existing: Query<(Entity, &ChildOf), With<SucceededRingOverlay>>,
-    cards: Query<&ComputedNode>,
-    mut materials: ResMut<Assets<TargetOutlineMaterial>>,
-) {
-    if !state.is_changed() {
-        return;
-    }
+/// see which nodes last completed successfully, not just while it's in flight.
+pub(super) fn sync_succeeded_status_rings(world: &mut World) {
+    let node_status = world.resource::<ExecutionState>().node_status.clone();
 
     let succeeded =
-        |entity: Entity| matches!(state.node_status.get(&entity), Some(NodeExecStatus::Done));
+        |entity: Entity| matches!(node_status.get(&entity), Some(NodeExecStatus::Done));
+
+    let existing: Vec<(Entity, Entity)> = world
+        .query_filtered::<(Entity, &ChildOf), With<SucceededRingOverlay>>()
+        .iter(world)
+        .map(|(entity, child_of)| (entity, child_of.parent()))
+        .collect();
 
     let mut already_ringed: HashSet<Entity> = HashSet::default();
-    for (overlay, child_of) in &existing {
-        let card = child_of.parent();
+    for (overlay, card) in existing {
         if succeeded(card) {
             already_ringed.insert(card);
-        } else {
-            commands.entity(overlay).despawn();
+        } else if let Ok(entity) = world.get_entity_mut(overlay) {
+            entity.despawn();
         }
     }
 
-    let newly_succeeded = state.node_status.iter().filter_map(|(&entity, status)| {
-        (matches!(status, NodeExecStatus::Done) && !already_ringed.contains(&entity))
-            .then_some(entity)
-    });
-    for card in newly_succeeded {
-        let half_size = cards.get(card).map(ComputedNode::size).unwrap_or_default() / 2.0;
-        let handle = materials.add(TargetOutlineMaterial {
-            half_size,
-            corner_radius: CARD_CORNER_RADIUS,
-            outline_offset: TERMINAL_OUTLINE_OFFSET,
-            ring_thickness: RING_THICKNESS,
-            wave_speed: 5.0,
-            wave_repeats: 25.0,
-            direction: 1.0,
-            base_color: tailwind::GREEN_500.into(),
-            wave_color: tailwind::GREEN_900.into(),
-        });
+    let newly_succeeded: Vec<Entity> = node_status
+        .iter()
+        .filter_map(|(&entity, status)| {
+            (matches!(status, NodeExecStatus::Done) && !already_ringed.contains(&entity))
+                .then_some(entity)
+        })
+        .collect();
 
-        let Ok(mut card_entity) = commands.get_entity(card) else {
+    for card in newly_succeeded {
+        let half_size = world
+            .get::<ComputedNode>(card)
+            .map(ComputedNode::size)
+            .unwrap_or_default()
+            / 2.0;
+        let handle = world
+            .resource_mut::<Assets<TargetOutlineMaterial>>()
+            .add(TargetOutlineMaterial {
+                half_size,
+                corner_radius: CARD_CORNER_RADIUS,
+                outline_offset: TERMINAL_OUTLINE_OFFSET,
+                ring_thickness: RING_THICKNESS,
+                wave_speed: 5.0,
+                wave_repeats: 25.0,
+                direction: 1.0,
+                base_color: tailwind::GREEN_500.into(),
+                wave_color: tailwind::GREEN_900.into(),
+            });
+
+        let Ok(mut card_entity) = world.get_entity_mut(card) else {
             continue;
         };
         card_entity.with_children(|parent| {

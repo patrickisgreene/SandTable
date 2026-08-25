@@ -1,13 +1,16 @@
 use std::collections::BTreeMap;
 
-use bevy::prelude::*;
+use bevy::{feathers::display::label, prelude::*};
+use derive_more::Display;
 use smol_str::SmolStr;
 use sndfile::SndData;
 use strum::{EnumIter, EnumString};
 
 use crate::{
+    NodePropertyMarker, enum_select,
     exec::{ExecutionError, PortValues, RuntimeValue, input},
     graph::{
+        NodeStyle,
         node::{
             CpuExecute, NodeSpec, PortDescriptor, PortDirection, ReflectCpuExecute, ReflectNodeSpec,
         },
@@ -15,7 +18,7 @@ use crate::{
     },
 };
 
-#[derive(Debug, Default, PartialEq, Clone, Copy, Hash, Eq)]
+#[derive(Debug, Display, Default, PartialEq, Clone, Copy, Hash, Eq)]
 #[derive(Reflect, EnumIter, EnumString)]
 pub enum MathOperationKind {
     #[default]
@@ -29,10 +32,18 @@ pub enum MathOperationKind {
 #[derive(Reflect)]
 #[reflect(Default, NodeSpec, CpuExecute)]
 pub struct MathOperation {
-    kind: MathOperationKind,
+    kind:      MathOperationKind,
+    primitive: MathPrimitive,
 }
 
 impl NodeSpec for MathOperation {
+    fn style(&self) -> NodeStyle {
+        NodeStyle {
+            header: Box::new(header(self.kind, self.primitive)),
+            ..Default::default()
+        }
+    }
+
     fn category(&self) -> Option<SmolStr> { Some("Math".into()) }
 
     fn ports(&self) -> crate::graph::node::Ports {
@@ -42,7 +53,7 @@ impl NodeSpec for MathOperation {
             "a".into(),
             PortDescriptor {
                 ty:        Type::Primitive(PrimitiveType::Math(MathType::Primitive(
-                    MathPrimitive::I32,
+                    self.primitive,
                 ))),
                 direction: PortDirection::Input,
             },
@@ -52,7 +63,7 @@ impl NodeSpec for MathOperation {
             "output".into(),
             PortDescriptor {
                 ty:        Type::Primitive(PrimitiveType::Math(MathType::Primitive(
-                    MathPrimitive::I32,
+                    self.primitive,
                 ))),
                 direction: PortDirection::Output,
             },
@@ -62,7 +73,7 @@ impl NodeSpec for MathOperation {
             "b".into(),
             PortDescriptor {
                 ty:        Type::Primitive(PrimitiveType::Math(MathType::Primitive(
-                    MathPrimitive::I32,
+                    self.primitive,
                 ))),
                 direction: PortDirection::Input,
             },
@@ -70,6 +81,41 @@ impl NodeSpec for MathOperation {
 
         ports
     }
+}
+
+fn header(kind: MathOperationKind, primitive: MathPrimitive) -> impl SceneList {
+    bsn_list![
+        (
+            Node {
+                width: percent(100),
+                flex_direction: FlexDirection::Row,
+                justify_content: JustifyContent::SpaceBetween,
+                align_content: AlignContent::SpaceBetween
+            }
+            Children [
+                label("operation"),
+                (
+                    enum_select(kind)
+                    NodePropertyMarker({smol_str::SmolStr::new_static("kind")})
+                )
+            ]
+        ),
+        (
+            Node {
+                width: percent(100),
+                flex_direction: FlexDirection::Row,
+                justify_content: JustifyContent::SpaceBetween,
+                align_content: AlignContent::SpaceBetween
+            }
+            Children [
+                label("primitive"),
+                (
+                    enum_select(primitive)
+                    NodePropertyMarker({smol_str::SmolStr::new_static("primitive")})
+                )
+            ]
+        )
+    ]
 }
 
 fn as_i32(port: &str, data: &SndData) -> Result<i32, ExecutionError> {

@@ -14,6 +14,7 @@ mod return_to_edit;
 mod run_target;
 mod save_workspace;
 mod save_workspace_as;
+mod stop_execution;
 mod subgraph_support;
 
 use std::path::PathBuf;
@@ -35,6 +36,7 @@ pub use return_to_edit::*;
 pub use run_target::*;
 pub use save_workspace::*;
 pub use save_workspace_as::*;
+pub use stop_execution::*;
 use sndfile::ConflictResolution;
 
 use super::persistence::ConflictTarget;
@@ -48,6 +50,7 @@ pub trait EditorCommandsExt {
     fn pull_target(&mut self, node: Entity);
     fn push_target(&mut self, node: Entity);
     fn run_target(&mut self, node: Entity);
+    fn stop_execution(&mut self);
     fn enter_subgraph(&mut self, node: Entity);
     fn exit_to_root(&mut self);
     fn return_to_edit(&mut self);
@@ -75,6 +78,8 @@ impl<'w, 's> EditorCommandsExt for Commands<'w, 's> {
     fn push_target(&mut self, node: Entity) { self.queue(PushTarget { node }) }
 
     fn run_target(&mut self, node: Entity) { self.queue(RunTarget { node }) }
+
+    fn stop_execution(&mut self) { self.queue(StopExecution) }
 
     fn enter_subgraph(&mut self, node: Entity) { self.queue(EnterSubgraph { node }) }
 

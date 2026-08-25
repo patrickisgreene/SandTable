@@ -12,50 +12,16 @@ use bevy::{
     prelude::*,
     text::FontSourceTemplate,
     ui_widgets::{Activate, ControlOrientation, ScrollArea},
-    window::PrimaryWindow,
 };
 
-use super::{PANEL_BOTTOM_MARGIN, PILL_HEIGHT, PLAY_ICON};
+use super::PLAY_ICON;
 use crate::{
     edit::commands::EditorCommandsExt,
-    graph::NodeRegistry,
-    interface::{
-        elements::{NodeProperties, NodeTypePath},
-        widgets::{
-            IconButton, TargetKind,
-            backdrop::{BACKDROP_Z_INDEX, DarkenedBackdrop, backdrop_tint, stop_click_propagation},
-        },
+    interface::widgets::{
+        IconButton, TargetKind,
+        backdrop::{BACKDROP_Z_INDEX, DarkenedBackdrop, backdrop_tint, stop_click_propagation},
     },
 };
-
-pub(super) fn open_run_menu(
-    _activate: On<Activate>,
-    window: Query<&Window, With<PrimaryWindow>>,
-    cards: Query<(Entity, &TargetKind, &NodeTypePath, &NodeProperties)>,
-    registry: NodeRegistry,
-    mut commands: Commands,
-) {
-    let Ok(window) = window.single() else {
-        return;
-    };
-    let Some(cursor) = window.cursor_position() else {
-        return;
-    };
-
-    let targets: Vec<(Entity, String, TargetKind)> = cards
-        .iter()
-        .filter_map(|(entity, &kind, type_path, properties)| {
-            let node = registry.get_descriptor(&type_path.0, &properties.0)?;
-            Some((entity, node.label().to_string(), kind))
-        })
-        .collect();
-
-    commands.spawn_scene(context_menu_from_bottom(
-        cursor.x,
-        PANEL_BOTTOM_MARGIN + PILL_HEIGHT + MENU_GAP,
-        bsn_list![target_list_panel(targets)],
-    ));
-}
 
 /// Same backdrop/dismiss/z-index contract as `widgets::context_menu::context_menu`, but anchors
 /// `content` by its bottom-left corner (`x` in from the screen's left edge, `bottom` up from its
@@ -64,7 +30,7 @@ pub(super) fn open_run_menu(
 /// existing helper in `widgets::context_menu` supports this anchor direction (see its own docs --
 /// it's always top-left), so this stays its own copy rather than a generalization nothing else
 /// asks for yet.
-fn context_menu_from_bottom(x: f32, bottom: f32, content: impl SceneList) -> impl Scene {
+pub(super) fn context_menu_from_bottom(x: f32, bottom: f32, content: impl SceneList) -> impl Scene {
     bsn! {
         Node {
             position_type: PositionType::Absolute,
@@ -103,7 +69,7 @@ pub(super) const MENU_GAP: f32 = 8.0;
 /// clickable menu items. Structure (a `min_height`-0 `Row` wrapper around a `flex_grow`
 /// `ScrollArea` plus a `FeathersScrollbar`) copied from `widgets::variables::variables_panel`,
 /// the closest existing scrollable-list precedent.
-fn target_list_panel(targets: Vec<(Entity, String, TargetKind)>) -> impl Scene {
+pub(super) fn target_list_panel(targets: Vec<(Entity, String, TargetKind)>) -> impl Scene {
     let mut rows: Vec<Box<dyn SceneList>> = vec![Box::new(bsn_list![run_all_row(0)])];
     rows.extend(targets.into_iter().enumerate().map(
         |(index, (target, name, kind))| -> Box<dyn SceneList> {
