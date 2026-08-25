@@ -5,7 +5,10 @@ use bevy::{
 };
 use smol_str::SmolStr;
 
-use crate::{edit::commands::EditorCommandsExt, interface::widgets::backdrop::DarkenedBackdrop};
+use crate::{
+    app::RunningState, edit::commands::EditorCommandsExt,
+    interface::widgets::backdrop::DarkenedBackdrop,
+};
 
 /// Marks a leaf row with the reflected type path of the node it represents, so
 /// [`pick_node_row`] knows what to pass to [`AddNode`](crate::editor::commands::AddNode).
@@ -16,11 +19,15 @@ pub(super) struct NodePickerLeaf(pub SmolStr);
 /// up to the ancestor marked [`DarkenedBackdrop`]) to return to the graph.
 pub(super) fn pick_node_row(
     mut click: On<Pointer<Click>>,
+    running: Res<State<RunningState>>,
     leaves: Query<&NodePickerLeaf>,
     parents: Query<&ChildOf>,
     panels: Query<(), With<DarkenedBackdrop>>,
     mut commands: Commands,
 ) {
+    if !running.get().is_edit() {
+        return;
+    }
     let Ok(leaf) = leaves.get(click.entity) else {
         return;
     };

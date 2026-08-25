@@ -5,14 +5,17 @@ use bevy::{
 };
 
 use crate::{
-    app::AppState, edit::commands::EditorCommandsExt, widgets::backdrop::DarkenedBackdrop,
+    app::RunningState, edit::commands::EditorCommandsExt, widgets::backdrop::DarkenedBackdrop,
 };
 
 pub struct InputPlugin;
 
 impl Plugin for InputPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Update, open_node_picker.run_if(in_state(AppState::Running)));
+        app.add_systems(
+            Update,
+            open_node_picker.run_if(in_state(RunningState::Edit)),
+        );
     }
 }
 

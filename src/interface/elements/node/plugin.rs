@@ -12,7 +12,7 @@ use super::{
     title_sync::sync_node_title,
 };
 use crate::{
-    app::AppState,
+    app::{AppState, RunningState},
     edit::camera::{pan_camera, zoom_camera},
 };
 
@@ -26,6 +26,8 @@ impl Plugin for NodePlugin {
         // `drag::drag_card`/`drag::collapse_on_toggle`). Position tracking needs a real system
         // since it has to run every frame regardless of input; cards only ever exist once
         // `AppState::Running` is reached, so it's gated the same way as everything else here.
+        // Pure screen-space rendering (not a graph mutation), so -- unlike the group below -- it
+        // stays active in every `RunningState`, matching `GridPlugin`/`LinksPlugin`.
         //
         // Must run after pan_camera/zoom_camera (same constraint as GridPlugin's
         // sync_grid_view) so nodes and the grid read the same frame's camera state -
@@ -36,29 +38,38 @@ impl Plugin for NodePlugin {
             (
                 sync_card_position.after(pan_camera).after(zoom_camera),
                 capture_port_home_row,
-                sync_properties_to_graph,
-                sync_node_title,
-                sync_text_property,
             )
                 .run_if(in_state(AppState::Running)),
         );
 
+        // These push UI edits into the graph's CRDT storage -- Edit-only, unlike the group above.
+        app.add_systems(
+            Update,
+            (
+                sync_properties_to_graph,
+                sync_node_title,
+                sync_text_property,
+            )
+                .run_if(in_state(RunningState::Edit)),
+        );
+
         // Property-change observers are global (react to any `NodePropertyMarker`-tagged
         // control, not just ones a node author wires up individually), so they're registered
-        // here rather than attached per-control in `node_body`.
+        // here rather than attached per-control in `node_body`. Edit-only: every one of these
+        // mutates a node's properties.
         app.world_mut()
-            .spawn(Observer::new(on_string_property_changed).run_if(in_state(AppState::Running)));
+            .spawn(Observer::new(on_string_property_changed).run_if(in_state(RunningState::Edit)));
         app.world_mut()
-            .spawn(Observer::new(on_f32_property_changed).run_if(in_state(AppState::Running)));
+            .spawn(Observer::new(on_f32_property_changed).run_if(in_state(RunningState::Edit)));
         app.world_mut()
-            .spawn(Observer::new(on_f64_property_changed).run_if(in_state(AppState::Running)));
+            .spawn(Observer::new(on_f64_property_changed).run_if(in_state(RunningState::Edit)));
         app.world_mut()
-            .spawn(Observer::new(on_i32_property_changed).run_if(in_state(AppState::Running)));
+            .spawn(Observer::new(on_i32_property_changed).run_if(in_state(RunningState::Edit)));
         app.world_mut()
-            .spawn(Observer::new(on_i64_property_changed).run_if(in_state(AppState::Running)));
+            .spawn(Observer::new(on_i64_property_changed).run_if(in_state(RunningState::Edit)));
         app.world_mut()
-            .spawn(Observer::new(on_bool_property_changed).run_if(in_state(AppState::Running)));
+            .spawn(Observer::new(on_bool_property_changed).run_if(in_state(RunningState::Edit)));
         app.world_mut()
-            .spawn(Observer::new(on_respawn_node_body).run_if(in_state(AppState::Running)));
+            .spawn(Observer::new(on_respawn_node_body).run_if(in_state(RunningState::Edit)));
     }
 }

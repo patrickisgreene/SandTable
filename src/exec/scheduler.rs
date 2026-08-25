@@ -16,7 +16,7 @@ use super::{
     ExecutionState, NodeExecStatus, NodeExecutionResult, NodeRunStatus, PortValues,
 };
 use crate::{
-    app::core::WorkspaceHandle,
+    app::{RunningState, core::WorkspaceHandle},
     elements::{NodeProperties, NodeTypePath},
     graph::{ExecutionKind, NodeRegistry},
 };
@@ -187,16 +187,19 @@ fn finish_node(
 }
 
 /// Once every scheduled node has settled (`Done` or `Failed`) and nothing is still running, folds
-/// the run's outcome into `ExecutionState` (for the live UI) and persists `RunQueue.record` as a
-/// fresh entry in the workspace's `executions` database (see `EXECUTION.md` 1.4/2.5), then resets
-/// `RunQueue` -- the counterpart of `editor::commands::RunTarget` populating it. A no-op between
-/// runs (`RunQueue::order` empty) so this doesn't refire once `ExecutionState.running` next goes
-/// true again but before this frame's `dispatch_ready_nodes` has run.
+/// the run's outcome into `ExecutionState` (for the live UI), persists `RunQueue.record` as a
+/// fresh entry in the workspace's `executions` database (see `EXECUTION.md` 1.4/2.5), and moves
+/// `RunningState` on to `Trace { id: Some(..) }` for that new record -- the counterpart of
+/// `editor::commands::RunTarget` moving it to `Executing`. Then resets `RunQueue`, the counterpart
+/// of `RunTarget` populating it. A no-op between runs (`RunQueue::order` empty) so this doesn't
+/// refire once `RunningState::Executing` is next entered but before this frame's
+/// `dispatch_ready_nodes` has run.
 pub(crate) fn finalize_completed_run(
     mut queue: ResMut<RunQueue>,
     mut state: ResMut<ExecutionState>,
     handle: Res<WorkspaceHandle>,
     mut files: ResMut<Assets<SndContents>>,
+    mut next_running: ResMut<NextState<RunningState>>,
 ) {
     if queue.order.is_empty() || !queue.running.is_empty() {
         return;
@@ -242,8 +245,10 @@ pub(crate) fn finalize_completed_run(
     });
     state.latest_log = queue.record.log.last().cloned();
 
+    let id = RecordId::new_v4();
+    next_running.set(RunningState::Trace { id: Some(id) });
+
     if let Some(mut file) = files.get_mut(&handle.0) {
-        let id = RecordId::new_v4();
         // `ListMapDatabase` has its own inherent `entry(&self, map, key, key2)` (a "look up one
         // value" method, unrelated to `BTreeMap::entry`) that shadows the one its `Deref`/
         // `DerefMut` to the underlying `BTreeMap<ListMapId, Vec<ListMapRevision<..>>>` would

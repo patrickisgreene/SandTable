@@ -11,6 +11,11 @@ use super::ExecutionError;
 /// record which has to key by `GraphNodeId` instead (an `Entity` doesn't survive save/reload).
 #[derive(Resource, Default)]
 pub struct ExecutionState {
+    /// Mirrors `RunningState::Executing` (see `app::state`) -- the two are set/cleared together
+    /// by `editor::commands::RunTarget`/`finalize_completed_run`, so they can't drift. This field
+    /// stays a plain `bool` (rather than being replaced by a `RunningState` read) purely so
+    /// UI-facing code in this module doesn't need a `RunningState` import; `RunningState` is the
+    /// actual state machine `run_if`s gate on.
     pub running:          bool,
     pub error_count:      u32,
     pub last_duration:    Option<Duration>,

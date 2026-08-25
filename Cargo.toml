@@ -56,6 +56,7 @@ name = "sandtable"
 path = "src/app/bin/sandtable.rs"
 
 [dependencies]
+uuid.workspace = true
 clap.workspace = true
 strum.workspace = true
 serde.workspace = true

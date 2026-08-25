@@ -10,6 +10,7 @@ mod pick_node;
 mod pull_target;
 mod push_target;
 mod resolve_save_conflict;
+mod return_to_edit;
 mod run_target;
 mod save_workspace;
 mod save_workspace_as;
@@ -30,6 +31,7 @@ pub use pick_node::*;
 pub use pull_target::*;
 pub use push_target::*;
 pub use resolve_save_conflict::*;
+pub use return_to_edit::*;
 pub use run_target::*;
 pub use save_workspace::*;
 pub use save_workspace_as::*;
@@ -48,6 +50,7 @@ pub trait EditorCommandsExt {
     fn run_target(&mut self, node: Entity);
     fn enter_subgraph(&mut self, node: Entity);
     fn exit_to_root(&mut self);
+    fn return_to_edit(&mut self);
     fn save_workspace(&mut self);
     fn save_workspace_as(&mut self, path: PathBuf);
     fn open_save_as_panel(&mut self);
@@ -76,6 +79,8 @@ impl<'w, 's> EditorCommandsExt for Commands<'w, 's> {
     fn enter_subgraph(&mut self, node: Entity) { self.queue(EnterSubgraph { node }) }
 
     fn exit_to_root(&mut self) { self.queue(ExitToRoot) }
+
+    fn return_to_edit(&mut self) { self.queue(ReturnToEdit) }
 
     fn save_workspace(&mut self) { self.queue(SaveWorkspace) }
 

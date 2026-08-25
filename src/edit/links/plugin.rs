@@ -1,7 +1,7 @@
 use bevy::{asset::embedded_asset, ecs::observer::Observer, prelude::*, ui::UiSystems};
 
 use super::{LinkDragState, Links, LinksMaterial, systems};
-use crate::app::AppState;
+use crate::app::{AppState, RunningState};
 
 pub struct LinksPlugin;
 
@@ -34,12 +34,14 @@ impl Plugin for LinksPlugin {
         // Global observers (not per-entity `bsn!` `on(...)` attachments) since the drag gesture's
         // shared state (which port started it, which port is the current snap candidate) has to
         // be readable/writable across all three event types, dispatched against any port entity
-        // -- mirrors `NodePlugin`'s property-change observers.
+        // -- mirrors `NodePlugin`'s property-change observers. Gated to `Edit` (not just
+        // `AppState::Running`): dragging a link mutates the graph, so it must stop during
+        // `Executing`/`Trace` the same as every other graph-mutating input.
         app.world_mut()
-            .spawn(Observer::new(systems::start_port_drag).run_if(in_state(AppState::Running)));
+            .spawn(Observer::new(systems::start_port_drag).run_if(in_state(RunningState::Edit)));
         app.world_mut()
-            .spawn(Observer::new(systems::update_port_drag).run_if(in_state(AppState::Running)));
+            .spawn(Observer::new(systems::update_port_drag).run_if(in_state(RunningState::Edit)));
         app.world_mut()
-            .spawn(Observer::new(systems::end_port_drag).run_if(in_state(AppState::Running)));
+            .spawn(Observer::new(systems::end_port_drag).run_if(in_state(RunningState::Edit)));
     }
 }

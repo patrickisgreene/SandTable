@@ -1,6 +1,9 @@
 use bevy::{ecs::hierarchy::ChildOf, prelude::*, ui_widgets::Activate};
 
-use crate::{edit::commands::EditorCommandsExt, interface::widgets::backdrop::DarkenedBackdrop};
+use crate::{
+    app::RunningState, edit::commands::EditorCommandsExt,
+    interface::widgets::backdrop::DarkenedBackdrop,
+};
 
 /// Which action a [`NodeContextMenuRow`] performs.
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
@@ -34,11 +37,15 @@ impl Default for NodeContextMenuRow {
 /// return to the graph -- mirrors `node_picker::select::pick_node_row`.
 pub(super) fn node_context_menu_row_click(
     activate: On<Activate>,
+    running: Res<State<RunningState>>,
     rows: Query<&NodeContextMenuRow>,
     parents: Query<&ChildOf>,
     panels: Query<(), With<DarkenedBackdrop>>,
     mut commands: Commands,
 ) {
+    if !running.get().is_edit() {
+        return;
+    }
     let Ok(row) = rows.get(activate.entity) else {
         return;
     };

@@ -8,7 +8,10 @@ use bevy::{
 use sndfile::SndContents;
 
 use crate::{
-    app::core::{WorkspaceHandle, WorkspaceViewedGraph},
+    app::{
+        RunningState,
+        core::{WorkspaceHandle, WorkspaceViewedGraph},
+    },
     elements::NodeGraphId,
     exec::{ExecutionState, NodeExecStatus, RunQueue, compile},
     widgets::TargetKind,
@@ -122,5 +125,8 @@ impl Command for RunTarget {
         }
 
         *world.resource_mut::<RunQueue>() = queue;
+        world
+            .resource_mut::<NextState<RunningState>>()
+            .set(RunningState::Executing);
     }
 }

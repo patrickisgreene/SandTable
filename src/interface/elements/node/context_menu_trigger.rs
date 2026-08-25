@@ -1,6 +1,9 @@
 use bevy::{prelude::*, window::PrimaryWindow};
 
-use crate::{edit::commands::EditorCommandsExt, interface::widgets::backdrop::DarkenedBackdrop};
+use crate::{
+    app::RunningState, edit::commands::EditorCommandsExt,
+    interface::widgets::backdrop::DarkenedBackdrop,
+};
 
 /// Right-click anywhere on a card (header or body) opens its context menu
 /// (Duplicate/Delete/Pull target/Push target -- see `crate::widgets::node_context_menu`),
@@ -11,11 +14,12 @@ use crate::{edit::commands::EditorCommandsExt, interface::widgets::backdrop::Dar
 /// is already open, same as `editor::input::open_node_picker`.
 pub(super) fn open_node_context_menu_on_card(
     mut click: On<Pointer<Click>>,
+    running: Res<State<RunningState>>,
     window: Query<&Window, With<PrimaryWindow>>,
     backdrops: Query<&Node, With<DarkenedBackdrop>>,
     mut commands: Commands,
 ) {
-    if click.event.button != PointerButton::Secondary {
+    if !running.get().is_edit() || click.event.button != PointerButton::Secondary {
         return;
     }
     let menu_open = backdrops.iter().any(|node| node.display != Display::None);

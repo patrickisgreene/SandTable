@@ -10,7 +10,7 @@ use super::{
     NodeBody, NodeGraphId, NodeHeader, NodeHeaderInputs, NodeHeaderOutputs, NodeWorldPosition,
 };
 use crate::{
-    app::core::EditorCamera,
+    app::{RunningState, core::EditorCamera},
     edit::persistence::GraphWriter,
     graph::{PortAnchor, PortDirection, PortHomeRow},
 };
@@ -139,6 +139,7 @@ fn find_card(
 /// [`drag_card`]'s docs on the two entities and why the latter needs Control held).
 pub(crate) fn raise_card_on_drag_start(
     drag: On<Pointer<DragStart>>,
+    running: Res<State<RunningState>>,
     keyboard: Res<ButtonInput<KeyCode>>,
     headers: Query<(), With<NodeHeader>>,
     parents: Query<&ChildOf>,
@@ -146,7 +147,7 @@ pub(crate) fn raise_card_on_drag_start(
     mut order: ResMut<NodeStackOrder>,
     mut commands: Commands,
 ) {
-    if drag.event.button != PointerButton::Primary {
+    if !running.get().is_edit() || drag.event.button != PointerButton::Primary {
         return;
     }
     if !headers.contains(drag.entity) && !ctrl_held(&keyboard) {
@@ -175,6 +176,7 @@ pub(crate) fn raise_card_on_drag_start(
 /// there) -- [`find_card`] walks up to the card root regardless of how many hops that takes.
 pub(crate) fn drag_card(
     drag: On<Pointer<Drag>>,
+    running: Res<State<RunningState>>,
     keyboard: Res<ButtonInput<KeyCode>>,
     headers: Query<(), With<NodeHeader>>,
     parents: Query<&ChildOf>,
@@ -182,7 +184,7 @@ pub(crate) fn drag_card(
     card_markers: Query<(), With<NodeWorldPosition>>,
     mut cards: Query<&mut NodeWorldPosition>,
 ) {
-    if drag.event.button != PointerButton::Primary {
+    if !running.get().is_edit() || drag.event.button != PointerButton::Primary {
         return;
     }
     if !headers.contains(drag.entity) && !ctrl_held(&keyboard) {
@@ -208,6 +210,7 @@ pub(crate) fn drag_card(
 /// moving the card.
 pub(crate) fn flush_position_on_drag_end(
     drag: On<Pointer<DragEnd>>,
+    running: Res<State<RunningState>>,
     keyboard: Res<ButtonInput<KeyCode>>,
     headers: Query<(), With<NodeHeader>>,
     parents: Query<&ChildOf>,
@@ -215,7 +218,7 @@ pub(crate) fn flush_position_on_drag_end(
     cards: Query<(&NodeGraphId, &NodeWorldPosition)>,
     mut writer: GraphWriter,
 ) {
-    if drag.event.button != PointerButton::Primary {
+    if !running.get().is_edit() || drag.event.button != PointerButton::Primary {
         return;
     }
     if !headers.contains(drag.entity) && !ctrl_held(&keyboard) {

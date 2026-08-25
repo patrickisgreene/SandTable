@@ -28,7 +28,7 @@ pub use save::{attempt_save, open_save_as_panel};
 pub use theme_writer::ThemeWriter;
 
 use crate::app::{
-    AppState,
+    RunningState,
     core::{
         PendingLinkedFilesOps, PendingPropertiesOps, PendingSaveConflicts, WorkingGraphRevisions,
         WorkspaceDirty,
@@ -45,9 +45,11 @@ impl Plugin for PersistencePlugin {
         app.init_resource::<PendingSaveConflicts>();
         app.init_resource::<WorkingGraphRevisions>();
 
+        // Only graph edits (Edit-only, see below) can dirty the workspace, so this only needs to
+        // recheck while editing is even possible.
         app.add_systems(
             Update,
-            sync_workspace_dirty.run_if(in_state(AppState::Running)),
+            sync_workspace_dirty.run_if(in_state(RunningState::Edit)),
         );
     }
 }

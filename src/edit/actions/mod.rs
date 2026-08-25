@@ -26,6 +26,7 @@ pub enum EditorActions {
     PullTarget,
     PushTarget,
     ResolveSaveConflict,
+    ReturnToEdit,
     SaveWorkspaceAs,
     SaveWorkspace,
     SubgraphSupport,
@@ -47,6 +48,7 @@ impl EditorActions {
             Self::PullTarget => "Pull Target",
             Self::PushTarget => "Push Target",
             Self::ResolveSaveConflict => "Resolve Save Conflict",
+            Self::ReturnToEdit => "Return To Edit",
             Self::SaveWorkspaceAs => "Save Workspace As",
             Self::SaveWorkspace => "Save Workspace",
             Self::SubgraphSupport => "Subgraph Support",
@@ -71,6 +73,8 @@ impl EditorActions {
     /// stay unbound ([`Binding::none`]) rather than guessing at one. `SaveWorkspace` is also left
     /// unbound by default: it's the same underlying command `AppActions::Save` already binds
     /// `Ctrl+S` to (see `route_action`), and binding both would double-fire it on every press.
+    /// `ReturnToEdit` is unbound too -- it's meant to be triggered from the (not yet built) Trace
+    /// panel's own "back to editor" button, not a keypress.
     pub fn default_binding(&self) -> Binding {
         match self {
             Self::DeleteNode => Binding::keys([], [KeyCode::Delete]),
@@ -87,6 +91,7 @@ impl EditorActions {
             | Self::PullTarget
             | Self::PushTarget
             | Self::ResolveSaveConflict
+            | Self::ReturnToEdit
             | Self::SaveWorkspaceAs
             | Self::SaveWorkspace
             | Self::SubgraphSupport => Binding::none(),
@@ -111,6 +116,7 @@ fn route_action(trigger: On<ActionFired>, mut commands: Commands) {
             // Still no-ops app-wide -- see `widgets::file_panel::menu`'s own doc comment.
         },
         Actions::Editor(EditorActions::ExitToRoot) => commands.exit_to_root(),
+        Actions::Editor(EditorActions::ReturnToEdit) => commands.return_to_edit(),
         Actions::Editor(EditorActions::SaveWorkspace) => commands.save_workspace(),
         Actions::Editor(EditorActions::OpenSaveAsPanel) => commands.open_save_as_panel(),
         Actions::Editor(_) => {},

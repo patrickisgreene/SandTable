@@ -3,7 +3,7 @@ use sndfile::{SndContents, SndFileWriter, SndSaveResult, SndStoreChecksums};
 
 use crate::{
     app::{
-        CliArgs,
+        CliArgs, RunningState,
         core::{
             PendingConflictSession, PendingLinkedFilesOps, PendingPropertiesOps,
             PendingSaveConflicts, WorkingGraphRevisions, WorkspaceHandle, WorkspacePath,
@@ -15,8 +15,14 @@ use crate::{
 
 /// Opens the Save-As panel unconditionally -- used both by `attempt_save`'s no-path fallback and
 /// by an explicit "Save As" menu action, which should prompt regardless of whether a
-/// [`WorkspacePath`] already exists.
+/// [`WorkspacePath`] already exists. A no-op outside `RunningState::Edit`: reached both from a
+/// keybinding/menu button (not otherwise gated) and from `attempt_save` below, and there's nothing
+/// to save while the graph is locked.
 pub fn open_save_as_panel(world: &mut World) {
+    if !world.resource::<State<RunningState>>().get().is_edit() {
+        return;
+    }
+
     let workspace_dir = world.resource::<CliArgs>().workspace_dir();
     if let Err(err) = world.spawn_scene(save_as_panel(workspace_dir)) {
         error!("open_save_as_panel: failed to open the Save As panel: {err:?}");
@@ -34,8 +40,13 @@ pub fn open_save_as_panel(world: &mut World) {
 /// the session, a fresh `Conflicts` result replaces it (keeping the same resolutions -- see
 /// `sndfile::SndFileWriter::save`'s own doc comment for why a resolved id can still reappear:
 /// force-applying the local side isn't infallible, e.g. `InvalidNodeId` if the node was *also*
-/// deleted by whoever we're overriding).
+/// deleted by whoever we're overriding). A no-op outside `RunningState::Edit` -- see
+/// `open_save_as_panel`'s own doc comment for why.
 pub fn attempt_save(world: &mut World) {
+    if !world.resource::<State<RunningState>>().get().is_edit() {
+        return;
+    }
+
     let Some(path) = world
         .get_resource::<WorkspacePath>()
         .map(|path| path.0.clone())

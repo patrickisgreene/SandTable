@@ -3,9 +3,12 @@ use sndfile::{GraphNodeId, SndContents};
 
 use super::{LoadViewedGraph, subgraph_support::clear_canvas};
 use crate::{
-    app::core::{
-        SubgraphBreadcrumb, SubgraphBreadcrumbEntry, WorkspaceActiveGraph, WorkspaceHandle,
-        WorkspaceViewedGraph,
+    app::{
+        RunningState,
+        core::{
+            SubgraphBreadcrumb, SubgraphBreadcrumbEntry, WorkspaceActiveGraph, WorkspaceHandle,
+            WorkspaceViewedGraph,
+        },
     },
     graph::{NodeRegistry, node_meta_string},
     interface::elements::{NodeGraphId, NodeProperties, NodeTypePath},
@@ -14,7 +17,10 @@ use crate::{
 /// Enters `node`'s (a `Subgraph` card entity) nested graph: clears the canvas, points
 /// [`WorkspaceViewedGraph`]/[`SubgraphBreadcrumb`] at it, and reloads. No-ops (with a `warn!`) if
 /// already inside a subgraph -- nesting is root-only -- or if `node` has no `subgraph_id` property
-/// yet (shouldn't happen: `AddNode` mints one synchronously when the card is created).
+/// yet (shouldn't happen: `AddNode` mints one synchronously when the card is created). Also a
+/// no-op outside `RunningState::Edit`: `clear_canvas` despawns every currently-spawned card,
+/// which would pull the `Entity`s a live run's `RunQueue`/`ExecutionState` are still tracking out
+/// from under it.
 pub struct EnterSubgraph {
     pub node: Entity,
 }
@@ -23,6 +29,9 @@ impl Command for EnterSubgraph {
     type Out = ();
 
     fn apply(self, world: &mut World) -> Self::Out {
+        if !world.resource::<State<RunningState>>().get().is_edit() {
+            return;
+        }
         if world.resource::<WorkspaceViewedGraph>().0 != world.resource::<WorkspaceActiveGraph>().0
         {
             warn!("EnterSubgraph: already inside a subgraph, ignoring (nesting is root-only)");
