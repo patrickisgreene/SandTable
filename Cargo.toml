@@ -53,7 +53,7 @@ description = "A node based data pipeline execution application."
 
 [[bin]]
 name = "sandtable"
-path = "src/bin/sandtable.rs"
+path = "src/app/bin/sandtable.rs"
 
 [dependencies]
 clap.workspace = true

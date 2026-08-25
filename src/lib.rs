@@ -1,24 +1,18 @@
-pub mod core;
-pub mod editor;
-pub mod execution;
-pub mod load;
-pub mod node;
-pub mod nodes;
-pub mod types;
-pub mod widgets;
+pub mod app;
+pub mod edit;
+pub mod exec;
+pub mod graph;
+pub mod interface;
 
-mod cli;
 mod plugin;
-mod state;
 
 use bevy::{
     app::PluginGroupBuilder, feathers::FeathersPlugins, input_focus::InputFocusPlugin, prelude::*,
 };
-pub use cli::CliArgs;
+pub use interface::*;
 pub use plugin::*;
-pub use state::*;
 
-use crate::types::Type;
+use crate::{app::CliArgs, graph::types::Type};
 
 pub struct SandTablePlugins {
     args: CliArgs,
@@ -49,15 +43,15 @@ impl PluginGroup for SandTablePlugins {
             // Note: It is important that this loads after the bevy
             //       asset plugin.
             .add(sndfile::asset::SndAssetLoaderPlugin)
-            .add_group(core::CorePlugins)
+            .add_group(app::core::CorePlugins)
             .add(SandTablePlugin {
                 args: self.args.clone(),
             })
-            .add(nodes::NodesPlugin)
-            .add(execution::ExecutionPlugin)
-            .add_group(load::LoadPlugins)
-            .add_group(editor::EditorPlugins)
-            .add_group(widgets::WidgetPlugins)
+            .add(graph::nodes::NodesPlugin)
+            .add(exec::ExecutionPlugin)
+            .add_group(app::load::LoadPlugins)
+            .add_group(edit::EditorPlugins)
+            .add_group(interface::InterfacePlugins)
     }
 }
 
