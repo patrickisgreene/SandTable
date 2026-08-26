@@ -1,6 +1,7 @@
 use std::time::Duration;
 
-use bevy::{platform::collections::HashMap, prelude::*};
+use bevy::{asset::Handle, image::Image, platform::collections::HashMap, prelude::*};
+use smol_str::SmolStr;
 
 use super::ExecutionError;
 
@@ -22,6 +23,12 @@ pub struct ExecutionState {
     pub average_duration: Option<Duration>,
     pub latest_log:       Option<String>,
     pub node_status:      HashMap<Entity, NodeExecStatus>,
+    /// Every node output that has ever resolved to a real `Handle<Image>`, by node entity then
+    /// port name. Unlike `RunQueue.outputs`, this is never cleared between runs -- it's the
+    /// stable source `nodes::preview_image::sync_preview_image` reads from, so a `PreviewImage`
+    /// card keeps showing its last-loaded image even after `RunQueue` resets at the end of the
+    /// run that produced it (see `exec::images::register_pending_images`).
+    pub node_images:      HashMap<Entity, HashMap<SmolStr, Handle<Image>>>,
 }
 
 #[derive(Debug, Clone, Default)]

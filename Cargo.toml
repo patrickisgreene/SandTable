@@ -70,4 +70,5 @@ pretty-type-name.workspace = true
 bevy = { workspace = true, default-features = true, features = [
     "bevy_feathers",
     "debug",
+    "jpeg",
 ] }

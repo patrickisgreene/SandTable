@@ -5,6 +5,7 @@
 
 mod compile;
 mod error;
+mod images;
 mod plugin;
 mod record;
 mod scheduler;

@@ -111,7 +111,10 @@ impl PrimitiveType {
                 Self::Math(b) => a.can_convert(b),
                 _ => None,
             },
-            Self::Asset(_) => None,
+            Self::Asset(a) => match other {
+                Self::Asset(b) if *a == b => Some(ConversionResult::None),
+                _ => None,
+            },
         }
     }
 }

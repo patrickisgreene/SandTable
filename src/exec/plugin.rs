@@ -1,7 +1,8 @@
 use bevy::prelude::*;
 
 use super::{
-    ExecutionState, RunQueue, dispatch_ready_nodes, finalize_completed_run, poll_node_executions,
+    ExecutionState, RunQueue, dispatch_ready_nodes, finalize_completed_run,
+    images::register_pending_images, poll_node_executions,
 };
 use crate::app::RunningState;
 
@@ -20,6 +21,7 @@ impl Plugin for ExecutionPlugin {
             (
                 dispatch_ready_nodes,
                 poll_node_executions,
+                register_pending_images,
                 finalize_completed_run,
             )
                 .chain()
