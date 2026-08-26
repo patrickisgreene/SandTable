@@ -29,9 +29,11 @@ pub trait NodeSpec: Reflect {
 
     fn negotiate_type(&self, a: Type, b: Type) -> Option<ConversionResult> { a.can_convert(b) }
 
-    /// How the scheduler (see `EXECUTION.md` Phase 2) should run this node's `CpuExecute::execute`
-    /// -- inline on the main thread (`Sync`, the default -- fine for anything cheap/fast) or
-    /// spawned via `AsyncComputeTaskPool` (`Background`, for anything slow enough to stall a frame).
+    /// How the scheduler (see `EXECUTION.md` Phase 2) should run this node -- inline on the main
+    /// thread (`Sync`, the default -- fine for anything cheap/fast), spawned via
+    /// `AsyncComputeTaskPool` (`Background`, for anything slow enough to stall a frame, dispatched
+    /// through `CpuExecute::execute`), or dispatched as a compute shader in the render world
+    /// (`Gpu`, dispatched through `GpuExecute::prepare` -- see `graph::node::GpuExecute`).
     fn execution_kind(&self) -> ExecutionKind { ExecutionKind::Sync }
 }
 
@@ -40,4 +42,5 @@ pub enum ExecutionKind {
     #[default]
     Sync,
     Background,
+    Gpu,
 }

@@ -78,7 +78,7 @@ pub struct RunButton;
 /// scene (see below) and by [`sync::sync_exec_panel`] to keep it live.
 pub(super) fn label_text(label: ExecPanelLabel, state: &ExecutionState) -> String {
     match label {
-        ExecPanelLabel::ErrorCount => format!("{} errors", state.error_count),
+        ExecPanelLabel::ErrorCount => format!("{}", state.error_count),
         ExecPanelLabel::StatusLog => state.latest_log.clone().unwrap_or_default(),
         ExecPanelLabel::RuntimeCurrent => format_duration(state.last_duration),
         ExecPanelLabel::RuntimeAverage => {

@@ -7,6 +7,8 @@ use bevy::{
         Annulus, Capsule2d, Capsule3d, CircularSector, CircularSegment, Circle, Cone, Cuboid,
         Line2d, Line3d, Sphere,
     },
+    render::mesh::Mesh,
+    shader::Shader,
 };
 use smol_str::SmolStr;
 use sndfile::SndData;
@@ -24,7 +26,7 @@ use super::ExecutionError;
 pub enum RuntimeValue {
     Cpu(SndData),
     /// A fully decoded image that hasn't been uploaded as a real asset yet -- what
-    /// `nodes::load_image::LoadImage::execute` produces. `CpuExecute::execute` has no `World`/
+    /// `nodes::load_asset::LoadAsset::execute` produces. `CpuExecute::execute` has no `World`/
     /// `Assets<Image>` access (and may run on a background thread), so it can only decode pixels,
     /// not mint a `Handle<Image>`. `exec::images::register_pending_images` replaces this with a
     /// real `RuntimeValue::Image` the same frame a node reaches `Done`, before any downstream
@@ -39,10 +41,31 @@ pub enum RuntimeValue {
     /// Unlike images, this needs no follow-up asset-registration step: it's plain data (bevy's
     /// own primitive shape structs), safe to build directly inside `CpuExecute::execute`.
     Shape(ShapeValue),
+    /// A shader source that hasn't been uploaded as a real asset yet -- the `Shader` counterpart
+    /// of `RawImage`, produced by `nodes::load_asset::LoadAsset::execute` when loading an
+    /// `AssetType::Shader`. `exec::shaders::register_pending_shaders` replaces this with a real
+    /// `RuntimeValue::Shader` the same frame a node reaches `Done`, mirroring
+    /// `exec::images::register_pending_images` -- nothing should consume `RawShader` directly.
+    RawShader(Shader),
+    /// A resolved shader asset -- a cheap, ref-counted `Handle<Shader>` into `Assets<Shader>`,
+    /// what `nodes::compute_shader::ComputeShader`'s `shader` input port expects.
+    Shader(Handle<Shader>),
+    /// A fully built mesh that hasn't been uploaded as a real asset yet -- the `Mesh` counterpart
+    /// of `RawImage`/`RawShader`, produced by e.g. a future `nodes::mesh_from_shape` node.
+    /// `exec::meshes::register_pending_meshes` replaces this with a real `RuntimeValue::Mesh` the
+    /// same frame a node reaches `Done`, mirroring `register_pending_images`/
+    /// `register_pending_shaders` -- nothing should consume `RawMesh` directly.
+    RawMesh(Mesh),
+    /// A resolved mesh asset -- a cheap, ref-counted `Handle<Mesh>` into `Assets<Mesh>`, what a
+    /// future GPU mesh-subdivision node's `mesh` input port expects.
+    Mesh(MeshValue),
 }
 
 #[derive(Debug, Clone)]
 pub struct ImageValue(pub Handle<Image>);
+
+#[derive(Debug, Clone)]
+pub struct MeshValue(pub Handle<Mesh>);
 
 /// Mirrors `graph::types::ShapeType`'s variants (except `Polyline`/`Triangle`, not yet
 /// supported -- both are variable-length point lists, a bigger UI problem than a few numeric
@@ -75,11 +98,69 @@ pub type PortValues = BTreeMap<SmolStr, RuntimeValue>;
 pub fn input<'a>(inputs: &'a PortValues, port: &str) -> Result<&'a SndData, ExecutionError> {
     match inputs.get(port) {
         Some(RuntimeValue::Cpu(data)) => Ok(data),
-        Some(RuntimeValue::RawImage(_) | RuntimeValue::Image(_) | RuntimeValue::Shape(_)) => {
-            Err(ExecutionError::NodeFailed {
-                message: format!("'{port}' is not a plain value"),
-            })
-        },
+        Some(
+            RuntimeValue::RawImage(_)
+            | RuntimeValue::Image(_)
+            | RuntimeValue::Shape(_)
+            | RuntimeValue::RawShader(_)
+            | RuntimeValue::Shader(_)
+            | RuntimeValue::RawMesh(_)
+            | RuntimeValue::Mesh(_),
+        ) => Err(ExecutionError::NodeFailed {
+            message: format!("'{port}' is not a plain value"),
+        }),
+        None => Err(ExecutionError::MissingInput { port: port.into() }),
+    }
+}
+
+/// The `RuntimeValue::Image` counterpart of [`input`] -- used by `GpuExecute::prepare` impls
+/// (`nodes::compute_shader`/`nodes::blur_image`) to pull a resolved `Handle<Image>` off an input
+/// port instead of an `SndData` value.
+pub fn input_image(inputs: &PortValues, port: &str) -> Result<Handle<Image>, ExecutionError> {
+    match inputs.get(port) {
+        Some(RuntimeValue::Image(ImageValue(handle))) => Ok(handle.clone()),
+        Some(_) => Err(ExecutionError::NodeFailed {
+            message: format!("'{port}' is not an image"),
+        }),
+        None => Err(ExecutionError::MissingInput { port: port.into() }),
+    }
+}
+
+/// The `RuntimeValue::Shader` counterpart of [`input`] -- used by
+/// `nodes::compute_shader::ComputeShader::prepare` to pull a resolved `Handle<Shader>` off its
+/// `shader` input port.
+pub fn input_shader(inputs: &PortValues, port: &str) -> Result<Handle<Shader>, ExecutionError> {
+    match inputs.get(port) {
+        Some(RuntimeValue::Shader(handle)) => Ok(handle.clone()),
+        Some(_) => Err(ExecutionError::NodeFailed {
+            message: format!("'{port}' is not a shader"),
+        }),
+        None => Err(ExecutionError::MissingInput { port: port.into() }),
+    }
+}
+
+/// The `RuntimeValue::Mesh` counterpart of [`input`] -- used by mesh-consuming nodes (e.g. a
+/// future GPU mesh-subdivision node's `GpuExecute::prepare`) to pull a resolved `Handle<Mesh>`
+/// off an input port.
+pub fn input_mesh(inputs: &PortValues, port: &str) -> Result<Handle<Mesh>, ExecutionError> {
+    match inputs.get(port) {
+        Some(RuntimeValue::Mesh(MeshValue(handle))) => Ok(handle.clone()),
+        Some(_) => Err(ExecutionError::NodeFailed {
+            message: format!("'{port}' is not a mesh"),
+        }),
+        None => Err(ExecutionError::MissingInput { port: port.into() }),
+    }
+}
+
+/// The `RuntimeValue::Shape` counterpart of [`input`] -- used by `nodes::mesh_from_shape::
+/// MeshFromShape::execute` to pull a `ShapeValue` off its `shape` input port. `Copy`, like every
+/// `ShapeValue` variant, so this returns by value rather than by reference.
+pub fn input_shape(inputs: &PortValues, port: &str) -> Result<ShapeValue, ExecutionError> {
+    match inputs.get(port) {
+        Some(RuntimeValue::Shape(value)) => Ok(*value),
+        Some(_) => Err(ExecutionError::NodeFailed {
+            message: format!("'{port}' is not a shape"),
+        }),
         None => Err(ExecutionError::MissingInput { port: port.into() }),
     }
 }

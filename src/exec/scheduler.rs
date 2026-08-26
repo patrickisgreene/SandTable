@@ -13,7 +13,7 @@ use sndfile::{
 
 use super::{
     EXECUTION_RECORD_ATTRIBUTE, ExecutionError, ExecutionRecord, ExecutionRunStatus,
-    ExecutionState, NodeExecStatus, NodeExecutionResult, NodeRunStatus, PortValues,
+    ExecutionState, NodeExecStatus, NodeExecutionResult, NodeRunStatus, PortValues, gpu,
 };
 use crate::{
     app::{RunningState, core::WorkspaceHandle},
@@ -46,10 +46,13 @@ pub struct RunQueue {
 /// `AsyncComputeTaskPool` (`ExecutionKind::Background`) -- see `EXECUTION.md` 2.2. A node with no
 /// registered `CpuExecute` (organizational/passthrough) is treated as an immediate no-op success.
 pub fn dispatch_ready_nodes(
+    mut commands: Commands,
     mut queue: ResMut<RunQueue>,
     mut state: ResMut<ExecutionState>,
     registry: NodeRegistry,
     nodes: Query<(&NodeTypePath, &NodeProperties)>,
+    asset_server: Res<AssetServer>,
+    mut images: ResMut<Assets<Image>>,
 ) {
     let order = queue.order.clone();
     for node in order {
@@ -110,21 +113,65 @@ pub fn dispatch_ready_nodes(
             continue;
         };
 
-        let Some(cpu_execute) = registry.get_cpu_execute(&type_path.0, &properties.0) else {
+        let Some(descriptor) = registry.get_descriptor(&type_path.0, &properties.0) else {
             finish_node(&mut queue, &mut state, node, Ok(PortValues::new()));
             continue;
         };
 
-        match cpu_execute.execution_kind() {
+        match descriptor.execution_kind() {
             ExecutionKind::Sync => {
+                let Some(cpu_execute) = registry.get_cpu_execute(&type_path.0, &properties.0)
+                else {
+                    finish_node(&mut queue, &mut state, node, Ok(PortValues::new()));
+                    continue;
+                };
                 let result = cpu_execute.execute(&inputs);
                 finish_node(&mut queue, &mut state, node, result);
             },
             ExecutionKind::Background => {
+                let Some(cpu_execute) = registry.get_cpu_execute(&type_path.0, &properties.0)
+                else {
+                    finish_node(&mut queue, &mut state, node, Ok(PortValues::new()));
+                    continue;
+                };
                 let task =
                     AsyncComputeTaskPool::get().spawn(async move { cpu_execute.execute(&inputs) });
                 queue.running.insert(node, task);
                 state.node_status.insert(node, NodeExecStatus::Running);
+            },
+            ExecutionKind::Gpu => {
+                let Some(gpu_execute) = registry.get_gpu_execute(&type_path.0, &properties.0)
+                else {
+                    finish_node(&mut queue, &mut state, node, Ok(PortValues::new()));
+                    continue;
+                };
+                match gpu_execute.prepare(&inputs, &asset_server) {
+                    Ok(spec) => {
+                        let Some(input_image) = images.get(&spec.input) else {
+                            finish_node(
+                                &mut queue,
+                                &mut state,
+                                node,
+                                Err(ExecutionError::NodeFailed {
+                                    message: "GPU dispatch input image is not loaded".into(),
+                                }),
+                            );
+                            continue;
+                        };
+                        let size = input_image.texture_descriptor.size;
+                        let output = images.add(gpu::allocate_output_image(UVec2::new(
+                            size.width,
+                            size.height,
+                        )));
+                        commands.entity(node).insert(gpu::GpuComputeRequest {
+                            shader: spec.shader,
+                            input: spec.input,
+                            output,
+                        });
+                        state.node_status.insert(node, NodeExecStatus::Running);
+                    },
+                    Err(err) => finish_node(&mut queue, &mut state, node, Err(err)),
+                }
             },
         }
     }
@@ -149,7 +196,7 @@ pub fn poll_node_executions(mut queue: ResMut<RunQueue>, mut state: ResMut<Execu
 /// Records `result` against `node`: `ExecutionState.node_status` (the live UI), `RunQueue.record`
 /// (the persisted history entry, see [`finalize_completed_run`]), and `ExecutionState.error_count`
 /// on failure.
-fn finish_node(
+pub(super) fn finish_node(
     queue: &mut RunQueue,
     state: &mut ExecutionState,
     node: Entity,

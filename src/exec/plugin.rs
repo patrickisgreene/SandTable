@@ -2,7 +2,8 @@ use bevy::prelude::*;
 
 use super::{
     ExecutionState, RunQueue, dispatch_ready_nodes, finalize_completed_run,
-    images::register_pending_images, poll_node_executions,
+    gpu::{GpuComputePlugin, poll_gpu_executions}, images::register_pending_images,
+    meshes::register_pending_meshes, poll_node_executions, shaders::register_pending_shaders,
 };
 use crate::app::RunningState;
 
@@ -11,7 +12,8 @@ pub struct ExecutionPlugin;
 impl Plugin for ExecutionPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ExecutionState>()
-            .init_resource::<RunQueue>();
+            .init_resource::<RunQueue>()
+            .add_plugins(GpuComputePlugin);
 
         // Only meaningful while a run is actually in progress -- see `EXECUTION.md` 2.2.
         // `RunningState::Executing` is the single source of truth for that (see
@@ -21,7 +23,10 @@ impl Plugin for ExecutionPlugin {
             (
                 dispatch_ready_nodes,
                 poll_node_executions,
+                poll_gpu_executions,
                 register_pending_images,
+                register_pending_shaders,
+                register_pending_meshes,
                 finalize_completed_run,
             )
                 .chain()

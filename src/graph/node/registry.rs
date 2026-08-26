@@ -8,7 +8,7 @@ use bevy::{
 };
 use sndfile::SndNodeData;
 
-use super::{CpuExecute, NodeSpec, ReflectCpuExecute, ReflectNodeSpec};
+use super::{CpuExecute, GpuExecute, NodeSpec, ReflectCpuExecute, ReflectGpuExecute, ReflectNodeSpec};
 
 #[derive(SystemParam)]
 pub struct NodeRegistry<'w> {
@@ -102,6 +102,28 @@ impl<'w> NodeRegistry<'w> {
 
         let reflect_cpu_execute = registration.data::<ReflectCpuExecute>()?;
         reflect_cpu_execute.get_boxed(node_instance).ok()
+    }
+
+    /// The `GpuExecute` counterpart to [`get_cpu_execute`](Self::get_cpu_execute): reconstructs
+    /// the node from its stored data the same way, then looks up its `ReflectGpuExecute` instead.
+    /// Returns `None` for a node type that doesn't implement `GpuExecute` at all -- an expected,
+    /// non-error outcome, same as `get_cpu_execute`'s missing-registration case.
+    pub fn get_gpu_execute(
+        &self,
+        node_path: &str,
+        data: &SndNodeData,
+    ) -> Option<Box<dyn GpuExecute>> {
+        let registry = self.inner.read();
+        let registration = registry.get_with_type_path(node_path)?;
+
+        let node_instance = Self::deserialize(data, registration, &registry).or_else(|| {
+            registration
+                .data::<ReflectDefault>()
+                .map(|reflect_default| reflect_default.default())
+        })?;
+
+        let reflect_gpu_execute = registration.data::<ReflectGpuExecute>()?;
+        reflect_gpu_execute.get_boxed(node_instance).ok()
     }
 
     /// Serializes `node`'s current reflected state into an [`SndNodeData`] blob -- the inverse of

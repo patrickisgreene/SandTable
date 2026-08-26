@@ -7,7 +7,13 @@ pub mod interface;
 mod plugin;
 
 use bevy::{
-    app::PluginGroupBuilder, feathers::FeathersPlugins, input_focus::InputFocusPlugin, prelude::*,
+    app::PluginGroupBuilder,
+    feathers::FeathersPlugins,
+    input_focus::InputFocusPlugin,
+    pbr::wireframe::WireframePlugin,
+    prelude::*,
+    render::settings::{RenderCreation, WgpuFeatures, WgpuSettings},
+    render::RenderPlugin,
 };
 pub use interface::*;
 pub use plugin::*;
@@ -39,6 +45,7 @@ impl PluginGroup for SandTablePlugins {
             ))
             .add_group(self.default_plugins())
             .add_group(FeathersPlugins)
+            .add(WireframePlugin::default())
             .add(InputFocusPlugin)
             // Note: It is important that this loads after the bevy
             //       asset plugin.
@@ -76,5 +83,16 @@ impl SandTablePlugins {
             // than also setting `file_path` here, which would misleadingly suggest it does
             // something.
             .set(AssetPlugin::default())
+            // `POLYGON_MODE_LINE` is required for `bevy::pbr::wireframe::WireframePlugin`
+            // (added in `SandTablePlugins::build`) -- without it, the renderer logs an error
+            // and silently skips every `Wireframe`-marked entity (see
+            // `nodes::preview_mesh::PreviewMesh`).
+            .set(RenderPlugin {
+                render_creation: RenderCreation::Automatic(Box::new(WgpuSettings {
+                    features: WgpuSettings::default().features | WgpuFeatures::POLYGON_MODE_LINE,
+                    ..default()
+                })),
+                ..default()
+            })
     }
 }

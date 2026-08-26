@@ -4,7 +4,7 @@ use smol_str::SmolStr;
 use super::{ExecutionState, ImageValue, RunQueue, RuntimeValue};
 
 /// For every node whose `RunQueue.outputs` currently holds a `RuntimeValue::RawImage` (produced
-/// this frame by a node like `nodes::load_image::LoadImage`, itself unable to touch
+/// this frame by a node like `nodes::load_asset::LoadAsset`, itself unable to touch
 /// `Assets<Image>`), registers it as a real asset and swaps the value in place for a
 /// `RuntimeValue::Image` -- downstream `dispatch_ready_nodes` gathers only ever see the resolved
 /// handle. Also copies the resolved handle into `ExecutionState.node_images`, which -- unlike

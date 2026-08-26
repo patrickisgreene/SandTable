@@ -5,10 +5,13 @@
 
 mod compile;
 mod error;
+mod gpu;
 mod images;
+mod meshes;
 mod plugin;
 mod record;
 mod scheduler;
+mod shaders;
 mod state;
 mod value;
 

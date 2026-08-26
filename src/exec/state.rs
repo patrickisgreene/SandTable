@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use bevy::{asset::Handle, image::Image, platform::collections::HashMap, prelude::*};
+use bevy::{asset::Handle, image::Image, platform::collections::HashMap, prelude::*, render::mesh::Mesh};
 use smol_str::SmolStr;
 
 use super::ExecutionError;
@@ -29,6 +29,9 @@ pub struct ExecutionState {
     /// card keeps showing its last-loaded image even after `RunQueue` resets at the end of the
     /// run that produced it (see `exec::images::register_pending_images`).
     pub node_images:      HashMap<Entity, HashMap<SmolStr, Handle<Image>>>,
+    /// The `Mesh` counterpart of `node_images` -- see that field's doc comment. Populated by
+    /// `exec::meshes::register_pending_meshes`, read by a future mesh preview node.
+    pub node_meshes:      HashMap<Entity, HashMap<SmolStr, Handle<Mesh>>>,
 }
 
 #[derive(Debug, Clone, Default)]
