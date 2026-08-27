@@ -4,7 +4,6 @@ mod constant;
 mod load_asset;
 mod log_value;
 mod math_operation;
-mod mesh_from_shape;
 mod path_exists;
 mod preview_image;
 mod preview_mesh;
@@ -25,7 +24,6 @@ pub use constant::*;
 pub use load_asset::*;
 pub use log_value::*;
 pub use math_operation::*;
-pub use mesh_from_shape::*;
 pub use path_exists::*;
 use preview_image::sync_preview_image;
 pub use preview_image::*;
@@ -70,7 +68,6 @@ impl Plugin for NodesPlugin {
             .register_type::<to_string::ToString>()
             .register_type::<LoadAsset>()
             .register_type::<LoadAssetKind>()
-            .register_type::<MeshFromShape>()
             .register_type::<PreviewImage>()
             .register_type::<PreviewMesh>()
             .register_type::<ShapeConstant>()

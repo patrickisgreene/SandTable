@@ -7,7 +7,7 @@ use snd_graph::{
     CpuExecute, NodeSpec, NodeStyle, PortDescriptor, PortDirection, ReflectCpuExecute,
     ReflectNodeSpec,
     exec::{ExecutionError, PortValues, RuntimeValue},
-    types::{MathPrimitive, MathType, PrimitiveType, Type},
+    types::{PortType, Type},
 };
 use strum::{EnumIter, EnumString};
 
@@ -34,23 +34,15 @@ pub enum ConstantKind {
 impl ConstantKind {
     fn as_type(&self) -> Type {
         match self {
-            ConstantKind::I32 => {
-                Type::Primitive(PrimitiveType::Math(MathType::Primitive(MathPrimitive::I32)))
-            },
-            ConstantKind::U32 => {
-                Type::Primitive(PrimitiveType::Math(MathType::Primitive(MathPrimitive::U32)))
-            },
-            ConstantKind::F32 => {
-                Type::Primitive(PrimitiveType::Math(MathType::Primitive(MathPrimitive::F32)))
-            },
-            ConstantKind::F64 => {
-                Type::Primitive(PrimitiveType::Math(MathType::Primitive(MathPrimitive::F64)))
-            },
-            ConstantKind::Bool => Type::Primitive(PrimitiveType::Bool),
-            ConstantKind::String => Type::Primitive(PrimitiveType::String),
-            ConstantKind::Path => Type::Primitive(PrimitiveType::Path),
-            ConstantKind::Json => Type::Primitive(PrimitiveType::Json),
-            ConstantKind::Ron => Type::Primitive(PrimitiveType::Ron),
+            ConstantKind::I32 => Type::I32,
+            ConstantKind::U32 => Type::U32,
+            ConstantKind::F32 => Type::F32,
+            ConstantKind::F64 => Type::F64,
+            ConstantKind::Bool => Type::Bool,
+            ConstantKind::String => Type::String,
+            ConstantKind::Path => Type::Path,
+            ConstantKind::Json => Type::Json,
+            ConstantKind::Ron => Type::Ron,
         }
     }
 
@@ -90,7 +82,7 @@ impl NodeSpec for Constant {
         NodeStyle {
             push_targetable: true,
             header: Box::new(header(self.kind)),
-            footer: Box::new(footer(self.kind)),
+            footer: footer(self.kind),
             ..Default::default()
         }
     }
@@ -101,7 +93,7 @@ impl NodeSpec for Constant {
         ports.insert(
             "output".into(),
             PortDescriptor {
-                ty:        self.kind.as_type(),
+                ty:        PortType::exact(self.kind.as_type()),
                 direction: PortDirection::Output,
             },
         );
@@ -130,31 +122,8 @@ fn header(item: ConstantKind) -> impl SceneList {
     ]
 }
 
-fn footer(item: ConstantKind) -> impl SceneList {
-    let marker = item.value_field();
-    match item {
-        ConstantKind::Bool => type_input_marked(PrimitiveType::Bool, marker),
-        ConstantKind::I32 => type_input_marked(
-            PrimitiveType::Math(MathType::Primitive(MathPrimitive::I32)),
-            marker,
-        ),
-        ConstantKind::U32 => type_input_marked(
-            PrimitiveType::Math(MathType::Primitive(MathPrimitive::U32)),
-            marker,
-        ),
-        ConstantKind::F32 => type_input_marked(
-            PrimitiveType::Math(MathType::Primitive(MathPrimitive::F32)),
-            marker,
-        ),
-        ConstantKind::F64 => type_input_marked(
-            PrimitiveType::Math(MathType::Primitive(MathPrimitive::F64)),
-            marker,
-        ),
-        ConstantKind::String => type_input_marked(PrimitiveType::String, marker),
-        ConstantKind::Path => type_input_marked(PrimitiveType::Path, marker),
-        ConstantKind::Json => type_input_marked(PrimitiveType::Json, marker),
-        ConstantKind::Ron => type_input_marked(PrimitiveType::Ron, marker),
-    }
+fn footer(item: ConstantKind) -> Box<dyn SceneList> {
+    type_input_marked(item.as_type(), item.value_field())
 }
 
 impl CpuExecute for Constant {

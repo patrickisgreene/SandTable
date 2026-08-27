@@ -53,6 +53,7 @@ impl PluginGroup for SandTablePlugins {
                 args: self.args.clone(),
             })
             .add(snd_editor::nodes::NodesPlugin)
+            .add(snd_graph::types::TypesPlugin)
             .add(snd_graph::exec::ExecutionPlugin)
             .add_group(load::LoadPlugins)
             .add_group(snd_editor::edit::EditorPlugins)

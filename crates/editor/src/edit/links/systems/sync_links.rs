@@ -2,8 +2,9 @@ use bevy::{
     ecs::hierarchy::ChildOf, prelude::*, render::storage::ShaderBuffer, window::PrimaryWindow,
 };
 use snd_graph::{
-    NodeProperties, NodeRegistry, NodeTypePath, PortAnchor, PortDirection, port_color,
-    types::{ConversionResult, Type},
+    ConversionRegistry, NodeProperties, NodeRegistry, NodeTypePath, PortAnchor, PortDirection,
+    port_color,
+    types::{ConversionResult, ConversionRules, PortType},
 };
 
 use crate::edit::links::{
@@ -31,6 +32,7 @@ pub fn sync_links_view(
     parents: Query<&ChildOf>,
     cards: Query<(&NodeTypePath, &NodeProperties)>,
     registry: NodeRegistry,
+    conversion_registry: ConversionRegistry,
     window: Query<&Window, With<PrimaryWindow>>,
 ) {
     links
@@ -40,7 +42,16 @@ pub fn sync_links_view(
     let mut gpu_links: Vec<GpuLink> = links
         .0
         .iter()
-        .filter_map(|link| build_gpu_link(*link, &ports, &parents, &cards, &registry))
+        .filter_map(|link| {
+            build_gpu_link(
+                *link,
+                &ports,
+                &parents,
+                &cards,
+                &registry,
+                conversion_registry.rules(),
+            )
+        })
         .collect();
 
     if let LinkDragState::Dragging {
@@ -165,6 +176,7 @@ fn build_gpu_link(
     parents: &Query<&ChildOf>,
     cards: &Query<(&NodeTypePath, &NodeProperties)>,
     registry: &NodeRegistry,
+    conversion: &ConversionRules,
 ) -> Option<GpuLink> {
     let Ok((from_anchor, from_transform)) = ports.get(link.from) else {
         warn!(
@@ -200,7 +212,7 @@ fn build_gpu_link(
         warn!("build_gpu_link: get_descriptor failed for {}", type_path.0);
         return None;
     };
-    let Some(result) = node.negotiate_type(from_anchor.ty, to_anchor.ty) else {
+    let Some(result) = node.negotiate_type(from_anchor.ty, to_anchor.ty, conversion) else {
         warn!(
             "build_gpu_link: negotiate_type returned None for {:?} -> {:?}",
             from_anchor.ty, to_anchor.ty
@@ -228,8 +240,8 @@ fn build_gpu_link(
 /// endpoints and warn flag the shader should draw: `None`/no result yet -> solid `from` color,
 /// `Cast` -> plain gradient between the two port colors, `Risky` -> same gradient, warn-tinted.
 fn colors_for(
-    from_ty: &Type,
-    to_ty: &Type,
+    from_ty: &PortType,
+    to_ty: &PortType,
     result: Option<ConversionResult>,
 ) -> (LinearRgba, LinearRgba, bool) {
     match result {

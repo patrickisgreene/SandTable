@@ -6,7 +6,7 @@ use snd_graph::{
     ExecutionKind, GpuDispatchSpec, GpuExecute, NodeSpec, NodeStyle, PortDescriptor, PortDirection,
     Ports, ReflectGpuExecute, ReflectNodeSpec,
     exec::{ExecutionError, PortValues, input_image},
-    types::{AssetType, PrimitiveType, Type},
+    types::{PortType, Type},
 };
 
 /// This node's own bundled compute shader -- a fixed-radius box blur, embedded into the binary
@@ -37,14 +37,14 @@ impl NodeSpec for BlurImage {
         ports.insert(
             "input".into(),
             PortDescriptor {
-                ty:        Type::Primitive(PrimitiveType::Asset(AssetType::Image)),
+                ty:        PortType::exact(Type::Image),
                 direction: PortDirection::Input,
             },
         );
         ports.insert(
             "output".into(),
             PortDescriptor {
-                ty:        Type::Primitive(PrimitiveType::Asset(AssetType::Image)),
+                ty:        PortType::exact(Type::Image),
                 direction: PortDirection::Output,
             },
         );

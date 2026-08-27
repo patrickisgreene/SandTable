@@ -64,7 +64,7 @@ pub(super) fn variable_row(id: VariableId, name: &str, ty: VariableType) -> impl
                     flex_grow: 1.0,
                 }
                 VariableValueSlot(id)
-                Children [ { type_input(ty.as_primitive()) } ]
+                Children [ { type_input(ty.as_leaf()) } ]
             ),
             (
                 @FeathersButton {

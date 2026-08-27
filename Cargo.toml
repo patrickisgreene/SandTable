@@ -19,6 +19,7 @@ snd_editor = { path = "crates/editor" }
 
 fs4 = "1"
 smol_str = "0.2"
+enumset = "1.1.14"
 bincode-next = { version = "3.1.1", features = ["serde"] }
 bitflags = "2.13.1"
 pretty-type-name = "1.0.1"

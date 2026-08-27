@@ -1,15 +1,6 @@
 use std::collections::BTreeMap;
 
-use bevy::{
-    asset::Handle,
-    image::Image,
-    math::primitives::{
-        Annulus, Capsule2d, Capsule3d, Circle, CircularSector, CircularSegment, Cone, Cuboid,
-        Line2d, Line3d, Sphere,
-    },
-    render::mesh::Mesh,
-    shader::Shader,
-};
+use bevy::{asset::Handle, image::Image, render::mesh::Mesh, shader::Shader};
 use smol_str::SmolStr;
 use snd_file::SndData;
 
@@ -37,13 +28,9 @@ pub enum RuntimeValue {
     /// `RuntimeValue`'s `Clone` (needed for output fan-out to N downstream nodes, same as every
     /// other variant) never has to deep-copy pixel data once an image is uploaded.
     Image(ImageValue),
-    /// A concrete shape value -- what `nodes::shape_constant::ShapeConstant::execute` produces.
-    /// Unlike images, this needs no follow-up asset-registration step: it's plain data (bevy's
-    /// own primitive shape structs), safe to build directly inside `CpuExecute::execute`.
-    Shape(ShapeValue),
     /// A shader source that hasn't been uploaded as a real asset yet -- the `Shader` counterpart
     /// of `RawImage`, produced by `nodes::load_asset::LoadAsset::execute` when loading an
-    /// `AssetType::Shader`. `exec::shaders::register_pending_shaders` replaces this with a real
+    /// `Type::Shader`. `exec::shaders::register_pending_shaders` replaces this with a real
     /// `RuntimeValue::Shader` the same frame a node reaches `Done`, mirroring
     /// `exec::images::register_pending_images` -- nothing should consume `RawShader` directly.
     RawShader(Shader),
@@ -51,7 +38,7 @@ pub enum RuntimeValue {
     /// what `nodes::compute_shader::ComputeShader`'s `shader` input port expects.
     Shader(Handle<Shader>),
     /// A fully built mesh that hasn't been uploaded as a real asset yet -- the `Mesh` counterpart
-    /// of `RawImage`/`RawShader`, produced by e.g. a future `nodes::mesh_from_shape` node.
+    /// of `RawImage`/`RawShader`, produced by `nodes::shape_constant::ShapeConstant::execute`.
     /// `exec::meshes::register_pending_meshes` replaces this with a real `RuntimeValue::Mesh` the
     /// same frame a node reaches `Done`, mirroring `register_pending_images`/
     /// `register_pending_shaders` -- nothing should consume `RawMesh` directly.
@@ -66,25 +53,6 @@ pub struct ImageValue(pub Handle<Image>);
 
 #[derive(Debug, Clone)]
 pub struct MeshValue(pub Handle<Mesh>);
-
-/// Mirrors `graph::types::ShapeType`'s variants (except `Polyline`/`Triangle`, not yet
-/// supported -- both are variable-length point lists, a bigger UI problem than a few numeric
-/// fields), but carries real parameters instead of just a type tag. Wraps bevy's own primitive
-/// shape structs directly, ready for e.g. a future mesh-generating node to consume.
-#[derive(Debug, Clone, Copy)]
-pub enum ShapeValue {
-    Sphere(Sphere),
-    Cuboid(Cuboid),
-    Cone(Cone),
-    Circle(Circle),
-    Annulus(Annulus),
-    CircularSector(CircularSector),
-    CircularSegment(CircularSegment),
-    Capsule2d(Capsule2d),
-    Capsule3d(Capsule3d),
-    Line2d(Line2d),
-    Line3d(Line3d),
-}
 
 /// A node's runtime input/output values, keyed by port name -- matches the
 /// `BTreeMap<SmolStr, PortDescriptor>` convention `node::Ports` already uses, so a node's declared
@@ -101,7 +69,6 @@ pub fn input<'a>(inputs: &'a PortValues, port: &str) -> Result<&'a SndData, Exec
         Some(
             RuntimeValue::RawImage(_)
             | RuntimeValue::Image(_)
-            | RuntimeValue::Shape(_)
             | RuntimeValue::RawShader(_)
             | RuntimeValue::Shader(_)
             | RuntimeValue::RawMesh(_)
@@ -147,19 +114,6 @@ pub fn input_mesh(inputs: &PortValues, port: &str) -> Result<Handle<Mesh>, Execu
         Some(RuntimeValue::Mesh(MeshValue(handle))) => Ok(handle.clone()),
         Some(_) => Err(ExecutionError::NodeFailed {
             message: format!("'{port}' is not a mesh"),
-        }),
-        None => Err(ExecutionError::MissingInput { port: port.into() }),
-    }
-}
-
-/// The `RuntimeValue::Shape` counterpart of [`input`] -- used by `nodes::mesh_from_shape::
-/// MeshFromShape::execute` to pull a `ShapeValue` off its `shape` input port. `Copy`, like every
-/// `ShapeValue` variant, so this returns by value rather than by reference.
-pub fn input_shape(inputs: &PortValues, port: &str) -> Result<ShapeValue, ExecutionError> {
-    match inputs.get(port) {
-        Some(RuntimeValue::Shape(value)) => Ok(*value),
-        Some(_) => Err(ExecutionError::NodeFailed {
-            message: format!("'{port}' is not a shape"),
         }),
         None => Err(ExecutionError::MissingInput { port: port.into() }),
     }

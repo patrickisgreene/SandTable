@@ -9,7 +9,7 @@ use snd_file::{
     RecordId, SndData,
     listmap::{ListMapEdit, ListMapEditOperations},
 };
-use snd_graph::types::{MathPrimitive, MathType, PrimitiveType};
+use snd_graph::types::Type;
 use strum::EnumIter;
 
 use super::dropdowns::theme_dropdown;
@@ -58,8 +58,6 @@ pub(super) fn numeric_setting_row(
     setting: ProfileSetting,
     value: f32,
 ) -> impl Scene {
-    let primitive = PrimitiveType::Math(MathType::Primitive(MathPrimitive::F32));
-
     bsn! {
         Node {
             display: Display::Flex,
@@ -76,7 +74,7 @@ pub(super) fn numeric_setting_row(
                     align_items: AlignItems::Center,
                 }
                 ProfileSettingSlot(profile, setting, value)
-                Children [ { type_input(primitive) } ]
+                Children [ { type_input(Type::F32) } ]
             ),
         ]
     }

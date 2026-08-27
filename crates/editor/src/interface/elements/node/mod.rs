@@ -43,7 +43,8 @@ use resize::{RESIZE_HANDLE_BORDER_WIDTH, RESIZE_HANDLE_SIZE, resize_card, start_
 use smol_str::SmolStr;
 use snd_graph::{
     NodeGraphId, NodeProperties, NodeSpec, NodeStyle, NodeTypePath, PORT_BORDER_RESTING_ALPHA,
-    PortAnchor, PortDescriptor, PortDirection, Ports, port_border_color, port_color, types::Type,
+    PortAnchor, PortDescriptor, PortDirection, Ports, port_border_color, port_color,
+    port_type_label as port_type_string, types::PortType,
 };
 use title_sync::NodeTitleField;
 
@@ -451,7 +452,7 @@ fn port_section(ports: Ports) -> impl Scene {
 fn port_row(name: SmolStr, port: PortDescriptor) -> impl Scene {
     let PortDescriptor { ty, direction } = port;
     let color = port_color(&ty);
-    let type_label = ty.to_string();
+    let type_label = port_type_string(&ty);
     let reversed = direction == PortDirection::Output;
     let name_label = name.to_string();
 
@@ -491,7 +492,7 @@ fn port_row(name: SmolStr, port: PortDescriptor) -> impl Scene {
 
 /// The connector dot. Colored by type, tagged with `PortAnchor` so `editor::links` can find it
 /// as a wire's anchor point and drag-connect target.
-fn port_socket(name: SmolStr, direction: PortDirection, ty: Type) -> impl Scene {
+fn port_socket(name: SmolStr, direction: PortDirection, ty: PortType) -> impl Scene {
     let color = port_color(&ty);
     bsn! {
         Node {

@@ -8,7 +8,7 @@ use snd_graph::{
     CpuExecute, NodeSpec, NodeStyle, PortDescriptor, PortDirection, ReflectCpuExecute,
     ReflectNodeSpec,
     exec::{ExecutionError, PortValues, RuntimeValue, input},
-    types::{MathPrimitive, MathType, PrimitiveType, Type},
+    types::{PortType, Type},
 };
 use strum::{EnumIter, EnumString};
 
@@ -24,12 +24,41 @@ pub enum MathOperationKind {
     Multiplication,
 }
 
+/// The set of numeric [`Type`]s a `MathOperation` port can carry. Deliberately its own small,
+/// node-local enum rather than reusing `Type` directly -- `Quat`/`Transform` (which used to sit
+/// alongside the numeric variants in the old `MathPrimitive`) don't support arithmetic, so they're
+/// excluded here rather than carried along as an oversight.
+#[derive(Debug, Display, Default, PartialEq, Clone, Copy, Hash, Eq)]
+#[derive(Reflect, EnumIter, EnumString)]
+pub enum MathOperationPrimitive {
+    #[default]
+    I32,
+    U32,
+    F32,
+    F64,
+    I64,
+    U64,
+}
+
+impl MathOperationPrimitive {
+    fn as_type(self) -> Type {
+        match self {
+            Self::I32 => Type::I32,
+            Self::U32 => Type::U32,
+            Self::F32 => Type::F32,
+            Self::F64 => Type::F64,
+            Self::I64 => Type::I64,
+            Self::U64 => Type::U64,
+        }
+    }
+}
+
 #[derive(Debug, Default, PartialEq, Clone, Copy, Hash, Eq)]
 #[derive(Reflect)]
 #[reflect(Default, NodeSpec, CpuExecute)]
 pub struct MathOperation {
     kind:      MathOperationKind,
-    primitive: MathPrimitive,
+    primitive: MathOperationPrimitive,
 }
 
 impl NodeSpec for MathOperation {
@@ -48,9 +77,7 @@ impl NodeSpec for MathOperation {
         ports.insert(
             "a".into(),
             PortDescriptor {
-                ty:        Type::Primitive(PrimitiveType::Math(MathType::Primitive(
-                    self.primitive,
-                ))),
+                ty:        PortType::exact(self.primitive.as_type()),
                 direction: PortDirection::Input,
             },
         );
@@ -58,9 +85,7 @@ impl NodeSpec for MathOperation {
         ports.insert(
             "output".into(),
             PortDescriptor {
-                ty:        Type::Primitive(PrimitiveType::Math(MathType::Primitive(
-                    self.primitive,
-                ))),
+                ty:        PortType::exact(self.primitive.as_type()),
                 direction: PortDirection::Output,
             },
         );
@@ -68,9 +93,7 @@ impl NodeSpec for MathOperation {
         ports.insert(
             "b".into(),
             PortDescriptor {
-                ty:        Type::Primitive(PrimitiveType::Math(MathType::Primitive(
-                    self.primitive,
-                ))),
+                ty:        PortType::exact(self.primitive.as_type()),
                 direction: PortDirection::Input,
             },
         );
@@ -79,7 +102,7 @@ impl NodeSpec for MathOperation {
     }
 }
 
-fn header(kind: MathOperationKind, primitive: MathPrimitive) -> impl SceneList {
+fn header(kind: MathOperationKind, primitive: MathOperationPrimitive) -> impl SceneList {
     bsn_list![
         (
             Node {

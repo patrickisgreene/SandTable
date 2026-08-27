@@ -1,8 +1,8 @@
 //! Per-`Type` input widgets, styled with `bevy_feathers`. Mirrors how Feathers widgets
 //! themselves are built (a props struct + a scene function): the entry point here is
-//! [`type_input`], which takes a [`PrimitiveType`] value directly and returns the appropriate
-//! scene for editing it. There's no label baked in -- callers are expected to place their own
-//! label next to/above the widget.
+//! [`type_input`], which takes a [`Type`] value directly and returns the appropriate scene for
+//! editing it. There's no label baked in -- callers are expected to place their own label
+//! next to/above the widget.
 
 mod components;
 mod observers;
@@ -25,76 +25,75 @@ pub use components::*;
 pub use observers::*;
 pub use plugin::*;
 use smol_str::SmolStr;
-use snd_graph::types::{MathPrimitive, MathType, PrimitiveType, VecDimension};
+use snd_graph::types::Type;
 
 use crate::elements::NodePropertyMarker;
 
 /// Returns the scene for editing a value of the given type. Carries no label of its own.
-pub fn type_input(primitive: PrimitiveType) -> Box<dyn SceneList> {
-    type_input_impl(primitive, None)
-}
+pub fn type_input(ty: Type) -> Box<dyn SceneList> { type_input_impl(ty, None) }
 
 /// Same as [`type_input`], but tags the control that actually emits `ValueChange` (not its
 /// wrapper) with a [`NodePropertyMarker`] naming `marker` -- lets a node's own `footer()` wire an
 /// edited value straight to a reflected field, the same way `header()` already tags an
 /// `enum_select` (see `nodes::constant`).
-pub fn type_input_marked(primitive: PrimitiveType, marker: SmolStr) -> Box<dyn SceneList> {
-    type_input_impl(primitive, Some(marker))
+pub fn type_input_marked(ty: Type, marker: SmolStr) -> Box<dyn SceneList> {
+    type_input_impl(ty, Some(marker))
 }
 
-fn type_input_impl(primitive: PrimitiveType, marker: Option<SmolStr>) -> Box<dyn SceneList> {
-    match primitive {
-        PrimitiveType::String | PrimitiveType::Path | PrimitiveType::Json | PrimitiveType::Ron => {
-            Box::new(
-                bsn_list![(text_input(marker)                 ThemeBackgroundColor(tokens::GROUP_BODY_BG)
-                BorderColor::all(primitive.color().with_alpha(0.6)))],
-            )
+fn type_input_impl(ty: Type, marker: Option<SmolStr>) -> Box<dyn SceneList> {
+    match ty {
+        Type::String | Type::Path | Type::Json | Type::Ron => Box::new(
+            bsn_list![(text_input(marker)                 ThemeBackgroundColor(tokens::GROUP_BODY_BG)
+                BorderColor::all(ty.color().with_alpha(0.6)))],
+        ),
+        Type::Bool => Box::new(bsn_list![checkbox(marker)]),
+        Type::Image | Type::Font | Type::Mesh | Type::Shader | Type::Buffer | Type::Atlas => {
+            Box::new(bsn_list![label("asset")])
         },
-        PrimitiveType::Bool => Box::new(bsn_list![checkbox(marker)]),
-        PrimitiveType::Asset(_) => Box::new(bsn_list![label("asset")]),
-        PrimitiveType::Math(MathType::Primitive(primitive)) => primitive_input(primitive, marker),
-        PrimitiveType::Math(MathType::Vec {
-            dimension,
-            primitive,
-        }) => Box::new(bsn_list![vec_input(dimension, primitive)]),
+        Type::U32 | Type::I32 | Type::F32 | Type::I64 | Type::F64 | Type::U64 => {
+            numeric_input(ty, number_format_for(ty), marker)
+        },
+        Type::Quat => Box::new(bsn_list![label("quat")]),
+        Type::Transform => Box::new(bsn_list![label("transform")]),
+        Type::Vec2F32 => Box::new(bsn_list![vec_input_n(2, NumberFormat::F32)]),
+        Type::Vec3F32 => Box::new(bsn_list![vec_input_n(3, NumberFormat::F32)]),
+        Type::Vec4F32 => Box::new(bsn_list![vec_input_n(4, NumberFormat::F32)]),
+        Type::Vec2I32 => Box::new(bsn_list![vec_input_n(2, NumberFormat::I32)]),
+        Type::Vec3I32 => Box::new(bsn_list![vec_input_n(3, NumberFormat::I32)]),
+        Type::Vec4I32 => Box::new(bsn_list![vec_input_n(4, NumberFormat::I32)]),
     }
 }
 
-/// Widget for a single math primitive (not part of a vector).
-fn primitive_input(primitive: MathPrimitive, marker: Option<SmolStr>) -> Box<dyn SceneList> {
-    match primitive {
-        MathPrimitive::Quat => Box::new(bsn_list![label("quat")]),
-        MathPrimitive::Transform => Box::new(bsn_list![label("transform")]),
-        MathPrimitive::Shape(_) => Box::new(bsn_list![label("shape")]),
-        // `FeathersNumberInput` colors its own edge from a `sigil_color` theme token (that's
-        // how `vec_field`'s X/Y/Z axis colors work), not an arbitrary `Color` -- and patching
-        // `BorderColor` directly alongside it would just get overwritten by its own
-        // `ThemeBorderColor`-driven observer. So the color goes on a plain wrapper box instead.
-        numeric => Box::new(bsn_list![(
-            Node {
-                border: UiRect {
-                    left:   px(3),
-                    top:    px(0),
-                    right:  px(0),
-                    bottom: px(0),
-                },
-                border_radius: BorderRadius::all(px(4)),
-            }
-            BorderColor::all(numeric.color().with_alpha(0.6))
-            NumericInputFrame { resting_border: {numeric.color().with_alpha(0.6)} }
-            UiTransform::IDENTITY
-            Children [ number_input(number_format_for(numeric), marker) ]
-        )]),
-    }
+/// Widget for a single scalar numeric type.
+fn numeric_input(ty: Type, format: NumberFormat, marker: Option<SmolStr>) -> Box<dyn SceneList> {
+    // `FeathersNumberInput` colors its own edge from a `sigil_color` theme token (that's
+    // how `vec_field`'s X/Y/Z axis colors work), not an arbitrary `Color` -- and patching
+    // `BorderColor` directly alongside it would just get overwritten by its own
+    // `ThemeBorderColor`-driven observer. So the color goes on a plain wrapper box instead.
+    Box::new(bsn_list![(
+        Node {
+            border: UiRect {
+                left:   px(3),
+                top:    px(0),
+                right:  px(0),
+                bottom: px(0),
+            },
+            border_radius: BorderRadius::all(px(4)),
+        }
+        BorderColor::all(ty.color().with_alpha(0.6))
+        NumericInputFrame { resting_border: {ty.color().with_alpha(0.6)} }
+        UiTransform::IDENTITY
+        Children [ number_input(format, marker) ]
+    )])
 }
 
-/// Maps a numeric `MathPrimitive` onto the closest `NumberFormat` Feathers offers (there's no
-/// unsigned variant, so `U32`/`U64` borrow the signed int formats).
-fn number_format_for(primitive: MathPrimitive) -> NumberFormat {
-    match primitive {
-        MathPrimitive::U32 | MathPrimitive::I32 => NumberFormat::I32,
-        MathPrimitive::U64 | MathPrimitive::I64 => NumberFormat::I64,
-        MathPrimitive::F64 => NumberFormat::F64,
+/// Maps a numeric [`Type`] onto the closest `NumberFormat` Feathers offers (there's no unsigned
+/// variant, so `U32`/`U64` borrow the signed int formats).
+fn number_format_for(ty: Type) -> NumberFormat {
+    match ty {
+        Type::U32 | Type::I32 => NumberFormat::I32,
+        Type::U64 | Type::I64 => NumberFormat::I64,
+        Type::F64 => NumberFormat::F64,
         _ => NumberFormat::F32,
     }
 }
@@ -153,16 +152,15 @@ fn number_input(format: NumberFormat, marker: Option<SmolStr>) -> Box<dyn Scene>
 /// A row of number fields (one per component), styled like `feathers_gallery`'s Vec3 input:
 /// each field gets an axis-colored sigil stripe (X/Y/Z; `W` falls back to the neutral input
 /// background since Feathers doesn't define a fourth axis color).
-fn vec_input(dimension: VecDimension, primitive: MathPrimitive) -> impl Scene {
-    let format = number_format_for(primitive);
+fn vec_input_n(count: u8, format: NumberFormat) -> impl Scene {
     let mut axes: Vec<(&'static str, ThemeToken)> = vec![
         ("X", tokens::TEXT_INPUT_X_AXIS),
         ("Y", tokens::TEXT_INPUT_Y_AXIS),
     ];
-    if !dimension.is_2d() {
+    if count >= 3 {
         axes.push(("Z", tokens::TEXT_INPUT_Z_AXIS));
     }
-    if dimension.is_4d() {
+    if count >= 4 {
         axes.push(("W", tokens::TEXT_INPUT_BG));
     }
     let fields: Vec<_> = axes

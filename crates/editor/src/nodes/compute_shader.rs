@@ -6,7 +6,7 @@ use snd_graph::{
     ExecutionKind, GpuDispatchSpec, GpuExecute, NodeSpec, NodeStyle, PortDescriptor, PortDirection,
     Ports, ReflectGpuExecute, ReflectNodeSpec,
     exec::{ExecutionError, PortValues, input_image, input_shader},
-    types::{AssetType, PrimitiveType, Type},
+    types::{PortType, Type},
 };
 
 /// Runs a user-supplied compute shader (see `nodes::load_asset::LoadAsset`, loading with
@@ -39,21 +39,21 @@ impl NodeSpec for ComputeShader {
         ports.insert(
             "shader".into(),
             PortDescriptor {
-                ty:        Type::Primitive(PrimitiveType::Asset(AssetType::Shader)),
+                ty:        PortType::exact(Type::Shader),
                 direction: PortDirection::Input,
             },
         );
         ports.insert(
             "input".into(),
             PortDescriptor {
-                ty:        Type::Primitive(PrimitiveType::Asset(AssetType::Image)),
+                ty:        PortType::exact(Type::Image),
                 direction: PortDirection::Input,
             },
         );
         ports.insert(
             "output".into(),
             PortDescriptor {
-                ty:        Type::Primitive(PrimitiveType::Asset(AssetType::Image)),
+                ty:        PortType::exact(Type::Image),
                 direction: PortDirection::Output,
             },
         );

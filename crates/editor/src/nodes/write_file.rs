@@ -7,7 +7,7 @@ use snd_graph::{
     CpuExecute, ExecutionKind, NodeSpec, NodeStyle, PortDescriptor, PortDirection, Ports,
     ReflectCpuExecute, ReflectNodeSpec,
     exec::{ExecutionError, PortValues, input},
-    types::{PrimitiveType, Type},
+    types::{PortType, Type},
 };
 
 #[derive(Debug, Default, PartialEq, Clone, Copy, Hash, Eq)]
@@ -34,14 +34,14 @@ impl NodeSpec for WriteFile {
         output.insert(
             "path".into(),
             PortDescriptor {
-                ty:        Type::Primitive(PrimitiveType::Path),
+                ty:        PortType::exact(Type::Path),
                 direction: PortDirection::Input,
             },
         );
         output.insert(
             "content".into(),
             PortDescriptor {
-                ty:        Type::Primitive(PrimitiveType::String),
+                ty:        PortType::exact(Type::String),
                 direction: PortDirection::Input,
             },
         );

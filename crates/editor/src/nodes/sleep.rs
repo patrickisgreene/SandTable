@@ -6,7 +6,7 @@ use snd_graph::{
     CpuExecute, ExecutionKind, NodeSpec, PortDescriptor, PortDirection, Ports, ReflectCpuExecute,
     ReflectNodeSpec,
     exec::{ExecutionError, PortValues, RuntimeValue, input},
-    types::{MathPrimitive, MathType, PrimitiveType, Type},
+    types::{PortType, Type},
 };
 
 #[derive(Debug, Default, PartialEq, Clone, Copy, Hash, Eq)]
@@ -24,23 +24,21 @@ impl NodeSpec for Sleep {
         output.insert(
             "input".into(),
             PortDescriptor {
-                ty:        Type::Any,
+                ty:        PortType::any(),
                 direction: PortDirection::Input,
             },
         );
         output.insert(
             "seconds".into(),
             PortDescriptor {
-                ty:        Type::Primitive(PrimitiveType::Math(MathType::Primitive(
-                    MathPrimitive::U32,
-                ))),
+                ty:        PortType::exact(Type::U32),
                 direction: PortDirection::Input,
             },
         );
         output.insert(
             "output".into(),
             PortDescriptor {
-                ty:        Type::Any,
+                ty:        PortType::any(),
                 direction: PortDirection::Output,
             },
         );

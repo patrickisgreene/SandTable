@@ -1,15 +1,14 @@
 use bevy::reflect::Reflect;
 use derive_more::Display;
 use snd_file::SndData;
-use snd_graph::types::{MathPrimitive, MathType, PrimitiveType, Type};
+use snd_graph::types::{PortType, Type};
 use strum::{EnumIter, EnumString};
 
-/// The flat set of types a variable can hold. Deliberately not `PrimitiveType` directly -- that
-/// enum's `Math(..)`/`Asset(..)` variants are non-leaf and don't flatten into a sane dropdown,
-/// the same reason `nodes::constant::ConstantKind` exists instead of using `PrimitiveType` there.
-/// Excludes `Uuid` (no `type_input` editor), the vector `MathType`s, `Asset`, and
-/// `Quat`/`Transform`/`Shape` (no `SndData` representation *and* `type_input` only renders an
-/// inert placeholder label for them).
+/// The flat set of types a variable can hold. Deliberately its own small enum rather than `Type`
+/// directly -- `Type` also has asset/vector/`Quat`/`Transform` variants with no `SndData`
+/// representation (and `type_input` only renders an inert placeholder label for them), the same
+/// reason `nodes::constant::ConstantKind` exists instead of using `Type` there. Excludes `Uuid`
+/// (no `type_input` editor) for the same reason.
 #[derive(Debug, Display, Default, PartialEq, Eq, Clone, Copy, Hash)]
 #[derive(Reflect, EnumIter, EnumString)]
 pub enum VariableType {
@@ -28,24 +27,23 @@ pub enum VariableType {
 
 impl VariableType {
     /// The editor type -- what `crate::widgets::type_input` wants.
-    pub fn as_primitive(&self) -> PrimitiveType {
-        use MathPrimitive as M;
+    pub fn as_leaf(&self) -> Type {
         match self {
-            Self::String => PrimitiveType::String,
-            Self::Bool => PrimitiveType::Bool,
-            Self::Path => PrimitiveType::Path,
-            Self::Json => PrimitiveType::Json,
-            Self::Ron => PrimitiveType::Ron,
-            Self::I32 => PrimitiveType::Math(MathType::Primitive(M::I32)),
-            Self::U32 => PrimitiveType::Math(MathType::Primitive(M::U32)),
-            Self::F32 => PrimitiveType::Math(MathType::Primitive(M::F32)),
-            Self::F64 => PrimitiveType::Math(MathType::Primitive(M::F64)),
-            Self::I64 => PrimitiveType::Math(MathType::Primitive(M::I64)),
+            Self::String => Type::String,
+            Self::Bool => Type::Bool,
+            Self::Path => Type::Path,
+            Self::Json => Type::Json,
+            Self::Ron => Type::Ron,
+            Self::I32 => Type::I32,
+            Self::U32 => Type::U32,
+            Self::F32 => Type::F32,
+            Self::F64 => Type::F64,
+            Self::I64 => Type::I64,
         }
     }
 
     /// The port type -- what `PortDescriptor::ty` wants.
-    pub fn as_type(&self) -> Type { Type::Primitive(self.as_primitive()) }
+    pub fn as_type(&self) -> PortType { PortType::exact(self.as_leaf()) }
 
     /// Zero value, used when a variable is created and whenever its type changes.
     pub fn default_value(&self) -> SndData {

@@ -1,7 +1,7 @@
 use bevy::prelude::*;
 use snd_graph::{
     PortDirection,
-    types::{ConversionResult, Type},
+    types::{ConversionResult, PortType},
 };
 
 use super::LinkCurve;
@@ -34,7 +34,7 @@ pub enum LinkDragState {
     Dragging {
         origin:           Entity,
         origin_direction: PortDirection,
-        origin_ty:        Type,
+        origin_ty:        PortType,
         /// Current pointer position, in the same physical-pixel space as `UiGlobalTransform`
         /// (see `systems::drag` for the logical-to-physical conversion).
         cursor:           Vec2,

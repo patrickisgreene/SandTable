@@ -9,8 +9,8 @@ authors.workspace = true
 description = "The node graph engine: the Node trait/registry, the type system, and the execution compiler/scheduler."
 
 [dependencies]
-strum.workspace = true
 serde.workspace = true
+enumset.workspace = true
 snd_file.workspace = true
 snd_app.workspace = true
 smol_str.workspace = true

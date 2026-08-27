@@ -4,8 +4,8 @@ use smol_str::SmolStr;
 use super::{ExecutionState, MeshValue, RunQueue, RuntimeValue};
 
 /// For every node whose `RunQueue.outputs` currently holds a `RuntimeValue::RawMesh` (produced
-/// this frame by a node like a future `nodes::mesh_from_shape::MeshFromShape`, itself unable to
-/// touch `Assets<Mesh>`), registers it as a real asset and swaps the value in place for a
+/// this frame by a node like `nodes::shape_constant::ShapeConstant`, itself unable to touch
+/// `Assets<Mesh>`), registers it as a real asset and swaps the value in place for a
 /// `RuntimeValue::Mesh` -- downstream `dispatch_ready_nodes` gathers only ever see the resolved
 /// handle. Also copies the resolved handle into `ExecutionState.node_meshes`, mirroring
 /// `exec::images::register_pending_images`'s `node_images` bookkeeping, for a future mesh preview

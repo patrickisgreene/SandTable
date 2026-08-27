@@ -6,7 +6,7 @@ use snd_file::SndData;
 use snd_graph::{
     CpuExecute, NodeSpec, PortDescriptor, PortDirection, Ports, ReflectCpuExecute, ReflectNodeSpec,
     exec::{ExecutionError, PortValues, RuntimeValue, input},
-    types::{PrimitiveType, Type},
+    types::{PortType, Type},
 };
 
 #[derive(Debug, Default, PartialEq, Clone, Copy, Hash, Eq)]
@@ -22,21 +22,21 @@ impl NodeSpec for StrContains {
         output.insert(
             "haystack".into(),
             PortDescriptor {
-                ty:        Type::Primitive(PrimitiveType::String),
+                ty:        PortType::exact(Type::String),
                 direction: PortDirection::Input,
             },
         );
         output.insert(
             "needle".into(),
             PortDescriptor {
-                ty:        Type::Primitive(PrimitiveType::String),
+                ty:        PortType::exact(Type::String),
                 direction: PortDirection::Input,
             },
         );
         output.insert(
             "output".into(),
             PortDescriptor {
-                ty:        Type::Primitive(PrimitiveType::Bool),
+                ty:        PortType::exact(Type::Bool),
                 direction: PortDirection::Output,
             },
         );

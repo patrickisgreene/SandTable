@@ -14,19 +14,19 @@ use snd_graph::{
     CpuExecute, ExecutionKind, NodeSpec, NodeStyle, PortDescriptor, PortDirection, Ports,
     ReflectCpuExecute, ReflectNodeSpec,
     exec::{ExecutionError, PortValues, RuntimeValue, input},
-    types::{AssetType, PrimitiveType, Type},
+    types::{PortType, Type},
 };
 use strum::{EnumIter, EnumString};
 
 use crate::{elements::NodePropertyMarker, widgets::enum_select};
 
-/// The node's own asset-kind picker -- deliberately *not* `AssetType` itself, same reasoning as
-/// `nodes::shape_constant::ShapeFamily` vs `ShapeType`: `AssetType`'s `#[display]` text is
-/// lowercase (`"image"`), but `enum_select`'s chosen-variant round trip
+/// The node's own asset-kind picker -- deliberately *not* `Type` itself, same reasoning as
+/// `nodes::shape_constant::ShapeFamily` vs `Type`: `Type`'s `#[display]` text is lowercase
+/// (`"image"`), but `enum_select`'s chosen-variant round trip
 /// (`widgets::node::properties::respawn_string_body`) applies the picked string as a
 /// [`DynamicEnum`](bevy::reflect::enums::DynamicEnum) *unit variant named after it*, which only
 /// works if the string is the exact Rust variant identifier. Also deliberately scoped down to just
-/// the kinds [`LoadAsset::execute`] actually knows how to load -- `AssetType` has other variants
+/// the kinds [`LoadAsset::execute`] actually knows how to load -- `Type` has other asset variants
 /// (`Font`/`Mesh`/`Buffer`/`Atlas`) with no loader behind them yet.
 #[derive(Debug, Display, Default, PartialEq, Clone, Copy, Hash, Eq)]
 #[derive(Reflect, EnumIter, EnumString)]
@@ -37,10 +37,10 @@ pub enum LoadAssetKind {
 }
 
 impl LoadAssetKind {
-    fn as_asset_type(self) -> AssetType {
+    fn as_type(self) -> Type {
         match self {
-            Self::Image => AssetType::Image,
-            Self::Shader => AssetType::Shader,
+            Self::Image => Type::Image,
+            Self::Shader => Type::Shader,
         }
     }
 }
@@ -72,14 +72,14 @@ impl NodeSpec for LoadAsset {
         ports.insert(
             "path".into(),
             PortDescriptor {
-                ty:        Type::Primitive(PrimitiveType::Path),
+                ty:        PortType::exact(Type::Path),
                 direction: PortDirection::Input,
             },
         );
         ports.insert(
             "asset".into(),
             PortDescriptor {
-                ty:        Type::Primitive(PrimitiveType::Asset(self.kind.as_asset_type())),
+                ty:        PortType::exact(self.kind.as_type()),
                 direction: PortDirection::Output,
             },
         );

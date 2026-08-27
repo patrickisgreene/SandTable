@@ -138,7 +138,7 @@ pub(super) fn sync_variable_rows(
             commands
                 .entity(slot)
                 .queue_spawn_related_scenes::<Children>(bsn_list![{
-                    type_input(var.ty.as_primitive())
+                    type_input(var.ty.as_leaf())
                 }]);
         }
         commands.entity(row_entity).insert(VariableRowType(var.ty));

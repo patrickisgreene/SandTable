@@ -1,3 +1,4 @@
+mod conversion_registry;
 mod execute;
 mod gpu_execute;
 mod graph_id;
@@ -10,6 +11,7 @@ mod style;
 use std::collections::BTreeMap;
 
 use bevy::reflect::{GetPath, Reflect};
+pub use conversion_registry::*;
 pub use execute::*;
 pub use gpu_execute::*;
 pub use graph_id::*;

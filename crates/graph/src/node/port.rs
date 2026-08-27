@@ -3,12 +3,12 @@ use std::collections::BTreeMap;
 use bevy::prelude::*;
 use smol_str::SmolStr;
 
-use crate::types::Type;
+use crate::types::{PortType, TypeConstraint};
 
 pub type Ports = BTreeMap<SmolStr, PortDescriptor>;
 
 pub struct PortDescriptor {
-    pub ty:        Type,
+    pub ty:        PortType,
     pub direction: PortDirection,
 }
 
@@ -26,7 +26,7 @@ pub enum PortDirection {
 pub struct PortAnchor {
     pub name:      SmolStr,
     pub direction: PortDirection,
-    pub ty:        Type,
+    pub ty:        PortType,
 }
 
 /// A port socket's permanent home -- the `port_row` it was originally spawned into -- captured
@@ -38,12 +38,19 @@ pub struct PortAnchor {
 #[derive(Component, Clone, Copy)]
 pub struct PortHomeRow(pub Entity);
 
-/// A port's color dot comes from its underlying primitive type, whether or not it's wrapped in
-/// an array.
-pub fn port_color(ty: &Type) -> Color {
-    match ty {
-        Type::Array(primitive) | Type::Primitive(primitive) => primitive.color(),
-        Type::Any => Color::WHITE,
+/// A port's color dot comes from its underlying type -- `Any` is always white, an exact type uses
+/// its own color, and `AnyOf`/`Category` (neither exercised by any node today) fall back to their
+/// lowest-ordinal member's color / a fixed per-category swatch respectively.
+pub fn port_color(ty: &PortType) -> Color {
+    match &ty.constraint {
+        TypeConstraint::Any => Color::WHITE,
+        TypeConstraint::Exact(ty) => ty.color(),
+        TypeConstraint::AnyOf(set) => set
+            .iter()
+            .next()
+            .map(|ty| ty.color())
+            .unwrap_or(Color::WHITE),
+        TypeConstraint::Category(category) => category.color(),
     }
 }
 
@@ -53,6 +60,22 @@ pub const PORT_BORDER_RESTING_ALPHA: f32 = 0.4;
 
 /// A port socket's border color at the given alpha, e.g. `PORT_BORDER_RESTING_ALPHA` normally,
 /// or `1.0` while it's a valid drag-connect candidate.
-pub fn port_border_color(ty: &Type, alpha: f32) -> Color {
+pub fn port_border_color(ty: &PortType, alpha: f32) -> Color {
     port_color(ty).darker(0.12).with_alpha(alpha)
+}
+
+/// A port's type as shown in the ui -- e.g. `"u32"`, `"[mesh]"` for an array port, or `"numeric"`
+/// for a `Category` constraint.
+pub fn port_type_label(ty: &PortType) -> String {
+    let label = match &ty.constraint {
+        TypeConstraint::Any => "any".to_string(),
+        TypeConstraint::Exact(ty) => ty.to_string(),
+        TypeConstraint::AnyOf(set) => format!("any of {}", set.len()),
+        TypeConstraint::Category(category) => category.label().to_string(),
+    };
+    if ty.array {
+        format!("[{label}]")
+    } else {
+        label
+    }
 }

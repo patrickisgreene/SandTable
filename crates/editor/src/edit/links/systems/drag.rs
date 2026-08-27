@@ -8,9 +8,9 @@ use snd_file::{
     graph::{GraphEdit, GraphEditOperations},
 };
 use snd_graph::{
-    NodeGraphId, NodeProperties, NodeRegistry, NodeTypePath, PORT_BORDER_RESTING_ALPHA, PortAnchor,
-    PortDirection, port_border_color,
-    types::{ConversionResult, Type},
+    ConversionRegistry, NodeGraphId, NodeProperties, NodeRegistry, NodeTypePath,
+    PORT_BORDER_RESTING_ALPHA, PortAnchor, PortDirection, port_border_color,
+    types::{ConversionResult, PortType},
 };
 
 use crate::edit::{
@@ -57,6 +57,7 @@ pub fn update_port_drag(
     parents: Query<&ChildOf>,
     cards: Query<(&NodeTypePath, &NodeProperties)>,
     registry: NodeRegistry,
+    conversion_registry: ConversionRegistry,
     mut border_colors: Query<&mut BorderColor>,
     mut state: ResMut<LinkDragState>,
 ) {
@@ -84,7 +85,7 @@ pub fn update_port_drag(
 
     let origin_card = parents.iter_ancestors(*origin).find(|&e| cards.contains(e));
 
-    let mut nearby: Vec<(Entity, Type, f32)> = ports
+    let mut nearby: Vec<(Entity, PortType, f32)> = ports
         .iter()
         .filter(|(entity, anchor, _)| {
             *entity != *origin
@@ -109,7 +110,7 @@ pub fn update_port_drag(
             .find(|&c| cards.contains(c))?;
         let (type_path, properties) = cards.get(dest_card).ok()?;
         let node = registry.get_descriptor(&type_path.0, &properties.0)?;
-        match node.negotiate_type(out_ty, in_ty) {
+        match node.negotiate_type(out_ty, in_ty, conversion_registry.rules()) {
             Some(result) if result != ConversionResult::WithNode => Some((port_entity, result)),
             _ => None,
         }

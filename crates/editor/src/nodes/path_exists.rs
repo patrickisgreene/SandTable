@@ -6,7 +6,7 @@ use snd_file::SndData;
 use snd_graph::{
     CpuExecute, NodeSpec, PortDescriptor, PortDirection, Ports, ReflectCpuExecute, ReflectNodeSpec,
     exec::{ExecutionError, PortValues, RuntimeValue, input},
-    types::{PrimitiveType, Type},
+    types::{PortType, Type},
 };
 
 #[derive(Debug, Default, PartialEq, Clone, Copy, Hash, Eq)]
@@ -22,14 +22,14 @@ impl NodeSpec for PathExists {
         output.insert(
             "path".into(),
             PortDescriptor {
-                ty:        Type::Primitive(PrimitiveType::Path),
+                ty:        PortType::exact(Type::Path),
                 direction: PortDirection::Input,
             },
         );
         output.insert(
             "output".into(),
             PortDescriptor {
-                ty:        Type::Primitive(PrimitiveType::Bool),
+                ty:        PortType::exact(Type::Bool),
                 direction: PortDirection::Output,
             },
         );

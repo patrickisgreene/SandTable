@@ -5,7 +5,7 @@ use snd_graph::{
     CpuExecute, NodeSpec, NodeStyle, PortDescriptor, PortDirection, Ports, ReflectCpuExecute,
     ReflectNodeSpec,
     exec::{ExecutionError, PortValues, RuntimeValue, input},
-    types::Type,
+    types::PortType,
 };
 
 #[derive(Debug, Default, PartialEq, Clone, Copy, Hash, Eq)]
@@ -27,14 +27,14 @@ impl NodeSpec for LogValue {
         output.insert(
             "input".into(),
             PortDescriptor {
-                ty:        Type::Any,
+                ty:        PortType::any(),
                 direction: PortDirection::Input,
             },
         );
         output.insert(
             "output".into(),
             PortDescriptor {
-                ty:        Type::Any,
+                ty:        PortType::any(),
                 direction: PortDirection::Output,
             },
         );

@@ -2,7 +2,7 @@ use bevy::prelude::*;
 use smol_str::SmolStr;
 
 use super::{NodeStyle, Ports};
-use crate::types::{ConversionResult, Type};
+use crate::types::{ConversionResult, ConversionRules, PortType};
 
 /// The main node trait used to encapsulate everything a node can do.
 /// Can be created dynamically at run time using reflection.
@@ -27,7 +27,14 @@ pub trait NodeSpec: Reflect {
     /// Style attributes used when drawing the node in the ui.
     fn style(&self) -> NodeStyle { Default::default() }
 
-    fn negotiate_type(&self, a: Type, b: Type) -> Option<ConversionResult> { a.can_convert(b) }
+    fn negotiate_type(
+        &self,
+        a: PortType,
+        b: PortType,
+        rules: &ConversionRules,
+    ) -> Option<ConversionResult> {
+        rules.negotiate(&a, &b)
+    }
 
     /// How the scheduler (see `EXECUTION.md` Phase 2) should run this node -- inline on the main
     /// thread (`Sync`, the default -- fine for anything cheap/fast), spawned via

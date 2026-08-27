@@ -13,7 +13,7 @@ use snd_graph::{
     NodeProperties, NodeSpec, NodeStyle, PortAnchor, PortDescriptor, PortDirection, Ports,
     ReflectNodeSpec,
     exec::ExecutionState,
-    types::{AssetType, PrimitiveType, Type},
+    types::{PortType, Type},
 };
 
 use crate::edit::links::Links;
@@ -47,7 +47,7 @@ impl NodeSpec for PreviewMesh {
         ports.insert(
             "mesh".into(),
             PortDescriptor {
-                ty:        Type::Primitive(PrimitiveType::Asset(AssetType::Mesh)),
+                ty:        PortType::exact(Type::Mesh),
                 direction: PortDirection::Input,
             },
         );
@@ -66,7 +66,6 @@ fn preview_slot() -> impl SceneList {
     bsn_list![
         (
             Node {
-                width: percent(100),
                 max_height: px(220),
                 min_height: px(48),
             }
