@@ -303,10 +303,18 @@ fn amend_folds_edits_into_the_open_revision() {
     let (mut db, graph) = db_with_graph();
     let working = db.revise(graph, 0, ops(vec![add_node(a, 1)])).unwrap();
 
-    db.amend(graph, working, ops(vec![update_attr("x", SndData::Uint(1))]))
-        .unwrap();
-    db.amend(graph, working, ops(vec![update_attr("x", SndData::Uint(2))]))
-        .unwrap();
+    db.amend(
+        graph,
+        working,
+        ops(vec![update_attr("x", SndData::Uint(1))]),
+    )
+    .unwrap();
+    db.amend(
+        graph,
+        working,
+        ops(vec![update_attr("x", SndData::Uint(2))]),
+    )
+    .unwrap();
 
     // Still one revision -- `amend` folds in place rather than appending.
     assert_eq!(db.revisions(graph).unwrap().count(), 1);

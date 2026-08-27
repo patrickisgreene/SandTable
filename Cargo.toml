@@ -13,6 +13,9 @@ authors = ["Patrick Greene <patrickisgreene@gmail.com>"]
 
 [workspace.dependencies]
 snd_file = { path = "crates/file" }
+snd_app = { path = "crates/app" }
+snd_graph = { path = "crates/graph" }
+snd_editor = { path = "crates/editor" }
 
 fs4 = "1"
 smol_str = "0.2"
@@ -51,22 +54,13 @@ repository.workspace = true
 authors.workspace = true
 description = "A node based data pipeline execution application."
 
-[[bin]]
-name = "sandtable"
-path = "src/app/bin/sandtable.rs"
-
 [dependencies]
-uuid.workspace = true
-clap.workspace = true
-strum.workspace = true
-serde.workspace = true
-chrono.workspace = true
 snd_file.workspace = true
-bincode-next.workspace = true
+snd_app.workspace = true
+snd_graph.workspace = true
+snd_editor.workspace = true
 bitflags.workspace = true
 smol_str.workspace = true
-derive_more.workspace = true
-pretty-type-name.workspace = true
 bevy = { workspace = true, default-features = true, features = [
     "bevy_feathers",
     "debug",

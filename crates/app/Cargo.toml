@@ -1,0 +1,18 @@
+[package]
+name = "snd_app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Application-wide state, resources, and configuration shared across SandTable's editor and interface crates."
+
+[dependencies]
+uuid.workspace = true
+clap.workspace = true
+strum.workspace = true
+smol_str.workspace = true
+derive_more.workspace = true
+snd_file.workspace = true
+bevy = { workspace = true, features = ["bevy_feathers", "bevy_state", "bevy_asset", "bevy_color"] }

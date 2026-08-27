@@ -1,0 +1,26 @@
+[package]
+name = "snd_graph"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "The node graph engine: the Node trait/registry, the type system, and the execution compiler/scheduler."
+
+[dependencies]
+strum.workspace = true
+serde.workspace = true
+snd_file.workspace = true
+snd_app.workspace = true
+smol_str.workspace = true
+derive_more.workspace = true
+pretty-type-name.workspace = true
+bincode-next.workspace = true
+bevy = { workspace = true, features = [
+    "bevy_asset",
+    "bevy_render",
+    "bevy_pbr",
+    "bevy_image",
+] }
+bevy_reflect = { workspace = true, features = ["smol_str"] }

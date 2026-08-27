@@ -1,6 +1,5 @@
 use bevy::prelude::*;
-
-use crate::app::{AppState, CliArgs, RunningState, core::WorkspacePath};
+use snd_app::{AppState, CliArgs, RunningState, core::WorkspacePath};
 
 pub struct SandTablePlugin {
     pub args: CliArgs,

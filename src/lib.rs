@@ -1,8 +1,5 @@
-pub mod app;
-pub mod edit;
-pub mod exec;
-pub mod graph;
-pub mod interface;
+pub mod core;
+pub mod load;
 
 mod plugin;
 
@@ -17,10 +14,9 @@ use bevy::{
         settings::{RenderCreation, WgpuFeatures, WgpuSettings},
     },
 };
-pub use interface::*;
 pub use plugin::*;
-
-use crate::{app::CliArgs, graph::types::Type};
+use snd_app::CliArgs;
+use snd_graph::types::Type;
 
 pub struct SandTablePlugins {
     args: CliArgs,
@@ -52,15 +48,15 @@ impl PluginGroup for SandTablePlugins {
             // Note: It is important that this loads after the bevy
             //       asset plugin.
             .add(snd_file::asset::SndAssetLoaderPlugin)
-            .add_group(app::core::CorePlugins)
+            .add_group(core::CorePlugins)
             .add(SandTablePlugin {
                 args: self.args.clone(),
             })
-            .add(graph::nodes::NodesPlugin)
-            .add(exec::ExecutionPlugin)
-            .add_group(app::load::LoadPlugins)
-            .add_group(edit::EditorPlugins)
-            .add_group(interface::InterfacePlugins)
+            .add(snd_editor::nodes::NodesPlugin)
+            .add(snd_graph::exec::ExecutionPlugin)
+            .add_group(load::LoadPlugins)
+            .add_group(snd_editor::edit::EditorPlugins)
+            .add_group(snd_editor::InterfacePlugins)
     }
 }
 

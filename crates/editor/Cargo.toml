@@ -1,0 +1,27 @@
+[package]
+name = "snd_editor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "The interactive editor: graph-editing commands and the UI (elements/widgets) that display and drive them. Combined into one crate because commands here mutate graph state and update the corresponding UI atomically."
+
+[dependencies]
+uuid.workspace = true
+strum.workspace = true
+chrono.workspace = true
+snd_file.workspace = true
+snd_app.workspace = true
+snd_graph.workspace = true
+smol_str.workspace = true
+derive_more.workspace = true
+pretty-type-name.workspace = true
+bevy = { workspace = true, features = [
+    "bevy_feathers",
+    "bevy_asset",
+    "bevy_render",
+    "bevy_pbr",
+    "bevy_image",
+] }
