@@ -12,8 +12,10 @@ use bevy::{
     input_focus::InputFocusPlugin,
     pbr::wireframe::WireframePlugin,
     prelude::*,
-    render::settings::{RenderCreation, WgpuFeatures, WgpuSettings},
-    render::RenderPlugin,
+    render::{
+        RenderPlugin,
+        settings::{RenderCreation, WgpuFeatures, WgpuSettings},
+    },
 };
 pub use interface::*;
 pub use plugin::*;
@@ -40,7 +42,7 @@ impl PluginGroup for SandTablePlugins {
             //       to `FileAssetReader::get_base_path`, i.e. `CARGO_MANIFEST_DIR`
             //       under `cargo run` -- never what we want here) -- see
             //       `SndAssetSourcePlugin::new`'s own doc comment.
-            .add(sndfile::asset::SndAssetSourcePlugin::<Type>::new(
+            .add(snd_file::asset::SndAssetSourcePlugin::<Type>::new(
                 self.args.workspace_dir(),
             ))
             .add_group(self.default_plugins())
@@ -49,7 +51,7 @@ impl PluginGroup for SandTablePlugins {
             .add(InputFocusPlugin)
             // Note: It is important that this loads after the bevy
             //       asset plugin.
-            .add(sndfile::asset::SndAssetLoaderPlugin)
+            .add(snd_file::asset::SndAssetLoaderPlugin)
             .add_group(app::core::CorePlugins)
             .add(SandTablePlugin {
                 args: self.args.clone(),

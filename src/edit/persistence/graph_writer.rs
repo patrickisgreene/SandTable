@@ -1,5 +1,5 @@
 use bevy::{ecs::system::SystemParam, prelude::*};
-use sndfile::{GraphNodeId, SndConnection, SndContents, SndNodeData, graph::GraphEditOperations};
+use snd_file::{GraphNodeId, SndConnection, SndContents, SndNodeData, graph::GraphEditOperations};
 
 use crate::app::core::{WorkingGraphRevisions, WorkspaceHandle, WorkspaceViewedGraph};
 
@@ -11,7 +11,7 @@ use crate::app::core::{WorkingGraphRevisions, WorkspaceHandle, WorkspaceViewedGr
 ///
 /// Folds edits into one open revision per graph rather than minting a new one every call --
 /// [`WorkingGraphRevisions`] tracks which revision (if any) is still open, so a whole editing
-/// session between saves accumulates into a single [`GraphRevision`](sndfile::graph::GraphRevision),
+/// session between saves accumulates into a single [`GraphRevision`](snd_file::graph::GraphRevision),
 /// the same way `git commit` doesn't happen on every keystroke. `editor::persistence::attempt_save`
 /// clears it on a successful save, so the next edit starts a fresh revision.
 #[derive(SystemParam)]
@@ -52,7 +52,7 @@ impl GraphWriter<'_> {
             warn!("GraphWriter::revise_graph: workspace asset not loaded");
             return;
         };
-        // "Create on first use", matching `sndfile::writer::SndFileWriter::write_locked`'s own
+        // "Create on first use", matching `snd_file::writer::SndFileWriter::write_locked`'s own
         // `contents.graph.entry(graph).or_insert_with(Vec::new)` before its `revise()` call --
         // `GraphDatabase::revise` itself errors on an unregistered graph id (`InvalidGraphId`)
         // rather than creating one, so every caller needs this same step first.

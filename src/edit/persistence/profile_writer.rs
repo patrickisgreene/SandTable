@@ -2,7 +2,7 @@ use std::ops::DerefMut;
 
 use bevy::{ecs::system::SystemParam, prelude::*};
 use smol_str::SmolStr;
-use sndfile::{
+use snd_file::{
     RecordId, SndContents, SndData,
     listmap::{ListMapDatabase, ListMapEditOperations},
 };

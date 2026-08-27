@@ -1,5 +1,5 @@
 use bevy::prelude::*;
-use sndfile::GraphNodeId;
+use snd_file::GraphNodeId;
 
 /// The file's root graph -- set once at load time from `properties["active_graph"]` and never
 /// mutated again. See [`super::WorkspaceViewedGraph`] for the graph actually spawned on the

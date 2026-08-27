@@ -5,7 +5,7 @@
 
 use bevy::{feathers::display::label_dim, prelude::*, text::EditableText, ui_widgets::ValueChange};
 use smol_str::SmolStr;
-use sndfile::{
+use snd_file::{
     RecordId, SndData,
     listmap::{ListMapEdit, ListMapEditOperations},
 };

@@ -1,6 +1,6 @@
 use bevy::reflect::Reflect;
 use derive_more::Display;
-use sndfile::SndData;
+use snd_file::SndData;
 use strum::{EnumIter, EnumString};
 
 use crate::graph::types::{MathPrimitive, MathType, PrimitiveType, Type};

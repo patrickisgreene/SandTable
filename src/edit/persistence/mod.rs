@@ -6,7 +6,7 @@
 //! whatever's currently there and surfacing conflicts via [`PendingSaveConflicts`](crate::core::PendingSaveConflicts)
 //! rather than clobbering a concurrent external writer.
 //!
-//! [`SndContents`]: sndfile::SndContents
+//! [`SndContents`]: snd_file::SndContents
 
 mod card_lookup;
 mod conflict;

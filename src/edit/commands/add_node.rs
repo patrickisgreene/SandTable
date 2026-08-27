@@ -3,7 +3,7 @@ use bevy::{
     prelude::*,
     reflect::{GetPath, TypePath},
 };
-use sndfile::{
+use snd_file::{
     SndContents, SndData,
     graph::{GraphEdit, GraphEditOperations},
 };
@@ -26,7 +26,7 @@ impl Command for AddNode {
         let mut node = {
             let mut state = SystemState::<NodeRegistry>::new(world);
             let registry = state.get(world).unwrap();
-            let Some(node) = registry.get_descriptor(&self.node, &sndfile::SndNodeData::default())
+            let Some(node) = registry.get_descriptor(&self.node, &snd_file::SndNodeData::default())
             else {
                 warn!("Unknown node type: {}", self.node);
                 return;
@@ -56,7 +56,7 @@ impl Command for AddNode {
             .single(world)
             .ok();
 
-        let graph_id = sndfile::GraphNodeId::new_v4();
+        let graph_id = snd_file::GraphNodeId::new_v4();
 
         // A `Subgraph` node needs a *second*, fresh graph id -- for the nested graph it contains,
         // distinct from `graph_id` above (its own identity as a node in the parent graph).
@@ -66,8 +66,8 @@ impl Command for AddNode {
         // `GraphWriter::revise`, since that only ever targets `WorkspaceViewedGraph` -- a
         // different id than the one being minted here.
         if is_subgraph {
-            let subgraph_id = sndfile::GraphNodeId::new_v4();
-            if let Ok(field) = node.path_mut::<Option<sndfile::GraphNodeId>>("subgraph_id") {
+            let subgraph_id = snd_file::GraphNodeId::new_v4();
+            if let Ok(field) = node.path_mut::<Option<snd_file::GraphNodeId>>("subgraph_id") {
                 *field = Some(subgraph_id);
             }
             let handle = world.resource::<WorkspaceHandle>().0.clone();

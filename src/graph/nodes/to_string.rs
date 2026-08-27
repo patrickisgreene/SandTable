@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use bevy::prelude::*;
 use smol_str::SmolStr;
-use sndfile::SndData;
+use snd_file::SndData;
 
 use crate::{
     exec::{ExecutionError, PortValues, RuntimeValue, input},

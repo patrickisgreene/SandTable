@@ -13,7 +13,7 @@ use bevy::{
     },
     log::warn,
 };
-use sndfile::{RecordId, SndContents, SndData};
+use snd_file::{RecordId, SndContents, SndData};
 use strum::{EnumIter, IntoEnumIterator};
 
 use super::{create_everforest_dark_hard_theme, create_everforest_light_theme, create_light_theme};

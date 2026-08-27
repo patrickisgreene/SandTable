@@ -50,7 +50,7 @@ pub fn binding_attribute_key(action: Actions) -> SmolStr {
 /// the app-wide active profile) and `widgets::profile_panel` (keyed off whichever profile that
 /// panel is currently viewing, which need not be the same one).
 pub fn effective_binding(
-    state: Option<&sndfile::listmap::ListMapState<sndfile::RecordId, SmolStr, sndfile::SndData>>,
+    state: Option<&snd_file::listmap::ListMapState<snd_file::RecordId, SmolStr, snd_file::SndData>>,
     action: Actions,
 ) -> Binding {
     state

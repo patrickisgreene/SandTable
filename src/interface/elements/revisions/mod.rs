@@ -1,5 +1,5 @@
 //! Revision history panel: a read-only, `git log`-styled list of a graph's CRDT revisions (see
-//! `sndfile::graph::GraphRevision`) -- one row per revision, newest first, showing its short id,
+//! `snd_file::graph::GraphRevision`) -- one row per revision, newest first, showing its short id,
 //! timestamp, and a one-line summary of what changed (see `row::revision_row`). Opened from
 //! `file_panel`'s "Revisions" header button; saving already goes through the CRDT machinery
 //! regardless of whether this panel is ever opened, so this is purely a viewer.

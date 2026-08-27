@@ -2,7 +2,7 @@ use std::{collections::BTreeMap, time::Duration};
 
 use bevy::prelude::warn;
 use serde::{Deserialize, Serialize};
-use sndfile::{GraphNodeId, SndData};
+use snd_file::{GraphNodeId, SndData};
 
 /// The `executions` list-map database's per-record attribute key an [`ExecutionRecord`] is stored
 /// under -- see `EXECUTION.md` 1.4: one whole run's result as a single bincode-encoded
@@ -47,10 +47,10 @@ pub enum NodeRunStatus {
 
 impl ExecutionRecord {
     /// Encodes `self` the same way [`crate::node::NodeRegistry::to_node_data`] encodes a node's
-    /// properties -- `bincode_next::serde` against [`sndfile::SND_FORMAT`] -- wrapped in
+    /// properties -- `bincode_next::serde` against [`snd_file::SND_FORMAT`] -- wrapped in
     /// [`SndData::Blob`] for storage under [`EXECUTION_RECORD_ATTRIBUTE`].
     pub fn to_snd_data(&self) -> SndData {
-        match bincode_next::serde::encode_to_vec(self, sndfile::SND_FORMAT) {
+        match bincode_next::serde::encode_to_vec(self, snd_file::SND_FORMAT) {
             Ok(bytes) => SndData::Blob(bytes),
             Err(err) => {
                 warn!("ExecutionRecord::to_snd_data: failed to encode record: {err}");
@@ -69,7 +69,7 @@ impl ExecutionRecord {
         if bytes.is_empty() {
             return None;
         }
-        match bincode_next::serde::decode_from_slice(bytes, sndfile::SND_FORMAT) {
+        match bincode_next::serde::decode_from_slice(bytes, snd_file::SND_FORMAT) {
             Ok((record, _)) => Some(record),
             Err(err) => {
                 warn!("ExecutionRecord::from_snd_data: failed to decode record: {err}");

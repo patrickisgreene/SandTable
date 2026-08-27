@@ -19,7 +19,7 @@ use bevy::{
     ui_widgets::Activate,
 };
 pub use plugin::*;
-use sndfile::{ConflictResolution, SndSaveConflicts};
+use snd_file::{ConflictResolution, SndSaveConflicts};
 
 use crate::{
     edit::{

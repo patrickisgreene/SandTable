@@ -1,4 +1,4 @@
-use sndfile::{SndSaveConflicts, graph::GraphId, listmap::ListMapId};
+use snd_file::{SndSaveConflicts, graph::GraphId, listmap::ListMapId};
 
 /// Identifies one conflicting store instance from a [`SndSaveConflicts`] -- a graph/map id for
 /// the four revision-log stores, or a bare variant for the two singular, revision-free stores.
@@ -22,7 +22,7 @@ pub enum ConflictTarget {
 /// panel to render generically -- a target to resolve, plus a human-readable dump of what
 /// diverged. `description` is built from the sub-database's own `Debug` output rather than a
 /// bespoke per-conflict-variant renderer: every `*Conflict` variant already carries both sides'
-/// values in its fields (see `sndfile::graph::GraphConflict`'s doc comment), so `{:?}` surfaces
+/// values in its fields (see `snd_file::graph::GraphConflict`'s doc comment), so `{:?}` surfaces
 /// the actual diff, just not prettified.
 pub struct ConflictRow {
     pub target:      ConflictTarget,

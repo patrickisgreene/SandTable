@@ -1,5 +1,5 @@
 use bevy::prelude::*;
-use sndfile::graph::{GraphEdit, GraphEditOperations};
+use snd_file::graph::{GraphEdit, GraphEditOperations};
 
 use super::{NodeGraphId, NodeProperties};
 use crate::edit::persistence::GraphWriter;

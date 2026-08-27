@@ -1,5 +1,5 @@
 use bevy::{platform::collections::HashMap, prelude::*};
-use sndfile::graph::{GraphId, GraphRevisionId};
+use snd_file::graph::{GraphId, GraphRevisionId};
 
 /// Which revision is currently "open" (not yet saved) for each graph -- absence of an entry means
 /// the next edit to that graph should start a fresh revision via `GraphDatabase::revise`; presence

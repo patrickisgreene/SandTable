@@ -3,7 +3,7 @@ use bevy::{
     prelude::*,
     ui::Checked,
 };
-use sndfile::SndContents;
+use snd_file::SndContents;
 use strum::IntoEnumIterator;
 
 use super::{

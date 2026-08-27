@@ -1,5 +1,5 @@
 use bevy::{ecs::system::SystemState, prelude::*, reflect::GetPath};
-use sndfile::{GraphNodeId, SndContents};
+use snd_file::{GraphNodeId, SndContents};
 
 use super::{LoadViewedGraph, subgraph_support::clear_canvas};
 use crate::{

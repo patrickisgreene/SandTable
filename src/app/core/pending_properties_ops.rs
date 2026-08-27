@@ -1,11 +1,11 @@
 use bevy::prelude::*;
 use smol_str::SmolStr;
-use sndfile::{SndData, properties::PropertiesEditOperations};
+use snd_file::{SndData, properties::PropertiesEditOperations};
 
 /// `properties`-store edits accumulated since the last save baseline.
 ///
-/// Unlike `graph`/`profiles`/`themes`/`executions`, `sndfile`'s `properties`/`linked_files` are
-/// revision-free CRDTs (see `sndfile::properties::PropertiesDatabase`) -- there's no revision log
+/// Unlike `graph`/`profiles`/`themes`/`executions`, `snd_file`'s `properties`/`linked_files` are
+/// revision-free CRDTs (see `snd_file::properties::PropertiesDatabase`) -- there's no revision log
 /// to recover "what changed since baseline" from after the fact, so the app has to remember it
 /// itself as edits land (see `editor::persistence::PropertiesWriter`). Cleared on a successful
 /// save.

@@ -1,7 +1,7 @@
 use std::{collections::BTreeMap, time::Duration};
 
 use bevy::prelude::*;
-use sndfile::SndData;
+use snd_file::SndData;
 
 use crate::{
     exec::{ExecutionError, PortValues, RuntimeValue, input},

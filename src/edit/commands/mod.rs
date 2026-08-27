@@ -36,8 +36,8 @@ pub use return_to_edit::*;
 pub use run_target::*;
 pub use save_workspace::*;
 pub use save_workspace_as::*;
+use snd_file::ConflictResolution;
 pub use stop_execution::*;
-use sndfile::ConflictResolution;
 
 use super::persistence::ConflictTarget;
 

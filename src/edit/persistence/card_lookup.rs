@@ -11,7 +11,7 @@ pub(crate) fn resolve_graph_id(
     entity: Entity,
     parents: &Query<&ChildOf>,
     graph_ids: &Query<&NodeGraphId>,
-) -> Option<sndfile::GraphNodeId> {
+) -> Option<snd_file::GraphNodeId> {
     std::iter::once(entity)
         .chain(parents.iter_ancestors(entity))
         .find_map(|candidate| graph_ids.get(candidate).ok().map(|id| id.0))

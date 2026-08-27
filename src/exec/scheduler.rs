@@ -6,7 +6,7 @@ use bevy::{
     tasks::{AsyncComputeTaskPool, Task, block_on, poll_once},
 };
 use smol_str::SmolStr;
-use sndfile::{
+use snd_file::{
     GraphNodeId, RecordId, SndContents,
     listmap::{ListMapEdit, ListMapEditOperations},
 };

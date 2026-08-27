@@ -3,7 +3,7 @@ use bevy::{
     prelude::*,
     window::{PrimaryWindow, Window},
 };
-use sndfile::{
+use snd_file::{
     SndConnection, SndConnectionQuality,
     graph::{GraphEdit, GraphEditOperations},
 };

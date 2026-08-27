@@ -1,5 +1,5 @@
 use bevy::{ecs::system::SystemState, prelude::*};
-use sndfile::{
+use snd_file::{
     SndData,
     graph::{GraphEdit, GraphEditOperations},
 };
@@ -55,7 +55,7 @@ impl Command for DuplicateNode {
             .single(world)
             .ok();
 
-        let graph_id = sndfile::GraphNodeId::new_v4();
+        let graph_id = snd_file::GraphNodeId::new_v4();
         let spawn_position = position.0 + DUPLICATE_OFFSET;
         match world.spawn_scene(node_card(
             &*node,

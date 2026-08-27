@@ -1,5 +1,5 @@
 use bevy::prelude::*;
-use sndfile::{SndConflictResolutions, SndSaveConflicts};
+use snd_file::{SndConflictResolutions, SndSaveConflicts};
 
 /// The active conflict-resolution session, if a save attempt is currently blocked on one --
 /// `None` otherwise. Watched by `widgets::conflict_panel` to show/hide/rebuild the conflicts

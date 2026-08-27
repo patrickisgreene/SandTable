@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use bevy::{feathers::display::label_dim, prelude::*};
-use sndfile::{
+use snd_file::{
     GraphNodeId, SndConnection, SndContents, SndNodeData,
     graph::{GraphEdit, GraphEditOperations},
 };

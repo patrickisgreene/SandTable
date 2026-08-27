@@ -3,7 +3,7 @@ use bevy::{
     prelude::*,
     reflect::{GetPath, TypePath},
 };
-use sndfile::{
+use snd_file::{
     GraphNodeId, SndContents,
     graph::{GraphEdit, GraphEditOperations},
 };

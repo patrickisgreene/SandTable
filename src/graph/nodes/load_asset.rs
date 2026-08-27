@@ -9,7 +9,7 @@ use bevy::{
 };
 use derive_more::Display;
 use smol_str::SmolStr;
-use sndfile::SndData;
+use snd_file::SndData;
 use strum::{EnumIter, EnumString};
 
 use crate::{
@@ -162,9 +162,10 @@ impl CpuExecute for LoadAsset {
                 outputs.insert("asset".into(), RuntimeValue::RawImage(image));
             },
             LoadAssetKind::Shader => {
-                let source = std::fs::read_to_string(path).map_err(|err| ExecutionError::NodeFailed {
-                    message: format!("failed to read {}: {err}", path.display()),
-                })?;
+                let source =
+                    std::fs::read_to_string(path).map_err(|err| ExecutionError::NodeFailed {
+                        message: format!("failed to read {}: {err}", path.display()),
+                    })?;
 
                 let shader = Shader::from_wgsl(source, path.display().to_string());
                 outputs.insert("asset".into(), RuntimeValue::RawShader(shader));

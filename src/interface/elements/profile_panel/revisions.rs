@@ -1,5 +1,5 @@
 //! A profile-scoped duplicate of `widgets::revisions`: a read-only, `git log`-styled list of a
-//! profile's CRDT revisions (`sndfile::listmap::ListMapRevision`), shown in this panel's
+//! profile's CRDT revisions (`snd_file::listmap::ListMapRevision`), shown in this panel's
 //! Revisions tab. Kept as a straight duplicate rather than sharing code with `widgets::revisions`
 //! -- the two operate on different `ListMapDatabase`/`GraphDatabase` op types (`ListMapEdit` vs.
 //! `GraphEdit`), so there's little to actually share besides the visual shape.
@@ -10,7 +10,7 @@ use bevy::{
 };
 use chrono::{DateTime, Utc};
 use smol_str::SmolStr;
-use sndfile::{
+use snd_file::{
     RecordId, SndData,
     listmap::{ListMapEdit, ListMapEditOperations, ListMapRevisionId},
 };

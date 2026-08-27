@@ -1,5 +1,5 @@
 use bevy::{ecs::system::SystemState, prelude::*};
-use sndfile::{
+use snd_file::{
     SndData,
     graph::{GraphEdit, GraphEditOperations},
 };

@@ -4,7 +4,7 @@ use bevy::{
     prelude::*,
     ui_widgets::ValueChange,
 };
-use sndfile::graph::{GraphEdit, GraphEditOperations};
+use snd_file::graph::{GraphEdit, GraphEditOperations};
 
 use super::{
     NodeBody, NodeGraphId, NodeHeader, NodeHeaderInputs, NodeHeaderOutputs, NodeWorldPosition,

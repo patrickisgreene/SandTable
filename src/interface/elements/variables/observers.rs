@@ -2,7 +2,7 @@ use bevy::{
     prelude::*,
     ui_widgets::{Activate, ValueChange},
 };
-use sndfile::SndData;
+use snd_file::SndData;
 
 use super::{
     VariableType, Variables,

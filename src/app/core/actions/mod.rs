@@ -1,5 +1,5 @@
 use bevy::{input::keyboard::KeyCode, platform::collections::HashMap, prelude::*};
-use sndfile::SndContents;
+use snd_file::SndContents;
 use strum::{Display, EnumIter, EnumString, IntoEnumIterator};
 
 use crate::{

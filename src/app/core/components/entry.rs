@@ -2,7 +2,7 @@ use std::marker::PhantomData;
 
 use bevy::prelude::*;
 use smol_str::SmolStr;
-use sndfile::graph::GraphId;
+use snd_file::graph::GraphId;
 
 use crate::app::core::WorkspaceRef;
 

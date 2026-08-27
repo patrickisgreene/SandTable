@@ -26,7 +26,7 @@ use bevy::{
     ui_widgets::{SliderValue, ValueChange},
 };
 use smol_str::SmolStr;
-use sndfile::{
+use snd_file::{
     RecordId, SndContents, SndData,
     listmap::{ListMapEdit, ListMapEditOperations},
 };

@@ -6,9 +6,11 @@ use bevy::{
         serde::{TypedReflectDeserializer, TypedReflectSerializer},
     },
 };
-use sndfile::SndNodeData;
+use snd_file::SndNodeData;
 
-use super::{CpuExecute, GpuExecute, NodeSpec, ReflectCpuExecute, ReflectGpuExecute, ReflectNodeSpec};
+use super::{
+    CpuExecute, GpuExecute, NodeSpec, ReflectCpuExecute, ReflectGpuExecute, ReflectNodeSpec,
+};
 
 #[derive(SystemParam)]
 pub struct NodeRegistry<'w> {
@@ -133,7 +135,7 @@ impl<'w> NodeRegistry<'w> {
     pub fn to_node_data(&self, node: &dyn NodeSpec) -> SndNodeData {
         let registry = self.inner.read();
         let serializer = TypedReflectSerializer::new(node.as_partial_reflect(), &registry);
-        match bincode_next::serde::encode_to_vec(&serializer, sndfile::SND_FORMAT) {
+        match bincode_next::serde::encode_to_vec(&serializer, snd_file::SND_FORMAT) {
             Ok(bytes) => SndNodeData(bytes),
             Err(err) => {
                 warn!("NodeRegistry::to_node_data: failed to serialize node: {err}");
@@ -157,12 +159,12 @@ impl<'w> NodeRegistry<'w> {
         // `TypedReflectDeserializer` is a serde `DeserializeSeed` rather than a plain
         // `Deserialize`, so it goes through the seed-based decode. Trailing unread
         // bytes are tolerated (bincode just reports how many were consumed), and
-        // [`sndfile::SND_FORMAT`] must match what `to_node_data` encoded with.
+        // [`snd_file::SND_FORMAT`] must match what `to_node_data` encoded with.
         let reflect_deserializer = TypedReflectDeserializer::new(registration, registry);
         let partial = match bincode_next::serde::seed_decode_from_slice(
             reflect_deserializer,
             &data.0,
-            sndfile::SND_FORMAT,
+            snd_file::SND_FORMAT,
         ) {
             Ok((partial, _)) => partial,
             Err(err) => {

@@ -5,7 +5,7 @@ use bevy::{
     platform::collections::{HashMap, HashSet},
     prelude::*,
 };
-use sndfile::SndContents;
+use snd_file::SndContents;
 
 use crate::{
     app::{

@@ -3,7 +3,7 @@ use bevy::{
     prelude::*,
 };
 use chrono::{DateTime, Utc};
-use sndfile::graph::GraphRevisionId;
+use snd_file::graph::GraphRevisionId;
 
 /// One revision row, `git log --oneline`-styled: short id + timestamp (suffixed `\u{b7} current`
 /// for the graph's current revision) on top, a dim one-line stat summary underneath (see

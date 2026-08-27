@@ -1,5 +1,5 @@
 use bevy::prelude::*;
-use sndfile::SndContents;
+use snd_file::SndContents;
 
 #[derive(Component)]
 pub struct WorkspaceReferenceFile {

@@ -1,5 +1,5 @@
 use bevy::prelude::*;
-use sndfile::ConflictResolution;
+use snd_file::ConflictResolution;
 
 use crate::{
     app::core::PendingSaveConflicts,

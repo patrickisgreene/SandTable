@@ -15,7 +15,7 @@ use bevy::{
     ui_widgets::Activate,
 };
 use smol_str::SmolStr;
-use sndfile::{
+use snd_file::{
     RecordId,
     listmap::{ListMapEdit, ListMapEditOperations},
 };

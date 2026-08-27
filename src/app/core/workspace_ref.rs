@@ -1,5 +1,5 @@
 use bevy::asset::Handle;
-use sndfile::SndContents;
+use snd_file::SndContents;
 
 #[derive(Debug, PartialEq, Clone, Hash, Eq)]
 pub enum WorkspaceRef {

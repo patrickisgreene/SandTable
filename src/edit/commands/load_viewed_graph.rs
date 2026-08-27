@@ -5,7 +5,7 @@ use bevy::{
     prelude::*,
 };
 use smol_str::SmolStr;
-use sndfile::{GraphNodeId, SndConnection, SndContents, SndData};
+use snd_file::{GraphNodeId, SndConnection, SndContents, SndData};
 
 use crate::{
     app::core::{EditorCamera, WorkspaceHandle, WorkspaceViewedGraph},

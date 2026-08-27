@@ -6,7 +6,7 @@ use bevy::{
     reflect::{GetPath, TypePath},
 };
 use smol_str::SmolStr;
-use sndfile::{
+use snd_file::{
     SndContents, SndData,
     graph::{GraphEdit, GraphEditOperations},
 };

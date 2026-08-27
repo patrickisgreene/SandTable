@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
-members = ["sndfile"]
-default-members = ["sndfile", "."]
+members = ["crates/*"]
+default-members = ["crates/*", "."]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,7 +12,7 @@ repository = "https://github.com/patrickisgreene/SandTable"
 authors = ["Patrick Greene <patrickisgreene@gmail.com>"]
 
 [workspace.dependencies]
-sndfile = { path = "sndfile" }
+snd_file = { path = "crates/file" }
 
 fs4 = "1"
 smol_str = "0.2"
@@ -61,7 +61,7 @@ clap.workspace = true
 strum.workspace = true
 serde.workspace = true
 chrono.workspace = true
-sndfile.workspace = true
+snd_file.workspace = true
 bincode-next.workspace = true
 bitflags.workspace = true
 smol_str.workspace = true

@@ -1,5 +1,5 @@
 use bevy::prelude::*;
-use sndfile::SndStoreChecksums;
+use snd_file::SndStoreChecksums;
 
 /// Per-store checksums as of the last time the app synced with disk -- the load, or the last
 /// successful save. `editor::persistence::save_workspace` diffs a fresh on-disk read against this

@@ -9,7 +9,7 @@ use bevy::{
     text::EditableText,
 };
 use smol_str::SmolStr;
-use sndfile::{
+use snd_file::{
     SndData,
     properties::{PropertiesEdit, PropertiesEditOperations},
 };

@@ -61,7 +61,7 @@ impl Default for SndData {
 /// `bevy_reflect`'s `TypedReflectSerializer`/`TypedReflectDeserializer` against the node's own
 /// registered type (tracked separately, as that node's `"type_path"` `node_meta` entry) rather
 /// than through `SndData`, which has no structural relationship to any node's own reflected
-/// shape. Nothing in `sndfile` ever looks inside these bytes; to this crate a node's data is
+/// shape. Nothing in `snd_file` ever looks inside these bytes; to this crate a node's data is
 /// just a blob to store and hand back unchanged.
 #[derive(
     Debug,

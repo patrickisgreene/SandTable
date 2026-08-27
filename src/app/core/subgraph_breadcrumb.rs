@@ -1,5 +1,5 @@
 use bevy::prelude::*;
-use sndfile::GraphNodeId;
+use snd_file::GraphNodeId;
 
 /// One entry deep, matching the app's root-only subgraph nesting: `None` while viewing the root
 /// graph; `Some` while viewing a subgraph, entered from the `Subgraph` node card identified by

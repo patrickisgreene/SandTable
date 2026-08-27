@@ -1,5 +1,5 @@
 use bevy::prelude::*;
-use sndfile::{SndContents, SndStoreChecksums};
+use snd_file::{SndContents, SndStoreChecksums};
 
 use crate::app::core::{WorkspaceDirty, WorkspaceHandle, WorkspaceSaveBaseline};
 

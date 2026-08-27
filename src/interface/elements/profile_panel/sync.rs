@@ -2,7 +2,7 @@ use bevy::{
     feathers::{controls::ButtonVariant, display::label_dim},
     prelude::*,
 };
-use sndfile::{SndContents, SndData};
+use snd_file::{SndContents, SndData};
 use strum::IntoEnumIterator;
 
 use super::{

@@ -15,7 +15,7 @@ use bevy::{
 pub use input::*;
 pub use output::*;
 use smol_str::SmolStr;
-use sndfile::GraphNodeId;
+use snd_file::GraphNodeId;
 
 use crate::{
     edit::commands::EditorCommandsExt,

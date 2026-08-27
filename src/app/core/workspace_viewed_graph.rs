@@ -1,5 +1,5 @@
 use bevy::prelude::*;
-use sndfile::GraphNodeId;
+use snd_file::GraphNodeId;
 
 /// Which graph is currently spawned on the editor canvas -- the file's root graph normally, or a
 /// subgraph's own id while [`super::SubgraphBreadcrumb`] is `Some`. [`crate::editor::persistence::GraphWriter`]

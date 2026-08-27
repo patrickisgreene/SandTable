@@ -1,5 +1,5 @@
 use bevy::{feathers::theme::UiTheme, prelude::*};
-use sndfile::{RecordId, SndContents};
+use snd_file::{RecordId, SndContents};
 
 use crate::app::{
     core::{WorkspaceActiveProfile, WorkspaceActiveTheme, WorkspaceHandle, themes::ThemeRef},

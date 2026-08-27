@@ -15,7 +15,7 @@ pub use port::*;
 use pretty_type_name::pretty_type_name;
 pub use registry::*;
 use smol_str::SmolStr;
-use sndfile::SndData;
+use snd_file::SndData;
 pub use style::*;
 
 /// Reads a `String` out of a node's `node_meta` bag by key, tolerating a missing or mismatched

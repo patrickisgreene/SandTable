@@ -27,7 +27,7 @@ use new_profile::new_profile_button;
 use observers::{select_revisions_tab, select_settings_tab};
 pub use plugin::*;
 use revisions::ProfileRevisionRowsContainer;
-use sndfile::RecordId;
+use snd_file::RecordId;
 
 /// Marks the profile panel root, so [`sync::sync_profile_panel_visibility`] can show/hide it.
 #[derive(Component, Clone, Copy, Default)]

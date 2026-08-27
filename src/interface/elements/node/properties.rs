@@ -42,7 +42,7 @@ pub(super) struct RespawnContext<'w, 's> {
     commands:     Commands<'w, 's>,
     handle:       Res<'w, WorkspaceHandle>,
     viewed_graph: Res<'w, WorkspaceViewedGraph>,
-    files:        Res<'w, Assets<sndfile::SndContents>>,
+    files:        Res<'w, Assets<snd_file::SndContents>>,
 }
 
 /// Rebuilds `card`'s body from its current [`NodeProperties`], reconstructing a fresh

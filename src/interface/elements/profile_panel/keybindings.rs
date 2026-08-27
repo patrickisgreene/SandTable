@@ -18,7 +18,7 @@ use bevy::{
     prelude::*,
     ui_widgets::Activate,
 };
-use sndfile::{
+use snd_file::{
     RecordId, SndData,
     listmap::{ListMapEdit, ListMapEditOperations},
 };

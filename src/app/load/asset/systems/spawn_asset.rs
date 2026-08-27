@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 use smol_str::SmolStr;
-use sndfile::{
+use snd_file::{
     SndContents, SndData,
     graph::GraphId,
     properties::{PropertiesEdit, PropertiesEditOperations},

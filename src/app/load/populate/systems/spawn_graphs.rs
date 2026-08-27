@@ -1,5 +1,5 @@
 use bevy::prelude::*;
-use sndfile::SndContents;
+use snd_file::SndContents;
 
 use crate::app::{
     core::{WorkspaceGraph, WorkspaceHandle, WorkspaceRef},

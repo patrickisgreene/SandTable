@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use bevy::{ecs::system::SystemParam, prelude::*};
 use smol_str::SmolStr;
-use sndfile::{SndContents, SndData, properties::PropertiesEditOperations};
+use snd_file::{SndContents, SndData, properties::PropertiesEditOperations};
 
 use crate::app::core::{PendingPropertiesOps, WorkspaceHandle};
 

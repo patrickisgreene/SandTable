@@ -2,12 +2,12 @@ use std::collections::BTreeMap;
 
 use bevy::prelude::*;
 use smol_str::SmolStr;
-use sndfile::SndData;
+use snd_file::SndData;
 
 use super::VariableType;
 
 /// Property-key prefix [`Variables`] itself is stored under, in the file-wide
-/// [`PropertiesDatabase`](sndfile::properties::PropertiesDatabase) -- global to the whole file.
+/// [`PropertiesDatabase`](snd_file::properties::PropertiesDatabase) -- global to the whole file.
 /// `VariableInput`/`VariableOutput`'s own per-card `entries` field is kept in step with this list
 /// directly via reflection (see `widgets::variables::sync::sync_variable_node_ports`), not
 /// through any property-key scheme. One variable becomes three entries here, e.g. for id `3`:

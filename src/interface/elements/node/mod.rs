@@ -41,7 +41,7 @@ pub use plugin::*;
 pub use properties::RespawnNodeBody;
 use resize::{RESIZE_HANDLE_BORDER_WIDTH, RESIZE_HANDLE_SIZE, resize_card, start_resize_drag};
 use smol_str::SmolStr;
-use sndfile::SndNodeData;
+use snd_file::SndNodeData;
 use title_sync::NodeTitleField;
 
 use crate::{
@@ -91,7 +91,7 @@ pub struct NodeWorldPosition(pub Vec2);
 /// [`NodeWorldPosition`] -- either marker works for that ancestor walk since both live on the
 /// same card-root entity.
 #[derive(Component, Clone, Copy, Default)]
-pub struct NodeGraphId(pub sndfile::GraphNodeId);
+pub struct NodeGraphId(pub snd_file::GraphNodeId);
 
 /// The card's own corner radius -- shared with [`resize_handle`] so its corner curvature always
 /// matches, however this is ever tuned. `pub(crate)` so `widgets::target_status`'s ring overlay
@@ -109,7 +109,7 @@ pub(crate) const CARD_CORNER_RADIUS: f32 = 10.0;
 /// requires holding Control instead (see [`drag::drag_card`]'s docs) since the body is otherwise
 /// where port drag-to-link gestures and ordinary content live. The resize handle is only spawned
 /// when [`NodeStyle::resizable`] is `true` (see [`resize_handle`]).
-pub fn node_card(node: &dyn NodeSpec, id: sndfile::GraphNodeId, x: f32, y: f32) -> impl Scene {
+pub fn node_card(node: &dyn NodeSpec, id: snd_file::GraphNodeId, x: f32, y: f32) -> impl Scene {
     let title = node.label().to_string();
     let style = node.style();
     let accent = style.color;

@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use bevy::{feathers::display::label, prelude::*};
 use derive_more::Display;
 use smol_str::SmolStr;
-use sndfile::SndData;
+use snd_file::SndData;
 use strum::{EnumIter, EnumString};
 
 use crate::{

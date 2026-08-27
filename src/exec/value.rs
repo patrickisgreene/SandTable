@@ -4,14 +4,14 @@ use bevy::{
     asset::Handle,
     image::Image,
     math::primitives::{
-        Annulus, Capsule2d, Capsule3d, CircularSector, CircularSegment, Circle, Cone, Cuboid,
+        Annulus, Capsule2d, Capsule3d, Circle, CircularSector, CircularSegment, Cone, Cuboid,
         Line2d, Line3d, Sphere,
     },
     render::mesh::Mesh,
     shader::Shader,
 };
 use smol_str::SmolStr;
-use sndfile::SndData;
+use snd_file::SndData;
 
 use super::ExecutionError;
 

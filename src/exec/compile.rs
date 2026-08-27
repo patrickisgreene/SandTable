@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use sndfile::{GraphNodeId, SndConnection, SndNodeData, graph::GraphState};
+use snd_file::{GraphNodeId, SndConnection, SndNodeData, graph::GraphState};
 
 use super::ExecutionError;
 use crate::widgets::TargetKind;
@@ -84,7 +84,7 @@ pub fn compile(
 
 #[cfg(test)]
 mod tests {
-    use sndfile::SndConnectionQuality;
+    use snd_file::SndConnectionQuality;
 
     use super::*;
 
@@ -102,7 +102,11 @@ mod tests {
 
     #[test]
     fn linear_chain_push_visits_every_descendant_in_order() {
-        let (a, b, c) = (GraphNodeId::new_v4(), GraphNodeId::new_v4(), GraphNodeId::new_v4());
+        let (a, b, c) = (
+            GraphNodeId::new_v4(),
+            GraphNodeId::new_v4(),
+            GraphNodeId::new_v4(),
+        );
         let mut state = GraphState::default();
         state.links = vec![link(a, b), link(b, c)];
 
@@ -111,7 +115,11 @@ mod tests {
 
     #[test]
     fn linear_chain_pull_visits_every_ancestor_in_order() {
-        let (a, b, c) = (GraphNodeId::new_v4(), GraphNodeId::new_v4(), GraphNodeId::new_v4());
+        let (a, b, c) = (
+            GraphNodeId::new_v4(),
+            GraphNodeId::new_v4(),
+            GraphNodeId::new_v4(),
+        );
         let mut state = GraphState::default();
         state.links = vec![link(a, b), link(b, c)];
 
@@ -137,7 +145,11 @@ mod tests {
 
     #[test]
     fn branch_schedules_both_predecessors_before_the_join() {
-        let (a, b, c) = (GraphNodeId::new_v4(), GraphNodeId::new_v4(), GraphNodeId::new_v4());
+        let (a, b, c) = (
+            GraphNodeId::new_v4(),
+            GraphNodeId::new_v4(),
+            GraphNodeId::new_v4(),
+        );
         let mut state = GraphState::default();
         state.links = vec![link(a, c), link(b, c)];
 
