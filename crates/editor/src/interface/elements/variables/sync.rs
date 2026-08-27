@@ -24,7 +24,7 @@ use super::{
 use crate::{
     edit::persistence::PropertiesWriter,
     elements::{ActivePanel, PanelKind, RespawnNodeBody},
-    nodes::{VariableInput, VariableOutput},
+    nodes::variable::{VariableInput, VariableOutput},
     widgets::{EditableLabelValue, LabelText, type_input},
 };
 

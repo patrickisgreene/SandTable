@@ -105,6 +105,43 @@ fn body() -> impl SceneList {
     }
 }
 
+/// Seeds a freshly-spawned note's [`NoteTextInput`] with its `text` field's current value -- the
+/// `@FeathersTextInput` in [`body`] has no initial-value prop, so a fresh spawn (on load, or any
+/// respawn) starts empty regardless of what's actually stored. Runs once the marker's spawn
+/// commands are applied (`Added<NoteTextInput>`), mirroring
+/// `interface::elements::node::properties::seed_text_property`'s identical fix for
+/// `NodePropertyMarker`-tagged fields. Must run before [`sync_note_text`] in the same frame -- once
+/// seeded, that system's own `if *field != value` check naturally no-ops instead of reading the
+/// pre-seed empty buffer as the user having cleared the note.
+pub(super) fn seed_note_text(
+    inputs: Query<Entity, (Added<NoteTextInput>, With<EditableText>)>,
+    parents: Query<&ChildOf>,
+    cards: Query<(&NodeTypePath, &NodeProperties)>,
+    mut texts: Query<&mut EditableText>,
+    registry: NodeRegistry,
+) {
+    for entity in &inputs {
+        let Some(card) = parents
+            .iter_ancestors(entity)
+            .find(|&ancestor| cards.contains(ancestor))
+        else {
+            continue;
+        };
+        let Ok((type_path, properties)) = cards.get(card) else {
+            continue;
+        };
+        let Some(node) = registry.get_descriptor(&type_path.0, &properties.0) else {
+            continue;
+        };
+        let Ok(value) = node.path::<String>("text") else {
+            continue;
+        };
+        if let Ok(mut text) = texts.get_mut(entity) {
+            *text = EditableText::new(value.clone());
+        }
+    }
+}
+
 /// Writes a note's live text into its own `text` field, reflect-path-set on the node
 /// reconstructed from its card's current [`NodeProperties`] and re-serialized back into it (see
 /// `widgets::node::properties::respawn_body` for the same pattern). `FeathersTextInput` fires no

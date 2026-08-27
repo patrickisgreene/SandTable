@@ -183,7 +183,6 @@ fn error_count_badge(state: &ExecutionState) -> impl Scene {
 /// stacked current/average runtime on the right.
 fn status_panel(state: &ExecutionState) -> impl Scene {
     let log_message = label_text(ExecPanelLabel::StatusLog, state);
-    println!("{log_message:?}");
 
     bsn! {
         Node {

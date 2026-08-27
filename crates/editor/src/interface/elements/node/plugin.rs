@@ -7,7 +7,7 @@ use super::{
     properties::{
         on_bool_property_changed, on_f32_property_changed, on_f64_property_changed,
         on_i32_property_changed, on_i64_property_changed, on_respawn_node_body,
-        on_string_property_changed, sync_text_property,
+        on_string_property_changed, seed_text_property, sync_text_property,
     },
     sync::{capture_port_home_row, sync_card_position},
     title_sync::sync_node_title,
@@ -46,7 +46,8 @@ impl Plugin for NodePlugin {
             (
                 sync_properties_to_graph,
                 sync_node_title,
-                sync_text_property,
+                seed_text_property,
+                sync_text_property.after(seed_text_property),
             )
                 .run_if(in_state(RunningState::Edit)),
         );

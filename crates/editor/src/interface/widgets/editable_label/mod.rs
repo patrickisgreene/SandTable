@@ -6,7 +6,7 @@ use bevy::{
     app::PropagateOver,
     feathers::{
         constants::{fonts, size},
-        controls::{FeathersTextInput, FeathersTextInputContainer},
+        controls::{ButtonVariant, FeathersTextInput, FeathersTextInputContainer},
         theme::ThemeTextColor,
         tokens,
     },
@@ -92,6 +92,7 @@ pub fn editable_label(initial: impl Into<String>, style: EditableLabelStyle) -> 
                     (
                         @IconButton {
                             @icon: "\u{f040}",
+                            @variant: ButtonVariant::Plain,
                             @font_size: FontSize::Px(18.0)
                         }
                         on(start_edit)
@@ -122,14 +123,16 @@ pub fn editable_label(initial: impl Into<String>, style: EditableLabelStyle) -> 
                     (
                         @IconButton {
                             @icon: "\u{f073a}",
-                            @font_size: FontSize::Px(18.0)
+                            @font_size: FontSize::Px(18.0),
+                            @variant: ButtonVariant::Plain,
                         }
                         on(cancel_edit)
                     ),
                     (
                         @IconButton {
                             @icon: "\u{eab2}",
-                            @font_size: FontSize::Px(18.0)
+                            @font_size: FontSize::Px(18.0),
+                            @variant: ButtonVariant::Plain,
                         }
                         AcceptButton
                         on(accept_edit)

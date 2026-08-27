@@ -13,7 +13,7 @@ use snd_graph::{
 /// (see `NodesPlugin::build`'s `embedded_asset!` call) rather than loaded from disk like
 /// `nodes::compute_shader::ComputeShader`'s user-supplied one. Matches the same fixed dispatch
 /// contract every `GpuExecute` node shares -- see `ComputeShader`'s doc comment.
-const BLUR_SHADER_PATH: &str = "embedded://sandtable/graph/nodes/blur.wgsl";
+const BLUR_SHADER_PATH: &str = "embedded://snd_editor/nodes/image/blur/blur.wgsl";
 
 #[derive(Debug, Default, PartialEq, Clone, Copy, Hash, Eq)]
 #[derive(Reflect)]

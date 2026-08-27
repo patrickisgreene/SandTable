@@ -2,7 +2,7 @@ use bevy::{ecs::system::SystemState, prelude::*, reflect::TypePath};
 use snd_app::core::{InterfaceCamera, WorkspaceActiveGraph, WorkspaceViewedGraph};
 use snd_graph::NodeRegistry;
 
-use crate::{interface::elements::node_picker, nodes::Subgraph, widgets::context_menu};
+use crate::{interface::elements::node_picker, nodes::subgraph::Subgraph, widgets::context_menu};
 
 /// Opens the "add node" picker inside a [`context_menu`], anchored at `position` (logical
 /// screen pixels -- straight from `Window::cursor_position`).

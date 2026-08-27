@@ -16,7 +16,7 @@ use snd_graph::{NodeGraphId, NodeRegistry};
 use crate::{
     edit::{links::Links, persistence::GraphWriter},
     elements::variables::VariableType,
-    nodes::{Subgraph, SubgraphInput, SubgraphOutput},
+    nodes::subgraph::{Subgraph, SubgraphInput, SubgraphOutput},
 };
 
 /// Despawns every currently-spawned card and clears `Links` -- shared first step of both

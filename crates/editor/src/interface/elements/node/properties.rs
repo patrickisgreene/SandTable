@@ -371,6 +371,43 @@ pub(super) fn on_bool_property_changed(
     respawn_body(&mut ctx, change.source, marker.0.clone(), change.value);
 }
 
+/// Seeds a freshly-spawned [`NodePropertyMarker`]-tagged text input with its field's current
+/// value -- `type_input_marked`'s `FeathersTextInput` has no initial-value prop (see
+/// `widgets::types::text_input`), so a fresh spawn (on load, or any [`respawn_card_body`]) starts
+/// empty regardless of what's actually stored. Runs once the marker's spawn commands are applied
+/// (`Added<NodePropertyMarker>`) and overwrites the descendant's `EditableText` directly, mirroring
+/// `profile_panel::settings::seed_numeric_slot_text`. Must run before [`sync_text_property`] in the
+/// same frame -- once seeded, that system's own `if *field == value` check naturally no-ops instead
+/// of reading the pre-seed empty buffer as a user edit.
+pub(super) fn seed_text_property(
+    inputs: Query<(Entity, &NodePropertyMarker), (Added<NodePropertyMarker>, With<EditableText>)>,
+    parents: Query<&ChildOf>,
+    cards: Query<(&NodeTypePath, &NodeProperties)>,
+    mut texts: Query<&mut EditableText>,
+    registry: NodeRegistry,
+) {
+    for (entity, marker) in &inputs {
+        let Some(card) = std::iter::once(entity)
+            .chain(parents.iter_ancestors(entity))
+            .find(|&candidate| cards.contains(candidate))
+        else {
+            continue;
+        };
+        let Ok((type_path, properties)) = cards.get(card) else {
+            continue;
+        };
+        let Some(node) = registry.get_descriptor(&type_path.0, &properties.0) else {
+            continue;
+        };
+        let Ok(value) = node.path::<String>(marker.0.as_str()) else {
+            continue;
+        };
+        if let Ok(mut text) = texts.get_mut(entity) {
+            *text = EditableText::new(value.clone());
+        }
+    }
+}
+
 /// Keeps a plain text field's reflected string property in sync with what's actually typed.
 /// `FeathersTextInput` emits no `ValueChange<String>` in this Bevy version -- typing only mutates
 /// its own `EditableText` buffer directly (see `widgets::variables::sync::sync_variable_text_values`

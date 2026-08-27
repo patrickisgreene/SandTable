@@ -10,7 +10,9 @@ use snd_file::{
 };
 use snd_graph::{NodeProperties, NodeRegistry};
 
-use crate::{edit::persistence::GraphWriter, interface::elements::node_card, nodes::Subgraph};
+use crate::{
+    edit::persistence::GraphWriter, interface::elements::node_card, nodes::subgraph::Subgraph,
+};
 
 pub struct AddNode {
     pub node: String,

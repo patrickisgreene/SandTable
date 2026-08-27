@@ -53,8 +53,8 @@ fn preview_slot() -> impl SceneList {
     bsn_list![
         (
             Node {
-                max_height: px(220),
-                min_height: px(48),
+                min_height: px(128),
+                min_width: px(128),
             }
             ImageNode::default()
             PreviewImageSlot

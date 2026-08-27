@@ -115,7 +115,6 @@ pub fn node_card(node: &dyn NodeSpec, id: snd_file::GraphNodeId, x: f32, y: f32)
             display: Display::Flex,
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::Stretch,
-            //width: px(224),
             border: UiRect::all(px(1)),
             border_radius: BorderRadius::all(px(CARD_CORNER_RADIUS)),
             position_type: PositionType::Absolute,

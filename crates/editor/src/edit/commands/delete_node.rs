@@ -15,7 +15,7 @@ use crate::{
         links::Links,
         persistence::{GraphWriter, resolve_graph_id},
     },
-    nodes::Subgraph,
+    nodes::subgraph::Subgraph,
 };
 
 /// Despawns `node` (a card entity) outright. Any link touching one of its ports is pruned
