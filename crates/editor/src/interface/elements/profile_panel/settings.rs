@@ -3,7 +3,12 @@
 //! `binding.*`-prefixed keybinding entries once that follow-up work lands, and listing exactly
 //! these settings is what keeps them out of this view without an explicit filter step.
 
-use bevy::{feathers::display::label_dim, prelude::*, text::EditableText, ui_widgets::ValueChange};
+use bevy::{
+    feathers::display::label_dim,
+    prelude::*,
+    text::{EditableText, TextEdit},
+    ui_widgets::ValueChange,
+};
 use smol_str::SmolStr;
 use snd_file::{
     RecordId, SndData,
@@ -126,7 +131,12 @@ pub(super) fn on_sensitivity_committed(
 /// Seeds a freshly-spawned numeric row's text field with its [`ProfileSettingSlot`]'s value --
 /// `type_input` has no initial-value prop, so this runs the moment the slot appears
 /// (`Added<ProfileSettingSlot>`, which only fires once the row's spawn commands have actually been
-/// applied) and overwrites the descendant `EditableText` directly.
+/// applied). Queues a select-all-then-insert edit on the descendant's existing `EditableText`
+/// rather than replacing the component outright -- replacing it rebuilds the inner
+/// `parley::PlainEditor` from scratch, resetting its layout generation counter, which can collide
+/// with the already-recorded `EditableTextGeneration` and cause `bevy_ui`'s
+/// `update_editable_text_layout` to skip rebuilding `TextLayoutInfo.glyphs` for the seeded text
+/// (see `node::properties::seed_text_property`, which hit this for marker-tagged node fields).
 pub(super) fn seed_numeric_slot_text(
     slots: Query<(Entity, &ProfileSettingSlot), Added<ProfileSettingSlot>>,
     children_of: Query<&Children>,
@@ -140,7 +150,8 @@ pub(super) fn seed_numeric_slot_text(
             continue;
         };
         if let Ok(mut text) = texts.get_mut(text_entity) {
-            *text = EditableText::new(slot.2.to_string());
+            text.queue_edit(TextEdit::SelectAll);
+            text.queue_edit(TextEdit::Insert(slot.2.to_string().into()));
         }
     }
 }

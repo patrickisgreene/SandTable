@@ -8,7 +8,7 @@ use bevy::{
         GetPath, ReflectRef,
         enums::{DynamicEnum, DynamicVariant},
     },
-    text::EditableText,
+    text::{EditableText, TextEdit},
     ui_widgets::ValueChange,
 };
 use smol_str::SmolStr;
@@ -375,10 +375,14 @@ pub(super) fn on_bool_property_changed(
 /// value -- `type_input_marked`'s `FeathersTextInput` has no initial-value prop (see
 /// `widgets::types::text_input`), so a fresh spawn (on load, or any [`respawn_card_body`]) starts
 /// empty regardless of what's actually stored. Runs once the marker's spawn commands are applied
-/// (`Added<NodePropertyMarker>`) and overwrites the descendant's `EditableText` directly, mirroring
-/// `profile_panel::settings::seed_numeric_slot_text`. Must run before [`sync_text_property`] in the
-/// same frame -- once seeded, that system's own `if *field == value` check naturally no-ops instead
-/// of reading the pre-seed empty buffer as a user edit.
+/// (`Added<NodePropertyMarker>`). Queues a select-all-then-insert edit on the descendant's
+/// existing `EditableText` rather than replacing the component outright -- replacing it rebuilds
+/// the inner `parley::PlainEditor` from scratch, resetting its layout generation counter, which
+/// can collide with the already-recorded `EditableTextGeneration` and cause `bevy_ui`'s
+/// `update_editable_text_layout` to skip rebuilding `TextLayoutInfo.glyphs` for the seeded text.
+/// Must run before [`sync_text_property`] in the same frame -- once seeded, that system's own
+/// `if *field == value` check naturally no-ops instead of reading the pre-seed empty buffer as a
+/// user edit.
 pub(super) fn seed_text_property(
     inputs: Query<(Entity, &NodePropertyMarker), (Added<NodePropertyMarker>, With<EditableText>)>,
     parents: Query<&ChildOf>,
@@ -403,7 +407,8 @@ pub(super) fn seed_text_property(
             continue;
         };
         if let Ok(mut text) = texts.get_mut(entity) {
-            *text = EditableText::new(value.clone());
+            text.queue_edit(TextEdit::SelectAll);
+            text.queue_edit(TextEdit::Insert(value.clone().into()));
         }
     }
 }
