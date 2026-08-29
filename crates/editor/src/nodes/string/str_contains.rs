@@ -4,7 +4,7 @@ use bevy::prelude::*;
 use smol_str::SmolStr;
 use snd_file::SndData;
 use snd_graph::{
-    CpuExecute, NodeSpec, PortDescriptor, PortDirection, Ports, ReflectCpuExecute, ReflectNodeSpec,
+    CpuExecute, NodeSpec, PortDescriptor, Ports, ReflectCpuExecute, ReflectNodeSpec,
     exec::{ExecutionError, PortValues, RuntimeValue, input},
     types::{PortType, Type},
 };
@@ -21,24 +21,15 @@ impl NodeSpec for StrContains {
         let mut output = BTreeMap::default();
         output.insert(
             "haystack".into(),
-            PortDescriptor {
-                ty:        PortType::exact(Type::String),
-                direction: PortDirection::Input,
-            },
+            PortDescriptor::input(PortType::exact(Type::String)),
         );
         output.insert(
             "needle".into(),
-            PortDescriptor {
-                ty:        PortType::exact(Type::String),
-                direction: PortDirection::Input,
-            },
+            PortDescriptor::input(PortType::exact(Type::String)),
         );
         output.insert(
             "output".into(),
-            PortDescriptor {
-                ty:        PortType::exact(Type::Bool),
-                direction: PortDirection::Output,
-            },
+            PortDescriptor::output(PortType::exact(Type::Bool)),
         );
         output
     }

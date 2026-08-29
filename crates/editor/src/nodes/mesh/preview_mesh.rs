@@ -10,8 +10,7 @@ use bevy::{
 };
 use smol_str::SmolStr;
 use snd_graph::{
-    NodeProperties, NodeSpec, NodeStyle, PortAnchor, PortDescriptor, PortDirection, Ports,
-    ReflectNodeSpec,
+    NodeProperties, NodeSpec, NodeStyle, PortAnchor, PortDescriptor, Ports, ReflectNodeSpec,
     exec::ExecutionState,
     types::{PortType, Type},
 };
@@ -46,10 +45,7 @@ impl NodeSpec for PreviewMesh {
         let mut ports = BTreeMap::default();
         ports.insert(
             "mesh".into(),
-            PortDescriptor {
-                ty:        PortType::exact(Type::Mesh),
-                direction: PortDirection::Input,
-            },
+            PortDescriptor::input(PortType::exact(Type::Mesh)),
         );
         ports
     }

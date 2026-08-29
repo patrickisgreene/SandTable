@@ -15,8 +15,9 @@ use snd_file::{
 use super::{
     EXECUTION_RECORD_ATTRIBUTE, ExecutionError, ExecutionRecord, ExecutionRunStatus,
     ExecutionState, NodeExecStatus, NodeExecutionResult, NodeRunStatus, PortValues, gpu,
+    port_defaults::fill_default_inputs,
 };
-use crate::{ExecutionKind, NodeProperties, NodeRegistry, NodeTypePath};
+use crate::{ExecutionKind, NodeProperties, NodeRegistry, NodeTypePath, PortDefaults};
 
 /// The in-flight run's own state -- populated wholesale by `editor::commands::RunTarget` (the
 /// compiled order, and the port-level wiring between nodes), then drained by [`dispatch_ready_nodes`]/
@@ -47,7 +48,7 @@ pub fn dispatch_ready_nodes(
     mut queue: ResMut<RunQueue>,
     mut state: ResMut<ExecutionState>,
     registry: NodeRegistry,
-    nodes: Query<(&NodeTypePath, &NodeProperties)>,
+    nodes: Query<(&NodeTypePath, &NodeProperties, &PortDefaults)>,
     asset_server: Res<AssetServer>,
     mut images: ResMut<Assets<Image>>,
 ) {
@@ -98,7 +99,7 @@ pub fn dispatch_ready_nodes(
             continue;
         }
 
-        let Ok((type_path, properties)) = nodes.get(node) else {
+        let Ok((type_path, properties, defaults)) = nodes.get(node) else {
             finish_node(
                 &mut queue,
                 &mut state,
@@ -114,6 +115,7 @@ pub fn dispatch_ready_nodes(
             finish_node(&mut queue, &mut state, node, Ok(PortValues::new()));
             continue;
         };
+        fill_default_inputs(&descriptor.ports(), defaults, &mut inputs);
 
         match descriptor.execution_kind() {
             ExecutionKind::Sync => {

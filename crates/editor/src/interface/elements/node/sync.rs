@@ -1,6 +1,6 @@
 use bevy::{ecs::hierarchy::ChildOf, prelude::*, window::PrimaryWindow};
 use snd_app::core::EditorCamera;
-use snd_graph::{PortAnchor, PortHomeRow};
+use snd_graph::{PortAnchor, PortHomeRow, PortValueGate, PortValueSlot};
 
 use super::NodeWorldPosition;
 
@@ -65,5 +65,30 @@ type PortsQuery<'w, 's, 'a> =
 pub(super) fn capture_port_home_row(mut commands: Commands, ports: PortsQuery) {
     for (port, parent) in &ports {
         commands.entity(port).insert(PortHomeRow(parent.parent()));
+    }
+}
+
+type PortValueSlotQuery<'w, 's, 'a> =
+    Query<'w, 's, (Entity, &'a ChildOf), (With<PortValueSlot>, Without<PortValueGate>)>;
+
+/// Tags every newly-spawned [`PortValueSlot`] with [`PortValueGate`] -- the [`PortAnchor`] socket
+/// it shares a `port_row` parent with -- so `editor::links::systems::port_value_visibility` can
+/// look up that socket's link state to decide whether to show or hide the slot. Same "can't
+/// record an `Entity` id that doesn't exist until the scene is spawned" reasoning as
+/// [`capture_port_home_row`].
+pub(super) fn capture_port_value_gate(
+    mut commands: Commands,
+    slots: PortValueSlotQuery,
+    children_of: Query<&Children>,
+    anchors: Query<(), With<PortAnchor>>,
+) {
+    for (slot, parent) in &slots {
+        let Ok(siblings) = children_of.get(parent.parent()) else {
+            continue;
+        };
+        let Some(socket) = siblings.iter().find(|&child| anchors.contains(child)) else {
+            continue;
+        };
+        commands.entity(slot).insert(PortValueGate(socket));
     }
 }

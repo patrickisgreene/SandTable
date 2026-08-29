@@ -75,10 +75,13 @@ pub fn revisions_panel() -> impl Scene {
                         ScrollArea
                         RevisionRowsContainer
                     ),
-                    @FeathersScrollbar {
-                        @target: #RevisionRowsScroll,
-                        @orientation: ControlOrientation::Vertical,
-                    }
+                    (
+                        @FeathersScrollbar {
+                            @target: #RevisionRowsScroll,
+                            @orientation: ControlOrientation::Vertical,
+                        }
+                        Node { min_width: px(8) }
+                    )
                 ]
             )
         ]

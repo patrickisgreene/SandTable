@@ -1,5 +1,5 @@
-//! The header pill's leftmost button: an independent "File" menu (Open/Link/Import/Quit are
-//! still no-ops beyond closing the menu; Save/Save As dispatch `editor::commands::EditorCommandsExt`).
+//! The header pill's leftmost button: an independent "File" menu (Link/Import/Quit are still
+//! no-ops beyond closing the menu; Open/Save/Save As dispatch `editor::commands::EditorCommandsExt`).
 //! Deliberately kept separate from
 //! [`super::ActivePanel`]'s tab system (see [`FileMenuOpen`]) -- it can be open at the same time
 //! as any of the other three panels, rather than replacing them, and closes itself when a
@@ -132,7 +132,7 @@ fn file_menu_panel() -> impl Scene {
             blur_radius: px(16),
         }]})
         Children [
-            file_menu_item("Open"),
+            open_menu_item(),
             file_menu_item("Link"),
             file_menu_item("Import"),
             save_menu_item(),
@@ -157,6 +157,15 @@ fn file_menu_item(caption: impl Into<String>) -> impl Scene {
             @caption: bsn! { Text(caption) ThemeTextColor(tokens::BUTTON_TEXT) ThemedText },
         }
         on(close_file_menu_on_item_click)
+    }
+}
+
+fn open_menu_item() -> impl Scene {
+    bsn! {
+        @FeathersMenuItem {
+            @caption: bsn! { Text("Open") ThemeTextColor(tokens::BUTTON_TEXT) ThemedText },
+        }
+        on(open_and_close_file_menu)
     }
 }
 
@@ -185,6 +194,15 @@ fn close_file_menu_on_backdrop_click(_click: On<Pointer<Click>>, mut open: ResMu
 }
 
 fn close_file_menu_on_item_click(_activate: On<Activate>, mut open: ResMut<FileMenuOpen>) {
+    open.0 = false;
+}
+
+fn open_and_close_file_menu(
+    _activate: On<Activate>,
+    mut commands: Commands,
+    mut open: ResMut<FileMenuOpen>,
+) {
+    commands.open_workspace_picker();
     open.0 = false;
 }
 

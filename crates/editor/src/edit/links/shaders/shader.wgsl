@@ -17,6 +17,11 @@ struct GpuLink {
     // "subway" step (Subway) -- which, per `params.x` below.
     control_a: vec2<f32>,
     control_b: vec2<f32>,
+    // Bezier-only card-clearance routing: default to `start`/`end` (no-op) when that side didn't
+    // need routing, else a point clear of that side's own card -- see `closest_on_bezier`'s docs.
+    // Always equal to `start`/`end` for Subway.
+    corner_a: vec2<f32>,
+    corner_b: vec2<f32>,
     // x: `start`'s card Entity::index() (as f32), y: `end`'s card index; -1.0 if that end has no
     // card (e.g. the drag preview's cursor end). Matched against `view.z` so a card's own quad
     // only draws links that actually touch it.
@@ -60,33 +65,51 @@ fn closest_on_segment(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>) -> vec3<f32> {
     return vec3<f32>(a + ab * t, t);
 }
 
-// The closest point on a polyline approximation of the cubic bezier to `p` (xy), and the curve
-// parameter t (0..1, for the gradient lerp) at that point (z). A closed-form closest-point-on-a-
-// cubic doesn't exist, so this samples the curve into BEZIER_SAMPLES segments and measures
-// distance to each *segment* -- not just to the sampled vertices, which leaves gaps wherever the
-// true curve passes closer to a pixel than either neighboring vertex does, breaking the line into
-// dots. At this link count (dozens, not thousands) the extra per-segment work is cheap enough.
+// The closest point on a Bezier link's routed path to `p` (xy), and the path parameter t (0..1,
+// weighted by each part's own length, for the gradient lerp) at that point (z). The path is up to
+// 3 segments: a short straight exit stub clearing the output side (`start -> corner_a`, on
+// `start`'s own row -- see `GpuLink.corner_a`'s docs), the cubic bezier through
+// `corner_a/control_a/control_b/corner_b` (sampled the same way the old single-cubic version was,
+// just from `corner_a`/`corner_b` rather than `start`/`end` directly), then the input-side mirror
+// entry stub (`corner_b -> end`). When neither end needed routing, `corner_a == start` and
+// `corner_b == end`, so both stubs collapse to zero length and this reduces to exactly the old
+// plain single-cubic closest-point query.
 fn closest_on_bezier(link: GpuLink, p: vec2<f32>) -> vec3<f32> {
-    var prev = link.start;
-    var prev_t = 0.0;
-    var best_point = link.start;
-    var best_t = 0.0;
-    var best_dist = distance(p, link.start);
+    let len_1 = distance(link.start, link.corner_a);
+    let len_3 = distance(link.corner_b, link.end);
+    let len_2 = max(distance(link.corner_a, link.corner_b), 1e-4);
+    let total = max(len_1 + len_2 + len_3, 1e-4);
+    let t1 = len_1 / total;
+    let t2 = (len_1 + len_2) / total;
 
+    let seg1 = closest_on_segment(p, link.start, link.corner_a);
+    var best_point = seg1.xy;
+    var best_t = seg1.z * t1;
+    var best_dist = distance(p, seg1.xy);
+
+    var prev = link.corner_a;
+    var prev_t = 0.0;
     for (var i = 1u; i <= BEZIER_SAMPLES; i++) {
         let t = f32(i) / f32(BEZIER_SAMPLES);
-        let curr = bezier_point(link.start, link.control_a, link.control_b, link.end, t);
+        let curr = bezier_point(link.corner_a, link.control_a, link.control_b, link.corner_b, t);
 
         let on_segment = closest_on_segment(p, prev, curr);
         let d = distance(p, on_segment.xy);
         if d < best_dist {
             best_dist = d;
             best_point = on_segment.xy;
-            best_t = mix(prev_t, t, on_segment.z);
+            best_t = t1 + mix(prev_t, t, on_segment.z) * (t2 - t1);
         }
 
         prev = curr;
         prev_t = t;
+    }
+
+    let seg3 = closest_on_segment(p, link.corner_b, link.end);
+    let d3 = distance(p, seg3.xy);
+    if d3 < best_dist {
+        best_point = seg3.xy;
+        best_t = t2 + seg3.z * (1.0 - t2);
     }
 
     return vec3<f32>(best_point, best_t);

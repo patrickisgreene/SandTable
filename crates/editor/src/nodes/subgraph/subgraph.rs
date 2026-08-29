@@ -11,9 +11,7 @@ use bevy::{
 };
 use smol_str::SmolStr;
 use snd_file::GraphNodeId;
-use snd_graph::{
-    NodeGraphId, NodeSpec, NodeStyle, PortDescriptor, PortDirection, Ports, ReflectNodeSpec,
-};
+use snd_graph::{NodeGraphId, NodeSpec, NodeStyle, PortDescriptor, Ports, ReflectNodeSpec};
 
 use crate::{edit::commands::EditorCommandsExt, elements::variables::VariableType};
 
@@ -61,22 +59,10 @@ impl NodeSpec for Subgraph {
     fn ports(&self) -> Ports {
         let mut ports = BTreeMap::new();
         for (name, ty) in &self.inputs {
-            ports.insert(
-                name.clone(),
-                PortDescriptor {
-                    ty:        ty.as_type(),
-                    direction: PortDirection::Input,
-                },
-            );
+            ports.insert(name.clone(), PortDescriptor::input(ty.as_type()));
         }
         for (name, ty) in &self.outputs {
-            ports.insert(
-                name.clone(),
-                PortDescriptor {
-                    ty:        ty.as_type(),
-                    direction: PortDirection::Output,
-                },
-            );
+            ports.insert(name.clone(), PortDescriptor::output(ty.as_type()));
         }
         ports
     }

@@ -25,6 +25,7 @@ pub use graph_writer::GraphWriter;
 pub use profile_writer::ProfileWriter;
 pub use properties_writer::PropertiesWriter;
 pub use save::{attempt_save, open_save_as_panel};
+pub(crate) use save::{attempt_save_unchecked, open_save_as_panel_with, proceed_after_save};
 use snd_app::{
     RunningState,
     core::{

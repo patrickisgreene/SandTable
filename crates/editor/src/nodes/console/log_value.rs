@@ -2,8 +2,7 @@ use std::collections::BTreeMap;
 
 use bevy::prelude::*;
 use snd_graph::{
-    CpuExecute, NodeSpec, NodeStyle, PortDescriptor, PortDirection, Ports, ReflectCpuExecute,
-    ReflectNodeSpec,
+    CpuExecute, NodeSpec, NodeStyle, PortDescriptor, Ports, ReflectCpuExecute, ReflectNodeSpec,
     exec::{ExecutionError, PortValues, RuntimeValue, input},
     types::PortType,
 };
@@ -24,20 +23,8 @@ impl NodeSpec for LogValue {
 
     fn ports(&self) -> Ports {
         let mut output = BTreeMap::default();
-        output.insert(
-            "input".into(),
-            PortDescriptor {
-                ty:        PortType::any(),
-                direction: PortDirection::Input,
-            },
-        );
-        output.insert(
-            "output".into(),
-            PortDescriptor {
-                ty:        PortType::any(),
-                direction: PortDirection::Output,
-            },
-        );
+        output.insert("input".into(), PortDescriptor::input(PortType::any()));
+        output.insert("output".into(), PortDescriptor::output(PortType::any()));
         output
     }
 }

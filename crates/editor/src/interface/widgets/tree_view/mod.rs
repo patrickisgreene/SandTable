@@ -6,6 +6,9 @@
 
 mod collapse;
 mod plugin;
+mod select;
+
+use std::path::PathBuf;
 
 use bevy::{
     feathers::{
@@ -17,16 +20,26 @@ use bevy::{
 };
 pub(crate) use collapse::{collapse_tree_row, toggle_row_on_click};
 pub use plugin::*;
+pub(crate) use select::select_tree_row;
 
-/// One entry in a tree hierarchy: a label, a color, a set of tags, and nested children.
-/// Consumers build their own `TreeEntry` trees from whatever source of truth they have; this
-/// widget only knows how to lay them out.
+/// One entry in a tree hierarchy: a label, a color, a filesystem path, a set of tags, and nested
+/// children. Consumers build their own `TreeEntry` trees from whatever source of truth they have;
+/// this widget only knows how to lay them out.
 pub struct TreeEntry {
     pub label:    String,
     pub color:    Color,
+    pub path:     PathBuf,
     pub tags:     Vec<&'static str>,
     pub children: Vec<TreeEntry>,
 }
+
+/// Marks a leaf row's `@FeathersListRow` entity with the path it represents, present only when
+/// the row was built with `selectable: true` (see [`select_tree_row`]). At most one row is
+/// `Selected` app-wide at a time -- only one dialog can be open, per `RunningState::Dialog` -- so
+/// consumers read the current pick with a plain global query, `Query<&TreeRowPath, With<Selected>>`,
+/// the same "globally-unique marker" idiom `file_browser::FileBrowserNameInput` already uses.
+#[derive(Component, Default, Clone)]
+pub struct TreeRowPath(pub PathBuf);
 
 /// Walks `entries` collecting every tag in use, for building a tag-filter bar alongside the tree.
 pub fn collect_tags(entries: &[TreeEntry], out: &mut Vec<&'static str>) {
@@ -46,11 +59,12 @@ pub struct TreeRowTags(pub Vec<&'static str>);
 pub(crate) struct TreeChildren;
 
 /// A scroll box containing just the tree body -- no search bar or tag filter bar. Callers like
-/// the file browser own those and wrap this.
-pub fn tree_view(entries: Vec<TreeEntry>) -> impl Scene {
+/// the file browser own those and wrap this. `selectable` controls whether leaf rows pick up
+/// [`select_tree_row`] (folders always stay expand/collapse-only, selectable or not).
+pub fn tree_view(entries: Vec<TreeEntry>, selectable: bool) -> impl Scene {
     let rows: Vec<_> = entries
         .into_iter()
-        .map(|entry| tree_row(entry, 0))
+        .map(|entry| tree_row(entry, 0, selectable))
         .collect();
 
     scroll_box(rows)
@@ -79,24 +93,30 @@ pub(crate) fn scroll_box(rows: Vec<Box<dyn SceneList>>) -> impl Scene {
                 ScrollArea
                 Children [ { rows } ]
             ),
-            @FeathersScrollbar {
-                @target: #TreeScrollContent,
-                @orientation: ControlOrientation::Vertical,
-            }
+            (
+                @FeathersScrollbar {
+                    @target: #TreeScrollContent,
+                    @orientation: ControlOrientation::Vertical,
+                }
+                Node { min_width: px(8) }
+            )
         ]
     }
 }
 
 /// One entry: an expand toggle (if it has children), a color dot, the label, and its tags --
-/// followed by its (collapsible) children, indented one step further.
-fn tree_row(entry: TreeEntry, depth: usize) -> Box<dyn SceneList> {
+/// followed by its (collapsible) children, indented one step further. `selectable` only takes
+/// effect on leaf rows (`has_children == false`) -- folders stay expand/collapse-only either way.
+fn tree_row(entry: TreeEntry, depth: usize, selectable: bool) -> Box<dyn SceneList> {
     let TreeEntry {
         label: name,
         color,
+        path,
         tags,
         children,
     } = entry;
     let has_children = !children.is_empty();
+    let is_selectable_leaf = selectable && !has_children;
     let indent = px(6.0 + depth as f32 * 16.0);
     let tag_text = tags.join(" \u{b7} ");
 
@@ -108,7 +128,7 @@ fn tree_row(entry: TreeEntry, depth: usize) -> Box<dyn SceneList> {
 
     let child_rows: Vec<Box<dyn SceneList>> = children
         .into_iter()
-        .map(|child| tree_row(child, depth + 1))
+        .map(|child| tree_row(child, depth + 1, selectable))
         .collect();
     let children_container: Box<dyn SceneList> = if has_children {
         Box::new(bsn_list![(
@@ -123,6 +143,57 @@ fn tree_row(entry: TreeEntry, depth: usize) -> Box<dyn SceneList> {
         Box::new(bsn_list![])
     };
 
+    let row_children: Box<dyn SceneList> = Box::new(bsn_list![
+        { toggle },
+        (
+            Node {
+                width: px(8),
+                height: px(8),
+                flex_shrink: 0.0,
+                border_radius: BorderRadius::all(px(4)),
+            }
+            BackgroundColor({color})
+        ),
+        label(name),
+        label_dim(tag_text),
+    ]);
+
+    let header: Box<dyn SceneList> = if is_selectable_leaf {
+        Box::new(bsn_list![(
+            @FeathersListRow
+            Node {
+                column_gap: px(6),
+                padding: UiRect {
+                    left: indent,
+                    top: px(3),
+                    bottom: px(3),
+                    right: px(6),
+                },
+                border_radius: BorderRadius::all(px(4)),
+            }
+            TreeRowPath({path})
+            on(toggle_row_on_click)
+            on(select_tree_row)
+            Children [ { row_children } ]
+        )])
+    } else {
+        Box::new(bsn_list![(
+            @FeathersListRow
+            Node {
+                column_gap: px(6),
+                padding: UiRect {
+                    left: indent,
+                    top: px(3),
+                    bottom: px(3),
+                    right: px(6),
+                },
+                border_radius: BorderRadius::all(px(4)),
+            }
+            on(toggle_row_on_click)
+            Children [ { row_children } ]
+        )])
+    };
+
     Box::new(bsn_list![(
         Node {
             display: Display::Flex,
@@ -130,34 +201,7 @@ fn tree_row(entry: TreeEntry, depth: usize) -> Box<dyn SceneList> {
         }
         TreeRowTags(tags)
         Children [
-            (
-                @FeathersListRow
-                Node {
-                    column_gap: px(6),
-                    padding: UiRect {
-                        left: indent,
-                        top: px(3),
-                        bottom: px(3),
-                        right: px(6),
-                    },
-                    border_radius: BorderRadius::all(px(4)),
-                }
-                on(toggle_row_on_click)
-                Children [
-                    { toggle },
-                    (
-                        Node {
-                            width: px(8),
-                            height: px(8),
-                            flex_shrink: 0.0,
-                            border_radius: BorderRadius::all(px(4)),
-                        }
-                        BackgroundColor({color})
-                    ),
-                    label(name),
-                    label_dim(tag_text),
-                ]
-            ),
+            { header },
             { children_container }
         ]
     )])

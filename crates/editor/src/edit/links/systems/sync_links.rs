@@ -7,9 +7,15 @@ use snd_graph::{
     types::{ConversionResult, ConversionRules, PortType},
 };
 
+use super::card_screen_rect;
 use crate::edit::links::{
     GpuLink, Link, LinkCurve, LinkDragState, Links, LinksBackground, LinksMaterial,
 };
+
+/// Minimum clearance a routed corner (see [`gpu_link`]'s docs) keeps past a card's edge, in
+/// physical px -- enough to clear the card's own border and breathe a little, in line with other
+/// spacing constants in this module tree (`SNAP_RADIUS_PX`, `PORT_OVERLAY_WIDTH`).
+const CARD_CLEARANCE: f32 = 24.0;
 
 /// Rebuilds the shared `LinksMaterial` storage buffer every frame from: every surviving
 /// [`Link`] (dead ones -- endpoints despawned by a property-driven body respawn, or the card
@@ -31,6 +37,7 @@ pub fn sync_links_view(
     ports: Query<(&PortAnchor, &UiGlobalTransform)>,
     parents: Query<&ChildOf>,
     cards: Query<(&NodeTypePath, &NodeProperties)>,
+    card_geometry: Query<(&ComputedNode, &UiGlobalTransform)>,
     registry: NodeRegistry,
     conversion_registry: ConversionRegistry,
     window: Query<&Window, With<PrimaryWindow>>,
@@ -48,6 +55,7 @@ pub fn sync_links_view(
                 &ports,
                 &parents,
                 &cards,
+                &card_geometry,
                 &registry,
                 conversion_registry.rules(),
             )
@@ -105,6 +113,8 @@ pub fn sync_links_view(
         gpu_links.push(gpu_link(
             start,
             end,
+            card_rect(start_card, &card_geometry),
+            card_rect(end_card, &card_geometry),
             card_index(start_card),
             card_index(end_card),
             start_color,
@@ -170,11 +180,25 @@ fn resolve_card(
 /// (e.g. the drag preview's cursor end, before it has a candidate).
 fn card_index(card: Option<Entity>) -> f32 { card.map_or(-1.0, |card| card.index().index() as f32) }
 
+/// `card`'s on-screen bounding rect, if it has one -- used by [`gpu_link`] to keep a Bezier
+/// link's routing clear of the cards it actually connects. `None` for a drag preview's cursor
+/// end (no card yet) or, defensively, if the card's own `ComputedNode`/`UiGlobalTransform` isn't
+/// available the same frame (shouldn't happen for a real card, but `gpu_link` degrades to
+/// today's plain single-cubic behavior for that side rather than panicking).
+fn card_rect(
+    card: Option<Entity>,
+    card_geometry: &Query<(&ComputedNode, &UiGlobalTransform)>,
+) -> Option<Rect> {
+    let (node, transform) = card_geometry.get(card?).ok()?;
+    Some(card_screen_rect(transform, node))
+}
+
 fn build_gpu_link(
     link: Link,
     ports: &Query<(&PortAnchor, &UiGlobalTransform)>,
     parents: &Query<&ChildOf>,
     cards: &Query<(&NodeTypePath, &NodeProperties)>,
+    card_geometry: &Query<(&ComputedNode, &UiGlobalTransform)>,
     registry: &NodeRegistry,
     conversion: &ConversionRules,
 ) -> Option<GpuLink> {
@@ -227,6 +251,8 @@ fn build_gpu_link(
     Some(gpu_link(
         from_transform.translation,
         to_transform.translation,
+        card_rect(Some(from_card), card_geometry),
+        card_rect(Some(dest_card), card_geometry),
         card_index(Some(from_card)),
         card_index(Some(dest_card)),
         start_color,
@@ -262,15 +288,57 @@ fn colors_for(
     }
 }
 
+/// Where a [`LinkCurve::Bezier`] link's curved middle segment should begin on the *output* side:
+/// `start` itself when `other` (the input end) is already clear to this card's right, matching
+/// today's plain single-cubic case, or a point on `start`'s own row, just past `own_card`'s right
+/// edge, when `other`'s x hasn't cleared `own_card` -- so [`gpu_link`] can add a short straight
+/// stub from `start` out to this point (a clean "leave the card, then curve" exit) instead of
+/// letting the curve itself try to thread past the card's own header/body to reach `other`.
+///
+/// Deliberately stays on `start`'s row rather than also detouring past `own_card`'s top/bottom
+/// edge -- that guaranteed clearance for any card size, but produced a visibly janky double-bend
+/// (a diagonal cut across the canvas, then a sharp corner right at the card) for anything but the
+/// simplest geometry. Staying on-row keeps the exit stub short and the curve smooth; it's a
+/// practical improvement over the plain single-cubic case rather than an ironclad guarantee for
+/// every possible card size/aspect ratio.
+fn start_side_corner(start: Vec2, other: Vec2, own_card: Option<Rect>) -> Vec2 {
+    let Some(rect) = own_card else { return start };
+    if other.x > rect.max.x {
+        return start;
+    }
+    Vec2::new(rect.max.x + CARD_CLEARANCE, start.y)
+}
+
+/// The input-side mirror of [`start_side_corner`]: a point on `end`'s own row, just past
+/// `own_card`'s *left* edge, used when `other` (the output end) hasn't already cleared this card
+/// to its left. See [`start_side_corner`]'s docs for why this stays on-row rather than also
+/// detouring past the card's top/bottom edge.
+fn end_side_corner(end: Vec2, other: Vec2, own_card: Option<Rect>) -> Vec2 {
+    let Some(rect) = own_card else { return end };
+    if other.x < rect.min.x {
+        return end;
+    }
+    Vec2::new(rect.min.x - CARD_CLEARANCE, end.y)
+}
+
 /// `start`/`end` must always be (output socket, input socket) in that order -- for
 /// [`LinkCurve::Bezier`], `start`'s handle always extends rightward and `end`'s always leftward,
 /// matching where an output/input socket actually sits on a card (see `port_row`/`port_socket`)
 /// regardless of the two points' actual relative screen position. Both call sites (a completed
 /// [`Link`], already normalized this way at creation; the in-progress drag preview, normalized
 /// against `origin_direction` right before calling this) rely on that ordering.
+///
+/// `start_card_rect`/`end_card_rect` are each end's *own* owning card's on-screen bounds (`None`
+/// if unknown, e.g. the drag preview's cursor end before it has a candidate) -- used only for
+/// `LinkCurve::Bezier`, to route `corner_a`/`corner_b` (see [`start_side_corner`]/
+/// [`end_side_corner`]) around whichever of the two cards the direct path would otherwise cut
+/// through. `LinkCurve::Subway` ignores them; its rectilinear step is unrelated to this routing
+/// (see [`LinkCurve`]'s docs -- it's still unaware of any card it might cross).
 fn gpu_link(
     start: Vec2,
     end: Vec2,
+    start_card_rect: Option<Rect>,
+    end_card_rect: Option<Rect>,
     from_card: f32,
     to_card: f32,
     start_color: LinearRgba,
@@ -281,15 +349,29 @@ fn gpu_link(
     // `control_a`/`control_b` mean different things depending on `curve` (see its docs): cubic
     // bezier handles for `Bezier`, or the two corners of a horizontal/vertical/horizontal
     // "subway" step for `Subway` -- the shader picks which interpretation to use from
-    // `params.x` (this same `curve`, encoded below).
-    let (control_a, control_b) = match curve {
+    // `params.x` (this same `curve`, encoded below). `corner_a`/`corner_b` (see `GpuLink`'s docs)
+    // default to `start`/`end` -- a no-op for the shader's routed-path sampling -- for `Subway`
+    // and for a `Bezier` link that doesn't need routing.
+    let (control_a, control_b, corner_a, corner_b) = match curve {
         LinkCurve::Bezier => {
-            let offset = ((end.x - start.x).abs() * 0.5).clamp(40.0, 200.0);
-            (start + Vec2::new(offset, 0.0), end - Vec2::new(offset, 0.0))
+            let corner_a = start_side_corner(start, end, start_card_rect);
+            let corner_b = end_side_corner(end, start, end_card_rect);
+            let offset = ((corner_b.x - corner_a.x).abs() * 0.5).clamp(40.0, 200.0);
+            (
+                corner_a + Vec2::new(offset, 0.0),
+                corner_b - Vec2::new(offset, 0.0),
+                corner_a,
+                corner_b,
+            )
         },
         LinkCurve::Subway => {
             let mid_x = (start.x + end.x) * 0.5;
-            (Vec2::new(mid_x, start.y), Vec2::new(mid_x, end.y))
+            (
+                Vec2::new(mid_x, start.y),
+                Vec2::new(mid_x, end.y),
+                start,
+                end,
+            )
         },
     };
     GpuLink {
@@ -297,6 +379,8 @@ fn gpu_link(
         end,
         control_a,
         control_b,
+        corner_a,
+        corner_b,
         owner_cards: Vec2::new(from_card, to_card),
         start_color,
         end_color,

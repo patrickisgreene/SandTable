@@ -321,5 +321,6 @@ fn handle_run_click(
         },
         RunningState::Executing => commands.stop_execution(),
         RunningState::Trace { .. } => commands.return_to_edit(),
+        RunningState::Dialog(_) => {},
     }
 }

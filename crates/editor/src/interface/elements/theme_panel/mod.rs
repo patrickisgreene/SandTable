@@ -95,10 +95,13 @@ pub fn theme_panel() -> impl Scene {
                         ScrollArea
                         ThemeColorRowsContainer
                     ),
-                    @FeathersScrollbar {
-                        @target: #ThemeColorRowsScroll,
-                        @orientation: ControlOrientation::Vertical,
-                    }
+                    (
+                        @FeathersScrollbar {
+                            @target: #ThemeColorRowsScroll,
+                            @orientation: ControlOrientation::Vertical,
+                        }
+                        Node { min_width: px(8) }
+                    )
                 ]
             ),
         ]

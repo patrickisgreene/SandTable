@@ -1,6 +1,6 @@
 use bevy::{feathers::display::label, prelude::*};
 use smol_str::SmolStr;
-use snd_graph::{NodeSpec, NodeStyle, PortDescriptor, PortDirection, Ports, ReflectNodeSpec};
+use snd_graph::{NodeSpec, NodeStyle, PortDescriptor, Ports, ReflectNodeSpec};
 
 use crate::{
     elements::{NodePropertyMarker, variables::VariableType},
@@ -45,13 +45,7 @@ impl NodeSpec for SubgraphInput {
     fn ports(&self) -> Ports {
         let mut ports = Ports::default();
         if !self.name.is_empty() {
-            ports.insert(
-                self.name.clone(),
-                PortDescriptor {
-                    ty:        self.ty.as_type(),
-                    direction: PortDirection::Output,
-                },
-            );
+            ports.insert(self.name.clone(), PortDescriptor::output(self.ty.as_type()));
         }
         ports
     }

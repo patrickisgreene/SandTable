@@ -3,19 +3,27 @@ mod delete_node;
 mod duplicate_node;
 mod enter_subgraph;
 mod exit_to_root;
+mod finish_save_as;
 mod load_viewed_graph;
+mod open_file_picker;
 mod open_node_context_menu;
 mod open_save_as_panel;
+mod open_unsaved_changes_dialog;
+mod open_workspace;
+mod open_workspace_picker;
 mod pick_node;
+mod proceed_pending_action;
 mod pull_target;
 mod push_target;
 mod resolve_save_conflict;
 mod return_to_edit;
 mod run_target;
+mod save_then_proceed;
 mod save_workspace;
 mod save_workspace_as;
 mod stop_execution;
 mod subgraph_support;
+mod write_path_field;
 
 use std::path::PathBuf;
 
@@ -25,21 +33,30 @@ pub use delete_node::*;
 pub use duplicate_node::*;
 pub use enter_subgraph::*;
 pub use exit_to_root::*;
+pub use finish_save_as::*;
 pub use load_viewed_graph::*;
+pub use open_file_picker::*;
 pub use open_node_context_menu::*;
 pub use open_save_as_panel::*;
+pub use open_unsaved_changes_dialog::*;
+pub use open_workspace::*;
+pub use open_workspace_picker::*;
 pub use pick_node::*;
+pub use proceed_pending_action::*;
 pub use pull_target::*;
 pub use push_target::*;
 pub use resolve_save_conflict::*;
 pub use return_to_edit::*;
 pub use run_target::*;
+pub use save_then_proceed::*;
 pub use save_workspace::*;
 pub use save_workspace_as::*;
 use snd_file::ConflictResolution;
 pub use stop_execution::*;
+pub use write_path_field::*;
 
 use super::persistence::ConflictTarget;
+use crate::widgets::DialogActionKind;
 
 pub trait EditorCommandsExt {
     fn pick_node(&mut self, position: Vec2);
@@ -58,6 +75,14 @@ pub trait EditorCommandsExt {
     fn save_workspace_as(&mut self, path: PathBuf);
     fn open_save_as_panel(&mut self);
     fn resolve_save_conflict(&mut self, target: ConflictTarget, resolution: ConflictResolution);
+    fn open_workspace_picker(&mut self);
+    fn open_file_picker(
+        &mut self,
+        dir: PathBuf,
+        action: DialogActionKind,
+        confirm_label: &'static str,
+        extensions: Option<&'static [&'static str]>,
+    );
 }
 
 impl<'w, 's> EditorCommandsExt for Commands<'w, 's> {
@@ -95,5 +120,22 @@ impl<'w, 's> EditorCommandsExt for Commands<'w, 's> {
 
     fn resolve_save_conflict(&mut self, target: ConflictTarget, resolution: ConflictResolution) {
         self.queue(ResolveSaveConflict { target, resolution })
+    }
+
+    fn open_workspace_picker(&mut self) { self.queue(OpenWorkspacePicker) }
+
+    fn open_file_picker(
+        &mut self,
+        dir: PathBuf,
+        action: DialogActionKind,
+        confirm_label: &'static str,
+        extensions: Option<&'static [&'static str]>,
+    ) {
+        self.queue(OpenFilePicker {
+            dir,
+            action,
+            confirm_label,
+            extensions,
+        })
     }
 }

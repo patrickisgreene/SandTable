@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use bevy::prelude::*;
 use smol_str::SmolStr;
+use snd_file::SndData;
 
 use crate::types::{PortType, TypeConstraint};
 
@@ -10,6 +11,22 @@ pub type Ports = BTreeMap<SmolStr, PortDescriptor>;
 pub struct PortDescriptor {
     pub ty:        PortType,
     pub direction: PortDirection,
+}
+
+impl PortDescriptor {
+    pub fn output(ty: PortType) -> Self {
+        Self {
+            ty,
+            direction: PortDirection::Output,
+        }
+    }
+
+    pub fn input(ty: PortType) -> Self {
+        Self {
+            ty,
+            direction: PortDirection::Input,
+        }
+    }
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -37,6 +54,32 @@ pub struct PortAnchor {
 /// its `NodeBody` (and, without this move, the port along with it) is hidden.
 #[derive(Component, Clone, Copy)]
 pub struct PortHomeRow(pub Entity);
+
+/// Marks a port row's inline unlinked-value widget wrapper (see `widgets::node::port_row`) --
+/// spawned only for an `Input` port whose type is [`Type::is_literal`](crate::types::Type::is_literal).
+/// Its `Display` is toggled by `editor::links::systems::port_value_visibility` based on
+/// [`PortValueGate`] once that's captured.
+#[derive(Component, Clone, Default)]
+pub struct PortValueSlot;
+
+/// A [`PortValueSlot`]'s sibling port socket -- captured once, shortly after spawn (see
+/// `widgets::node::sync::capture_port_value_gate`), the same way [`PortHomeRow`] captures a
+/// socket's own home row. `editor::links::systems::port_value_visibility` reads this to know
+/// which socket's link state should hide/show this slot.
+#[derive(Component, Clone, Copy)]
+pub struct PortValueGate(pub Entity);
+
+/// A card's per-port literal values -- the live, in-ECS mirror of that node's `port_default:*`
+/// [`node_meta`](super::node_meta_string) entries (see `node::port_default_key`/
+/// `node::port_defaults_from_meta`), keyed by bare port name. Backs the inline value editor
+/// [`PortValueSlot`] shows for an unlinked, literal-typed `Input` port -- both what seeds its
+/// displayed value (`widgets::node::seed_port_default_*`) and what
+/// `exec::port_defaults::fill_default_inputs` feeds into execution when nothing is linked.
+/// Deliberately independent of the node's own reflected struct fields (unlike `NodeProperties`):
+/// a port's literal has to exist for *any* node with a literal-typed input port, whether or not
+/// that node's author declared a matching field for it.
+#[derive(Component, Clone, Default)]
+pub struct PortDefaults(pub BTreeMap<SmolStr, SndData>);
 
 /// A port's color dot comes from its underlying type -- `Any` is always white, an exact type uses
 /// its own color, and `AnyOf`/`Category` (neither exercised by any node today) fall back to their

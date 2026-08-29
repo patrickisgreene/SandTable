@@ -1,11 +1,10 @@
 use std::collections::BTreeMap;
 
-use bevy::{feathers::display::label, prelude::*};
+use bevy::{feathers::display::label_small, prelude::*};
 use derive_more::Display;
 use snd_file::SndData;
 use snd_graph::{
-    CpuExecute, NodeSpec, NodeStyle, PortDescriptor, PortDirection, ReflectCpuExecute,
-    ReflectNodeSpec,
+    CpuExecute, NodeSpec, NodeStyle, PortDescriptor, ReflectCpuExecute, ReflectNodeSpec,
     exec::{ExecutionError, PortValues, RuntimeValue},
     types::{PortType, Type},
 };
@@ -92,10 +91,7 @@ impl NodeSpec for Constant {
 
         ports.insert(
             "output".into(),
-            PortDescriptor {
-                ty:        PortType::exact(self.kind.as_type()),
-                direction: PortDirection::Output,
-            },
+            PortDescriptor::output(PortType::exact(self.kind.as_type())),
         );
 
         ports
@@ -103,16 +99,20 @@ impl NodeSpec for Constant {
 }
 
 fn header(item: ConstantKind) -> impl SceneList {
+    // No explicit `width` -- this card has no sized ECS ancestor to bound a `Val::Percent`
+    // against, so one here would resolve against the full window/canvas size instead of this
+    // row's own content (see `nodes::shape_constant::shape_row`'s own doc comment for the full
+    // mechanism). `justify_content`/`align_content: SpaceBetween` went with it -- both were only
+    // ever pushing content to the two ends of that now-gone full-width row.
     bsn_list![
         (
             Node {
-                width: percent(100),
                 flex_direction: FlexDirection::Row,
-                justify_content: JustifyContent::SpaceBetween,
-                align_content: AlignContent::SpaceBetween
+                column_gap: px(8),
+                align_items: AlignItems::Center,
             }
             Children [
-                label("type"),
+                label_small("type"),
                 (
                     enum_select(item)
                     NodePropertyMarker({smol_str::SmolStr::new_static("kind")})

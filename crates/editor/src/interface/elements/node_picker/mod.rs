@@ -61,6 +61,8 @@ pub fn node_picker(nodes: Vec<Box<dyn NodeSpec>>) -> impl Scene {
             flex_direction: FlexDirection::Column,
             row_gap: px(10),
             width: px(420),
+            min_height: px(160),
+            max_height: px(360),
             padding: px(10),
             border: UiRect::all(px(1)),
             border_radius: BorderRadius::all(px(10)),

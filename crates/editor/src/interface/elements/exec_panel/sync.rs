@@ -121,6 +121,7 @@ pub(super) fn sync_panel_running_state(
             };
             (border, ButtonVariant::Normal, EDIT_ICON)
         },
+        RunningState::Dialog(_) => return,
     };
 
     if let Ok(mut bc) = exec_pill.single_mut() {

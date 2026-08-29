@@ -1,10 +1,12 @@
 use bevy::{
     feathers::{
+        constants::{fonts, size},
         controls::{FeathersMenu, FeathersMenuButton, FeathersMenuItem, FeathersMenuPopup},
         theme::{ThemeTextColor, ThemedText},
         tokens,
     },
     prelude::*,
+    text::{FontSourceTemplate, FontWeight, TextFont},
 };
 use strum::IntoEnumIterator;
 
@@ -29,11 +31,16 @@ where
 
     bsn! {
         @FeathersMenu
-        Node { width: px(160) }
+        Node { width: auto() }
         Children [
             @FeathersMenuButton {
                 @caption: bsn! {
                     Text(initial_label)
+                    TextFont {
+                        font: FontSourceTemplate::Handle(fonts::REGULAR),
+                        font_size: size::EXTRA_SMALL_FONT,
+                        weight: FontWeight::NORMAL,
+                    }
                     ThemedText
                     ThemeTextColor(tokens::TEXT_INPUT_TEXT)
                     EnumSelectLabel
@@ -51,7 +58,16 @@ pub fn enum_menu_item<E: std::fmt::Display>(variant: E) -> impl Scene {
 
     bsn! {
         @FeathersMenuItem {
-            @caption: bsn! { Text(label) ThemeTextColor(tokens::BUTTON_TEXT) ThemedText },
+            @caption: bsn! {
+                Text(label)
+                ThemeTextColor(tokens::BUTTON_TEXT)
+                ThemedText
+                TextFont {
+                    font: FontSourceTemplate::Handle(fonts::REGULAR),
+                    font_size: size::EXTRA_SMALL_FONT,
+                    weight: FontWeight::NORMAL,
+                }
+            },
         }
         EnumSelectItem(item_label)
         on(selected::on_enum_item_selected)

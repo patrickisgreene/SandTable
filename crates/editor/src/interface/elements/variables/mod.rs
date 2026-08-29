@@ -98,10 +98,13 @@ pub fn variables_panel() -> impl Scene {
                         ScrollArea
                         VariableRowsContainer
                     ),
-                    @FeathersScrollbar {
-                        @target: #VariableRowsScroll,
-                        @orientation: ControlOrientation::Vertical,
-                    }
+                    (
+                        @FeathersScrollbar {
+                            @target: #VariableRowsScroll,
+                            @orientation: ControlOrientation::Vertical,
+                        }
+                        Node { min_width: px(8) }
+                    )
                 ]
             )
         ]

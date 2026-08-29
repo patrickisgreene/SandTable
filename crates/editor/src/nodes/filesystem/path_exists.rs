@@ -4,7 +4,7 @@ use bevy::prelude::*;
 use smol_str::SmolStr;
 use snd_file::SndData;
 use snd_graph::{
-    CpuExecute, NodeSpec, PortDescriptor, PortDirection, Ports, ReflectCpuExecute, ReflectNodeSpec,
+    CpuExecute, NodeSpec, PortDescriptor, Ports, ReflectCpuExecute, ReflectNodeSpec,
     exec::{ExecutionError, PortValues, RuntimeValue, input},
     types::{PortType, Type},
 };
@@ -21,17 +21,11 @@ impl NodeSpec for PathExists {
         let mut output = BTreeMap::default();
         output.insert(
             "path".into(),
-            PortDescriptor {
-                ty:        PortType::exact(Type::Path),
-                direction: PortDirection::Input,
-            },
+            PortDescriptor::input(PortType::exact(Type::Path)),
         );
         output.insert(
             "output".into(),
-            PortDescriptor {
-                ty:        PortType::exact(Type::Bool),
-                direction: PortDirection::Output,
-            },
+            PortDescriptor::output(PortType::exact(Type::Bool)),
         );
         output
     }

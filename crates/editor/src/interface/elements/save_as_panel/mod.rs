@@ -2,7 +2,9 @@
 //! by clicking outside it) wrapping a [`file_browser`] -- shown for context, so the user can see
 //! what's already in the workspace directory -- plus its [`FileBrowserNameInput`] and a
 //! Save/Cancel row. Opened by `editor::persistence::attempt_save` when there's no
-//! [`WorkspacePath`](crate::core::WorkspacePath) yet to save to.
+//! [`WorkspacePath`](crate::core::WorkspacePath) yet to save to, or directly via a Save As
+//! menu/keybinding. Runs under `RunningState::Dialog(DialogKind::SaveAs)` -- see
+//! `editor::persistence::open_save_as_panel_with`.
 
 mod plugin;
 
@@ -20,12 +22,14 @@ use bevy::{
     ui_widgets::Activate,
 };
 pub use plugin::*;
+use snd_app::RunningState;
 
 use crate::{
-    edit::commands::EditorCommandsExt,
+    edit::commands::FinishSaveAs,
     widgets::{
+        DialogAction, DialogActionKind,
         backdrop::{BACKDROP_Z_INDEX, DarkenedBackdrop, backdrop_tint, stop_click_propagation},
-        file_browser::{FileBrowserNameInput, file_browser},
+        file_browser::{FileBrowserNameInput, FileBrowserOptions, file_browser},
     },
 };
 
@@ -36,7 +40,10 @@ use crate::{
 #[derive(Component, Debug, Default, Clone)]
 struct SaveAsTargetDir(PathBuf);
 
-pub fn save_as_panel(workspace_dir: PathBuf) -> impl Scene {
+/// `action` carries what should happen after a successful save: nothing extra (`Proceed(None)`,
+/// opened directly from a menu/keybinding) or a pending action to chain into once the save lands
+/// clean (opened from the unsaved-changes flow) -- see [`confirm_save_as`].
+pub fn save_as_panel(workspace_dir: PathBuf, action: DialogActionKind) -> impl Scene {
     bsn! {
         Node {
             position_type: PositionType::Absolute,
@@ -48,6 +55,7 @@ pub fn save_as_panel(workspace_dir: PathBuf) -> impl Scene {
         }
         DarkenedBackdrop
         SaveAsTargetDir({workspace_dir.clone()})
+        DialogAction({action})
         BackgroundColor({backdrop_tint()})
         GlobalZIndex(BACKDROP_Z_INDEX)
         on(cancel_save_as_backdrop)
@@ -65,7 +73,7 @@ pub fn save_as_panel(workspace_dir: PathBuf) -> impl Scene {
                 ThemeBackgroundColor(tokens::PANE_HEADER_BG)
                 on(stop_click_propagation)
                 Children [
-                    file_browser(workspace_dir, true),
+                    file_browser(workspace_dir, FileBrowserOptions { name_field: true, ..default() }),
                     (
                         Node {
                             display: Display::Flex,
@@ -96,7 +104,12 @@ pub fn save_as_panel(workspace_dir: PathBuf) -> impl Scene {
     }
 }
 
-fn cancel_save_as_backdrop(click: On<Pointer<Click>>, mut commands: Commands) {
+fn cancel_save_as_backdrop(
+    click: On<Pointer<Click>>,
+    mut next_state: ResMut<NextState<RunningState>>,
+    mut commands: Commands,
+) {
+    next_state.set(RunningState::Edit);
     if let Ok(mut backdrop) = commands.get_entity(click.entity) {
         backdrop.despawn();
     }
@@ -108,6 +121,7 @@ fn cancel_save_as_button(
     activate: On<Activate>,
     parents: Query<&ChildOf>,
     roots: Query<(), With<DarkenedBackdrop>>,
+    mut next_state: ResMut<NextState<RunningState>>,
     mut commands: Commands,
 ) {
     if let Some(root) = parents
@@ -115,18 +129,20 @@ fn cancel_save_as_button(
         .find(|&entity| roots.contains(entity))
         && let Ok(mut backdrop) = commands.get_entity(root)
     {
+        next_state.set(RunningState::Edit);
         backdrop.despawn();
     }
 }
 
 /// Reads the current [`FileBrowserNameInput`] text directly (not synced to a component -- see
 /// its own doc comment for why), builds `<workspace_dir>/<name>.snd`, and dispatches
-/// [`EditorCommandsExt::save_workspace_as`]. No-ops (leaving the panel open) if the field is
-/// empty, so the user isn't left wondering why nothing happened to an unnamed file.
+/// [`FinishSaveAs`], carrying forward whatever pending action `DialogActionKind::Proceed` this
+/// modal was opened with. No-ops (leaving the panel open) if the field is empty, so the user isn't left
+/// wondering why nothing happened to an unnamed file.
 fn confirm_save_as(
     activate: On<Activate>,
     parents: Query<&ChildOf>,
-    roots: Query<&SaveAsTargetDir, With<DarkenedBackdrop>>,
+    roots: Query<(&SaveAsTargetDir, &DialogAction), With<DarkenedBackdrop>>,
     inputs: Query<&EditableText, With<FileBrowserNameInput>>,
     mut commands: Commands,
 ) {
@@ -136,7 +152,7 @@ fn confirm_save_as(
     else {
         return;
     };
-    let Ok(target_dir) = roots.get(root) else {
+    let Ok((target_dir, action)) = roots.get(root) else {
         return;
     };
     let Ok(name) = inputs.single() else {
@@ -146,8 +162,15 @@ fn confirm_save_as(
     if name.is_empty() {
         return;
     }
+    let pending = match &action.0 {
+        DialogActionKind::Proceed(pending) => pending.clone(),
+        DialogActionKind::OpenWorkspace | DialogActionKind::SetPathTarget(_) => None,
+    };
 
-    commands.save_workspace_as(target_dir.0.join(name).with_extension("snd"));
+    commands.queue(FinishSaveAs {
+        path: target_dir.0.join(name).with_extension("snd"),
+        pending,
+    });
     if let Ok(mut backdrop) = commands.get_entity(root) {
         backdrop.despawn();
     }

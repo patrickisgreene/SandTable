@@ -184,10 +184,13 @@ pub fn profile_panel() -> impl Scene {
                         ScrollArea
                         ProfileRevisionRowsContainer
                     ),
-                    @FeathersScrollbar {
-                        @target: #ProfileRevisionRowsScroll,
-                        @orientation: ControlOrientation::Vertical,
-                    }
+                    (
+                        @FeathersScrollbar {
+                            @target: #ProfileRevisionRowsScroll,
+                            @orientation: ControlOrientation::Vertical,
+                        }
+                        Node { min_width: px(8) }
+                    )
                 ]
             ),
             (
@@ -217,10 +220,13 @@ pub fn profile_panel() -> impl Scene {
                         ScrollArea
                         ProfileKeybindingsRowsContainer
                     ),
-                    @FeathersScrollbar {
-                        @target: #ProfileKeybindingRowsScroll,
-                        @orientation: ControlOrientation::Vertical,
-                    }
+                    (
+                        @FeathersScrollbar {
+                            @target: #ProfileKeybindingRowsScroll,
+                            @orientation: ControlOrientation::Vertical,
+                        }
+                        Node { min_width: px(8) }
+                    )
                 ]
             ),
         ]

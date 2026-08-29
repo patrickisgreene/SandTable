@@ -25,7 +25,11 @@ impl Plugin for LinksPlugin {
         // count it copies from the background material.
         app.add_systems(
             PostUpdate,
-            (systems::sync_links_view, systems::sync_overlay_materials)
+            (
+                systems::sync_links_view,
+                systems::sync_overlay_materials,
+                systems::port_value_visibility,
+            )
                 .chain()
                 .after(UiSystems::Layout)
                 .run_if(in_state(AppState::Running)),

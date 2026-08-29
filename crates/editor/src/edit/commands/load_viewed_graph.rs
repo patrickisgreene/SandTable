@@ -9,6 +9,7 @@ use snd_app::core::{EditorCamera, WorkspaceHandle, WorkspaceViewedGraph};
 use snd_file::{GraphNodeId, SndConnection, SndContents, SndData};
 use snd_graph::{
     NodeProperties, NodeRegistry, PortAnchor, PortDirection, apply_meta_name, node_meta_string,
+    port_defaults_from_meta,
 };
 
 use crate::{
@@ -115,7 +116,8 @@ impl Command for LoadViewedGraph {
                     let x = meta_float(meta, "x");
                     let y = meta_float(meta, "y");
                     let target_kind = meta_target_kind(meta);
-                    Some((*id, node, data.clone(), x, y, target_kind))
+                    let port_defaults = port_defaults_from_meta(meta);
+                    Some((*id, node, data.clone(), x, y, target_kind, port_defaults))
                 })
                 .collect()
         };
@@ -127,10 +129,11 @@ impl Command for LoadViewedGraph {
 
         let mut entities: HashMap<GraphNodeId, Entity> = HashMap::new();
         let mut targeted: Vec<(Entity, TargetKind)> = Vec::new();
-        for (id, node, props, x, y, target_kind) in resolved {
+        for (id, node, props, x, y, target_kind, port_defaults) in resolved {
             match world.spawn_scene(node_card(&*node, id, x, y)) {
                 Ok(mut entity) => {
                     entity.insert(NodeProperties(props));
+                    entity.insert(port_defaults);
                     if let Some(editor_camera) = editor_camera {
                         entity.insert(UiTargetCamera(editor_camera));
                     }

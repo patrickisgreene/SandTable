@@ -3,8 +3,8 @@ use std::collections::BTreeMap;
 use bevy::prelude::*;
 use smol_str::SmolStr;
 use snd_graph::{
-    ExecutionKind, GpuDispatchSpec, GpuExecute, NodeSpec, NodeStyle, PortDescriptor, PortDirection,
-    Ports, ReflectGpuExecute, ReflectNodeSpec,
+    ExecutionKind, GpuDispatchSpec, GpuExecute, NodeSpec, NodeStyle, PortDescriptor, Ports,
+    ReflectGpuExecute, ReflectNodeSpec,
     exec::{ExecutionError, PortValues, input_image, input_shader},
     types::{PortType, Type},
 };
@@ -38,24 +38,15 @@ impl NodeSpec for ComputeShader {
         let mut ports = BTreeMap::default();
         ports.insert(
             "shader".into(),
-            PortDescriptor {
-                ty:        PortType::exact(Type::Shader),
-                direction: PortDirection::Input,
-            },
+            PortDescriptor::input(PortType::exact(Type::Shader)),
         );
         ports.insert(
             "input".into(),
-            PortDescriptor {
-                ty:        PortType::exact(Type::Image),
-                direction: PortDirection::Input,
-            },
+            PortDescriptor::input(PortType::exact(Type::Image)),
         );
         ports.insert(
             "output".into(),
-            PortDescriptor {
-                ty:        PortType::exact(Type::Image),
-                direction: PortDirection::Output,
-            },
+            PortDescriptor::output(PortType::exact(Type::Image)),
         );
         ports
     }

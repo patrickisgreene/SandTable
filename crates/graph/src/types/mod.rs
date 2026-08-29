@@ -168,6 +168,30 @@ impl Type {
             Self::Atlas => Color::srgb_u8(0x0e, 0xa5, 0xe9),
         }
     }
+
+    /// Whether a value of this type can be represented as a single literal that a user could type
+    /// in directly at an unlinked input port (see `node::PortDefaults`) -- true for every type
+    /// with a matching [`snd_file::SndData`] variant and a sensible single-value editor. `false`
+    /// for vectors (no `SndData` variant exists for them -- a vector-typed port value has no
+    /// representation to flow through `exec::RuntimeValue::Cpu(SndData)` at execution time
+    /// regardless of what the UI could show), `Quat`/`Transform`, and asset types (`Image`/`Font`/
+    /// `Mesh`/`Shader`/`Buffer`/`Atlas`, which are handles, not literals).
+    pub fn is_literal(self) -> bool {
+        matches!(
+            self,
+            Self::U32
+                | Self::I32
+                | Self::F32
+                | Self::I64
+                | Self::F64
+                | Self::U64
+                | Self::Bool
+                | Self::String
+                | Self::Path
+                | Self::Json
+                | Self::Ron
+        )
+    }
 }
 
 /// Registers [`ConversionRules`] as a resource, built once at startup.

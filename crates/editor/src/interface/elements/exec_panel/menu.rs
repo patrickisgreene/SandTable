@@ -115,10 +115,13 @@ pub(super) fn target_list_panel(targets: Vec<(Entity, String, TargetKind)>) -> i
                         ScrollArea
                         Children [ { rows } ]
                     ),
-                    @FeathersScrollbar {
-                        @target: #TargetRowsScroll,
-                        @orientation: ControlOrientation::Vertical,
-                    }
+                    (
+                        @FeathersScrollbar {
+                            @target: #TargetRowsScroll,
+                            @orientation: ControlOrientation::Vertical,
+                        }
+                        Node { min_width: px(8) }
+                    )
                 ]
             )
         ]

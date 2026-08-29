@@ -5,8 +5,7 @@ use derive_more::Display;
 use smol_str::SmolStr;
 use snd_file::SndData;
 use snd_graph::{
-    CpuExecute, NodeSpec, NodeStyle, PortDescriptor, PortDirection, ReflectCpuExecute,
-    ReflectNodeSpec,
+    CpuExecute, NodeSpec, NodeStyle, PortDescriptor, ReflectCpuExecute, ReflectNodeSpec,
     exec::{ExecutionError, PortValues, RuntimeValue, input},
     types::{PortType, Type},
 };
@@ -76,26 +75,17 @@ impl NodeSpec for MathOperation {
 
         ports.insert(
             "a".into(),
-            PortDescriptor {
-                ty:        PortType::exact(self.primitive.as_type()),
-                direction: PortDirection::Input,
-            },
+            PortDescriptor::input(PortType::exact(self.primitive.as_type())),
         );
 
         ports.insert(
             "output".into(),
-            PortDescriptor {
-                ty:        PortType::exact(self.primitive.as_type()),
-                direction: PortDirection::Output,
-            },
+            PortDescriptor::output(PortType::exact(self.primitive.as_type())),
         );
 
         ports.insert(
             "b".into(),
-            PortDescriptor {
-                ty:        PortType::exact(self.primitive.as_type()),
-                direction: PortDirection::Input,
-            },
+            PortDescriptor::input(PortType::exact(self.primitive.as_type())),
         );
 
         ports

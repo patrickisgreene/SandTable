@@ -6,10 +6,13 @@ use super::{
     persistence_sync::sync_properties_to_graph,
     properties::{
         on_bool_property_changed, on_f32_property_changed, on_f64_property_changed,
-        on_i32_property_changed, on_i64_property_changed, on_respawn_node_body,
-        on_string_property_changed, seed_text_property, sync_text_property,
+        on_i32_property_changed, on_i64_property_changed, on_port_default_bool_changed,
+        on_port_default_f32_changed, on_port_default_f64_changed, on_port_default_i32_changed,
+        on_port_default_i64_changed, on_respawn_node_body, on_string_property_changed,
+        seed_numeric_property, seed_port_default_bool, seed_port_default_numeric,
+        seed_port_default_text, seed_text_property, sync_port_default_text, sync_text_property,
     },
-    sync::{capture_port_home_row, sync_card_position},
+    sync::{capture_port_home_row, capture_port_value_gate, sync_card_position},
     title_sync::sync_node_title,
 };
 use crate::edit::camera::{pan_camera, zoom_camera};
@@ -36,6 +39,7 @@ impl Plugin for NodePlugin {
             (
                 sync_card_position.after(pan_camera).after(zoom_camera),
                 capture_port_home_row,
+                capture_port_value_gate,
             )
                 .run_if(in_state(AppState::Running)),
         );
@@ -48,6 +52,11 @@ impl Plugin for NodePlugin {
                 sync_node_title,
                 seed_text_property,
                 sync_text_property.after(seed_text_property),
+                seed_numeric_property,
+                seed_port_default_text,
+                seed_port_default_numeric,
+                seed_port_default_bool,
+                sync_port_default_text.after(seed_port_default_text),
             )
                 .run_if(in_state(RunningState::Edit)),
         );
@@ -70,5 +79,19 @@ impl Plugin for NodePlugin {
             .spawn(Observer::new(on_bool_property_changed).run_if(in_state(RunningState::Edit)));
         app.world_mut()
             .spawn(Observer::new(on_respawn_node_body).run_if(in_state(RunningState::Edit)));
+
+        // The `PortDefaultMarker` counterparts of the observers above -- write into a card's
+        // `PortDefaults` instead of reflecting into its `NodeProperties`, and never respawn.
+        app.world_mut()
+            .spawn(Observer::new(on_port_default_f32_changed).run_if(in_state(RunningState::Edit)));
+        app.world_mut()
+            .spawn(Observer::new(on_port_default_f64_changed).run_if(in_state(RunningState::Edit)));
+        app.world_mut()
+            .spawn(Observer::new(on_port_default_i32_changed).run_if(in_state(RunningState::Edit)));
+        app.world_mut()
+            .spawn(Observer::new(on_port_default_i64_changed).run_if(in_state(RunningState::Edit)));
+        app.world_mut().spawn(
+            Observer::new(on_port_default_bool_changed).run_if(in_state(RunningState::Edit)),
+        );
     }
 }

@@ -4,8 +4,8 @@ use bevy::prelude::*;
 use smol_str::SmolStr;
 use snd_file::SndData;
 use snd_graph::{
-    CpuExecute, ExecutionKind, NodeSpec, NodeStyle, PortDescriptor, PortDirection, Ports,
-    ReflectCpuExecute, ReflectNodeSpec,
+    CpuExecute, ExecutionKind, NodeSpec, NodeStyle, PortDescriptor, Ports, ReflectCpuExecute,
+    ReflectNodeSpec,
     exec::{ExecutionError, PortValues, input},
     types::{PortType, Type},
 };
@@ -33,17 +33,11 @@ impl NodeSpec for WriteFile {
         let mut output = BTreeMap::default();
         output.insert(
             "path".into(),
-            PortDescriptor {
-                ty:        PortType::exact(Type::Path),
-                direction: PortDirection::Input,
-            },
+            PortDescriptor::input(PortType::exact(Type::Path)),
         );
         output.insert(
             "content".into(),
-            PortDescriptor {
-                ty:        PortType::exact(Type::String),
-                direction: PortDirection::Input,
-            },
+            PortDescriptor::input(PortType::exact(Type::String)),
         );
         output
     }

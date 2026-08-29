@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use bevy::prelude::*;
 use smol_str::SmolStr;
-use snd_graph::{NodeSpec, NodeStyle, PortDescriptor, PortDirection, Ports, ReflectNodeSpec};
+use snd_graph::{NodeSpec, NodeStyle, PortDescriptor, Ports, ReflectNodeSpec};
 
 use crate::elements::variables::VariableType;
 
@@ -32,15 +32,7 @@ impl NodeSpec for VariableInput {
     fn ports(&self) -> Ports {
         self.entries
             .iter()
-            .map(|(name, ty)| {
-                (
-                    name.clone(),
-                    PortDescriptor {
-                        ty:        ty.as_type(),
-                        direction: PortDirection::Output,
-                    },
-                )
-            })
+            .map(|(name, ty)| (name.clone(), PortDescriptor::output(ty.as_type())))
             .collect()
     }
 }

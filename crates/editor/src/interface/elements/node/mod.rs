@@ -43,12 +43,13 @@ use resize::{RESIZE_HANDLE_BORDER_WIDTH, RESIZE_HANDLE_SIZE, resize_card, start_
 use smol_str::SmolStr;
 use snd_graph::{
     NodeGraphId, NodeProperties, NodeSpec, NodeStyle, NodeTypePath, PORT_BORDER_RESTING_ALPHA,
-    PortAnchor, PortDescriptor, PortDirection, Ports, port_border_color, port_color,
-    port_type_label as port_type_string, types::PortType,
+    PortAnchor, PortDefaults, PortDescriptor, PortDirection, PortValueSlot, Ports,
+    port_border_color, port_color, port_type_label as port_type_string,
+    types::{PortType, TypeConstraint},
 };
 use title_sync::NodeTitleField;
 
-use crate::interface::widgets::{EditableLabelStyle, editable_label};
+use crate::interface::widgets::{EditableLabelStyle, compact_literal_input, editable_label};
 
 /// Tags a UI control inside a node's own [`NodeStyle::header`]/[`NodeStyle::footer`] content as
 /// editing the named property, e.g. `NodePropertyMarker("kind".into())` on a `FeathersTextInput`
@@ -62,6 +63,20 @@ use crate::interface::widgets::{EditableLabelStyle, editable_label};
 /// "string" vs "slider" properties itself -- the concrete `ValueChange<T>` already does.
 #[derive(Component, Clone, Default)]
 pub struct NodePropertyMarker(pub SmolStr);
+
+/// Tags a port row's inline unlinked-value widget (see [`port_row`], `widgets::compact_literal_input`)
+/// with the port name it edits and its declared [`Type`] -- the [`PortDefaults`] counterpart of
+/// [`NodePropertyMarker`], kept as a distinct type so the existing `NodePropertyMarker`-keyed
+/// observers/seed systems (which reflect into a node's own [`NodeProperties`]) never fire for
+/// these, and vice versa. `ty` disambiguates cases a bare `ValueChange<T>` can't: `U32`/`I32` both
+/// arrive as `ValueChange<i32>` (there's no unsigned `NumberFormat`), and `Path`/`String`/`Json`/
+/// `Ron` all arrive as the same `FeathersTextInput` text -- see
+/// `properties::on_port_default_i32_changed`/`properties::sync_port_default_text`.
+#[derive(Component, Clone, Default)]
+pub struct PortDefaultMarker {
+    pub port: SmolStr,
+    pub ty:   snd_graph::types::Type,
+}
 
 /// A card's position in the editor's world space (the same coordinate space `EditorCamera`
 /// pans/zooms through). [`sync::sync_card_position`] converts this into screen-space every
@@ -125,6 +140,7 @@ pub fn node_card(node: &dyn NodeSpec, id: snd_file::GraphNodeId, x: f32, y: f32)
         NodeGraphId({id})
         UiTransform::default()
         NodeProperties::default()
+        PortDefaults::default()
         NodeTypePath({type_path})
         ThemeBorderColor(tokens::PANE_HEADER_BORDER)
         BorderColor::all(accent.with_alpha(0.55))
@@ -212,7 +228,7 @@ fn node_body(style: NodeStyle, ports: Ports) -> impl Scene {
 fn node_header(title: String, accent: Color, renamable: bool) -> impl Scene {
     let title_style = EditableLabelStyle {
         font:      fonts::BOLD,
-        font_size: size::MEDIUM_FONT,
+        font_size: size::SMALL_FONT,
         weight:    FontWeight::BOLD,
     };
     let title_label: Box<dyn SceneList> = if renamable {
@@ -236,7 +252,7 @@ fn node_header(title: String, accent: Color, renamable: bool) -> impl Scene {
             flex_direction: FlexDirection::Row,
             align_items: AlignItems::Center,
             column_gap: px(8),
-            padding: UiRect::axes(px(10), px(8)),
+            padding: UiRect::axes(px(8), px(4)),
             border_radius: {RoundedCorners::Top.to_border_radius(9.0)},
         }
         ThemeBackgroundColor(tokens::PANE_HEADER_BG)
@@ -427,27 +443,81 @@ fn node_links_overlay_strip(side: EdgeSide) -> impl Scene {
 // that will later be queried (via `PortAnchor`) to find socket positions for drawing links.
 // ---------------------------------------------------------------------------------------
 
-/// The list of port rows for a node.
+/// Gap between a node's input and output columns (see [`port_section`]).
+const PORT_COLUMN_GAP: f32 = 4.0;
+
+/// The node's ports, split into an input column (hugging the left edge, top-aligned) and an
+/// output column (hugging the right edge, top-aligned), laid out side by side rather than one
+/// shared list of rows. Splitting them keeps each column's width driven only by its own side's
+/// content -- previously every row lived in one `Stretch`-aligned column, so e.g. a short input
+/// row got padded out to match the widest *output* row (or vice versa), wasting horizontal space
+/// on every row for a blank area that mirrored the opposite side. A side with no ports at all
+/// contributes no column (and no unused [`PORT_COLUMN_GAP`]), so the populated column still hugs
+/// its edge instead of drifting toward the middle.
 fn port_section(ports: Ports) -> impl Scene {
-    let rows: Vec<_> = ports
-        .into_iter()
-        .map(|(name, port)| port_row(name, port))
-        .collect();
+    let mut inputs = Vec::new();
+    let mut outputs = Vec::new();
+    for (name, port) in ports {
+        match port.direction {
+            PortDirection::Input => inputs.push(port_row(name, port)),
+            PortDirection::Output => outputs.push(port_row(name, port)),
+        }
+    }
+    let has_inputs = !inputs.is_empty();
+    let has_outputs = !outputs.is_empty();
+
+    let justify_content = match (has_inputs, has_outputs) {
+        (true, true) => JustifyContent::SpaceBetween,
+        (true, false) => JustifyContent::Start,
+        (false, true) => JustifyContent::End,
+        (false, false) => JustifyContent::Start,
+    };
+
+    let input_column: Box<dyn SceneList> = if has_inputs {
+        Box::new(bsn_list![port_column(inputs, AlignItems::Start)])
+    } else {
+        Box::new(bsn_list![])
+    };
+    let output_column: Box<dyn SceneList> = if has_outputs {
+        Box::new(bsn_list![port_column(outputs, AlignItems::End)])
+    } else {
+        Box::new(bsn_list![])
+    };
 
     bsn! {
         Node {
             display: Display::Flex,
+            flex_direction: FlexDirection::Row,
+            align_items: AlignItems::Start,
+            justify_content: {justify_content},
+            column_gap: px(PORT_COLUMN_GAP),
+        }
+        Children [ { input_column }, { output_column } ]
+    }
+}
+
+/// One side (all inputs, or all outputs) of a node's [`port_section`] -- a top-aligned vertical
+/// stack of [`port_row`]s, hugging its own edge of the card (`align` is
+/// [`AlignItems::Start`]/[`AlignItems::End`] for the input/output column respectively).
+fn port_column(rows: Vec<impl Scene>, align: AlignItems) -> impl Scene {
+    bsn! {
+        Node {
+            display: Display::Flex,
             flex_direction: FlexDirection::Column,
-            align_items: AlignItems::Stretch,
+            align_items: {align},
             row_gap: px(6),
         }
         Children [ { rows } ]
     }
 }
 
-/// A single port: a connector socket plus its name and superscript type label. Inputs hug
-/// the left edge (socket first, then name, then type); outputs hug the right edge (socket
-/// last, with type before name) so the name label always ends up right next to the socket.
+/// A single port: a connector socket plus its name and superscript type label, plus (for an
+/// unlinked `Input` port whose type is [`Type::is_literal`]) an inline compact value editor
+/// (`widgets::compact_literal_input`), wrapped in a [`PortValueSlot`] entity so
+/// `editor::links::systems::port_value_visibility` can hide it once the port is linked. Inputs hug
+/// the left edge (socket first, then name, then type, then the value editor); outputs hug the
+/// right edge (socket last, with type before name) so the name label always ends up right next to
+/// the socket -- outputs never carry a value editor.
 fn port_row(name: SmolStr, port: PortDescriptor) -> impl Scene {
     let PortDescriptor { ty, direction } = port;
     let color = port_color(&ty);
@@ -467,6 +537,21 @@ fn port_row(name: SmolStr, port: PortDescriptor) -> impl Scene {
         ])
     };
 
+    let literal = match ty.constraint {
+        TypeConstraint::Exact(concrete) if !ty.array && concrete.is_literal() => Some(concrete),
+        _ => None,
+    };
+    let value_slot: Box<dyn SceneList> = match (direction, literal) {
+        (PortDirection::Input, Some(concrete)) => Box::new(bsn_list![
+            (
+                Node { display: Display::Flex }
+                PortValueSlot
+                Children [ { compact_literal_input(concrete, name.clone()) } ]
+            )
+        ]),
+        _ => Box::new(bsn_list![]),
+    };
+
     bsn! {
         Node {
             display: Display::Flex,
@@ -484,7 +569,8 @@ fn port_row(name: SmolStr, port: PortDescriptor) -> impl Scene {
                     column_gap: px(2),
                 }
                 Children [ { name_and_type } ]
-            )
+            ),
+            { value_slot }
         ]
     }
 }

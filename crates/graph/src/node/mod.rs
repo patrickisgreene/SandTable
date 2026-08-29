@@ -36,6 +36,28 @@ pub fn node_meta_string(meta: Option<&BTreeMap<SmolStr, SndData>>, key: &str) ->
     }
 }
 
+/// The `node_meta` key a port's literal value (see [`PortDefaults`]) is stored under -- namespaced
+/// so it can share the same flat `node_meta` bag as `"name"`/`"x"`/`"y"`/etc. without colliding.
+pub fn port_default_key(port: &str) -> SmolStr { smol_str::format_smolstr!("port_default:{port}") }
+
+/// Collects every `port_default:*` entry out of a node's `node_meta` bag (see
+/// [`port_default_key`]) into a live [`PortDefaults`], stripping the prefix back down to the bare
+/// port name. Used by `editor::commands::LoadViewedGraph` when spawning a card, mirroring how
+/// `node_meta_string`/`apply_meta_name` seed that same card's display name from the same bag.
+pub fn port_defaults_from_meta(meta: Option<&BTreeMap<SmolStr, SndData>>) -> PortDefaults {
+    let Some(meta) = meta else {
+        return PortDefaults::default();
+    };
+    PortDefaults(
+        meta.iter()
+            .filter_map(|(key, value)| {
+                let port = key.strip_prefix("port_default:")?;
+                Some((SmolStr::new(port), value.clone()))
+            })
+            .collect(),
+    )
+}
+
 /// Applies a card's own display name (persisted in `node_meta`, not this node's own properties --
 /// see `widgets::node::title_sync`'s docs for why) onto its `name` field, for the handful of node
 /// types that have one (`Subgraph`/`SubgraphInput`/`SubgraphOutput`). A no-op for every other

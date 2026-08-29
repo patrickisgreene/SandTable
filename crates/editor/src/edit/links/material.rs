@@ -13,6 +13,15 @@ use bevy::{
 /// link's own curve calls for) -- colored as a gradient from `start_color` to `end_color` (equal
 /// for a `ConversionResult::None` link, so a solid line falls out of the gradient path for free).
 ///
+/// For `LinkCurve::Bezier`, `corner_a`/`corner_b` route the curved segment around whichever of
+/// the two cards it connects the direct path would otherwise cut through: each defaults to
+/// `start`/`end` (a no-op) when that side doesn't need routing, or a point on that end's own row
+/// just past that side's own card edge otherwise, with the bezier's middle segment running
+/// `corner_a -> control_a -> control_b -> corner_b` instead of `start -> control_a -> control_b ->
+/// end` -- a short straight exit/entry stub (`start -> corner_a`, `corner_b -> end`) fills the
+/// rest. See `systems::sync_links::{start_side_corner, end_side_corner, gpu_link}`'s docs. Unused
+/// (always equal to `start`/`end`) for `LinkCurve::Subway`.
+///
 /// `Default` (`params.z` = 0 thickness, so the shader's `mask` never rises above zero) is a
 /// deliberately invisible placeholder, used by `systems::sync_links_view` to keep the buffer
 /// non-empty (wgpu rejects a zero-sized storage buffer binding) when there's nothing real to
@@ -23,6 +32,8 @@ pub struct GpuLink {
     pub end:         Vec2,
     pub control_a:   Vec2,
     pub control_b:   Vec2,
+    pub corner_a:    Vec2,
+    pub corner_b:    Vec2,
     /// The `Entity::index()` (as `f32`) of the card each end belongs to (`x` = `start`'s card,
     /// `y` = `end`'s card; `-1.0` if that end has no card, e.g. the drag preview's cursor end).
     /// A `NodeLinksOverlay` instance's `LinksMaterial.view.z` (see its docs) is its own card's

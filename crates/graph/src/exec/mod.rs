@@ -9,6 +9,7 @@ mod gpu;
 mod images;
 mod meshes;
 mod plugin;
+mod port_defaults;
 mod record;
 mod scheduler;
 mod shaders;

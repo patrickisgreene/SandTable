@@ -42,7 +42,10 @@ pub(super) fn register_pending_images(
                     unreachable!()
                 };
                 let handle = images.add(raw);
-                outputs.insert(port.clone(), RuntimeValue::Image(ImageValue(handle.clone())));
+                outputs.insert(
+                    port.clone(),
+                    RuntimeValue::Image(ImageValue(handle.clone())),
+                );
                 handle
             },
             Some(RuntimeValue::Image(ImageValue(handle))) => handle.clone(),

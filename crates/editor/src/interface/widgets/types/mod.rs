@@ -4,8 +4,10 @@
 //! editing it. There's no label baked in -- callers are expected to place their own label
 //! next to/above the widget.
 
+mod compact;
 mod components;
 mod observers;
+mod path_input;
 mod plugin;
 
 use bevy::{
@@ -21,8 +23,10 @@ use bevy::{
     prelude::*,
     ui_widgets::checkbox_self_update,
 };
+pub use compact::*;
 pub use components::*;
 pub use observers::*;
+use path_input::path_input;
 pub use plugin::*;
 use smol_str::SmolStr;
 use snd_graph::types::Type;
@@ -42,10 +46,11 @@ pub fn type_input_marked(ty: Type, marker: SmolStr) -> Box<dyn SceneList> {
 
 fn type_input_impl(ty: Type, marker: Option<SmolStr>) -> Box<dyn SceneList> {
     match ty {
-        Type::String | Type::Path | Type::Json | Type::Ron => Box::new(
+        Type::String | Type::Json | Type::Ron => Box::new(
             bsn_list![(text_input(marker)                 ThemeBackgroundColor(tokens::GROUP_BODY_BG)
                 BorderColor::all(ty.color().with_alpha(0.6)))],
         ),
+        Type::Path => Box::new(bsn_list![path_input(marker)]),
         Type::Bool => Box::new(bsn_list![checkbox(marker)]),
         Type::Image | Type::Font | Type::Mesh | Type::Shader | Type::Buffer | Type::Atlas => {
             Box::new(bsn_list![label("asset")])

@@ -108,9 +108,8 @@ fn route_action(trigger: On<ActionFired>, mut commands: Commands) {
     match trigger.0 {
         Actions::App(AppActions::Save) => commands.save_workspace(),
         Actions::App(AppActions::SaveAs) => commands.open_save_as_panel(),
-        Actions::App(
-            AppActions::Open | AppActions::Import | AppActions::Reload | AppActions::Quit,
-        ) => {
+        Actions::App(AppActions::Open) => commands.open_workspace_picker(),
+        Actions::App(AppActions::Import | AppActions::Reload | AppActions::Quit) => {
             // Still no-ops app-wide -- see `widgets::file_panel::menu`'s own doc comment.
         },
         Actions::Editor(EditorActions::ExitToRoot) => commands.exit_to_root(),

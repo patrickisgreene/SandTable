@@ -3,23 +3,34 @@ use bevy::{
         hierarchy::{ChildOf, Children},
         system::SystemParam,
     },
+    feathers::controls::{
+        FeathersCheckbox, FeathersNumberInput, NumberFormat, NumberInputValue, UpdateNumberInput,
+    },
     prelude::*,
     reflect::{
         GetPath, ReflectRef,
         enums::{DynamicEnum, DynamicVariant},
     },
     text::{EditableText, TextEdit},
+    ui::Checked,
     ui_widgets::ValueChange,
 };
 use smol_str::SmolStr;
 use snd_app::core::{WorkspaceHandle, WorkspaceViewedGraph};
+use snd_file::{
+    SndData,
+    graph::{GraphEdit, GraphEditOperations},
+};
 use snd_graph::{
-    NodeGraphId, NodeProperties, NodeRegistry, NodeTypePath, PortAnchor, apply_meta_name,
-    node_meta_string,
+    NodeGraphId, NodeProperties, NodeRegistry, NodeTypePath, PortAnchor, PortDefaults,
+    apply_meta_name, node_meta_string, port_default_key, types::Type,
 };
 
-use super::{NodeBody, NodePropertyMarker, node_body};
-use crate::edit::links::{Link, LinkCurve, Links};
+use super::{NodeBody, NodePropertyMarker, PortDefaultMarker, node_body};
+use crate::edit::{
+    links::{Link, LinkCurve, Links},
+    persistence::GraphWriter,
+};
 
 /// Everything [`respawn_card_body`] needs to walk up to a card, update its [`NodeProperties`],
 /// and rebuild its body from the resulting [`NodeSpec`](crate::node::NodeSpec).
@@ -413,6 +424,162 @@ pub(super) fn seed_text_property(
     }
 }
 
+/// Seeds a freshly-spawned [`NodePropertyMarker`]-tagged [`FeathersNumberInput`] with its field's
+/// current value -- `FeathersNumberInput` has no initial-value scene prop; per its own doc
+/// comment, the app is responsible for synchronizing the displayed value by triggering an
+/// [`UpdateNumberInput`] entity event, and nothing in this codebase ever did, so a fresh spawn (on
+/// load, or any [`respawn_card_body`]) started blank regardless of what's actually stored. Runs
+/// once the marker's spawn commands are applied (`Added<NodePropertyMarker>`); dispatches on the
+/// control's own [`NumberFormat`] component (set from `type_input`/`inline_field`'s
+/// `number_format` prop) to know which reflected numeric type to read.
+pub(super) fn seed_numeric_property(
+    inputs: Query<
+        (Entity, &NodePropertyMarker, &NumberFormat),
+        (Added<NodePropertyMarker>, With<FeathersNumberInput>),
+    >,
+    parents: Query<&ChildOf>,
+    cards: Query<(&NodeTypePath, &NodeProperties)>,
+    registry: NodeRegistry,
+    mut commands: Commands,
+) {
+    for (entity, marker, format) in &inputs {
+        let Some(card) = std::iter::once(entity)
+            .chain(parents.iter_ancestors(entity))
+            .find(|&candidate| cards.contains(candidate))
+        else {
+            continue;
+        };
+        let Ok((type_path, properties)) = cards.get(card) else {
+            continue;
+        };
+        let Some(node) = registry.get_descriptor(&type_path.0, &properties.0) else {
+            continue;
+        };
+        let value = match format {
+            NumberFormat::F32 => node
+                .path::<f32>(marker.0.as_str())
+                .ok()
+                .map(|v| NumberInputValue::F32(*v)),
+            NumberFormat::F64 => node
+                .path::<f64>(marker.0.as_str())
+                .ok()
+                .map(|v| NumberInputValue::F64(*v)),
+            NumberFormat::I32 => node
+                .path::<i32>(marker.0.as_str())
+                .ok()
+                .map(|v| NumberInputValue::I32(*v)),
+            NumberFormat::I64 => node
+                .path::<i64>(marker.0.as_str())
+                .ok()
+                .map(|v| NumberInputValue::I64(*v)),
+        };
+        let Some(value) = value else {
+            continue;
+        };
+        commands.trigger(UpdateNumberInput { entity, value });
+    }
+}
+
+/// Walks up from `entity` to the nearest ancestor card and reads its [`PortDefaults`] -- shared by
+/// every `seed_port_default_*`/`on_port_default_*_changed` below, none of which need anything else
+/// about the card (unlike the `NodePropertyMarker` observers, which reflect into `NodeProperties`
+/// and so need the card's `NodeTypePath` too).
+fn ancestor_port_defaults<'a>(
+    entity: Entity,
+    parents: &Query<&ChildOf>,
+    cards: &'a Query<&PortDefaults>,
+) -> Option<(Entity, &'a PortDefaults)> {
+    let card = std::iter::once(entity)
+        .chain(parents.iter_ancestors(entity))
+        .find(|&candidate| cards.contains(candidate))?;
+    Some((card, cards.get(card).ok()?))
+}
+
+/// Seeds a freshly-spawned [`PortDefaultMarker`]-tagged text input with its port's stored literal
+/// -- same "no initial-value scene prop" gap [`seed_text_property`] works around, just sourced
+/// from the card's [`PortDefaults`] instead of reflecting [`NodeProperties`]. A `Path`-typed
+/// default renders via its `Display` impl (lossy for non-UTF-8 paths, same as every other path
+/// display in this app); nothing else is text-representable here since `Type::is_literal`'s other
+/// members either can't reach a `FeathersTextInput` at all or aren't stored as `String`/`Path`.
+pub(super) fn seed_port_default_text(
+    inputs: Query<(Entity, &PortDefaultMarker), (Added<PortDefaultMarker>, With<EditableText>)>,
+    parents: Query<&ChildOf>,
+    cards: Query<&PortDefaults>,
+    mut texts: Query<&mut EditableText>,
+) {
+    for (entity, marker) in &inputs {
+        let Some((_, defaults)) = ancestor_port_defaults(entity, &parents, &cards) else {
+            continue;
+        };
+        let value = match defaults.0.get(marker.port.as_str()) {
+            Some(SndData::String(s)) => s.clone(),
+            Some(SndData::Path(p)) => p.display().to_string(),
+            _ => continue,
+        };
+        if let Ok(mut text) = texts.get_mut(entity) {
+            text.queue_edit(TextEdit::SelectAll);
+            text.queue_edit(TextEdit::Insert(value.into()));
+        }
+    }
+}
+
+/// Seeds a freshly-spawned [`PortDefaultMarker`]-tagged [`FeathersNumberInput`] with its port's
+/// stored literal, or `0`/`0.0` if it's never been set -- same reasoning as
+/// [`seed_numeric_property`], sourced from [`PortDefaults`] instead of reflection. `U64`-typed
+/// ports share `I64`'s `NumberFormat` (there's no unsigned format -- see `number_format_for`) and
+/// so are stored/read as `SndData::Int64`, same lossy-for-huge-values convention
+/// `nodes::constant::ConstantKind::U32` already establishes for `SndData::Uint`.
+pub(super) fn seed_port_default_numeric(
+    inputs: Query<
+        (Entity, &PortDefaultMarker, &NumberFormat),
+        (Added<PortDefaultMarker>, With<FeathersNumberInput>),
+    >,
+    parents: Query<&ChildOf>,
+    cards: Query<&PortDefaults>,
+    mut commands: Commands,
+) {
+    for (entity, marker, format) in &inputs {
+        let stored = ancestor_port_defaults(entity, &parents, &cards)
+            .and_then(|(_, defaults)| defaults.0.get(marker.port.as_str()));
+        let value = match (format, stored) {
+            (NumberFormat::F32, Some(SndData::Float(v))) => NumberInputValue::F32(*v),
+            (NumberFormat::F64, Some(SndData::Double(v))) => NumberInputValue::F64(*v),
+            (NumberFormat::I32, Some(SndData::Int(v))) => NumberInputValue::I32(*v),
+            (NumberFormat::I32, Some(SndData::Uint(v))) => NumberInputValue::I32(*v as i32),
+            (NumberFormat::I64, Some(SndData::Int64(v))) => NumberInputValue::I64(*v),
+            (NumberFormat::F32, _) => NumberInputValue::F32(0.0),
+            (NumberFormat::F64, _) => NumberInputValue::F64(0.0),
+            (NumberFormat::I32, _) => NumberInputValue::I32(0),
+            (NumberFormat::I64, _) => NumberInputValue::I64(0),
+        };
+        commands.trigger(UpdateNumberInput { entity, value });
+    }
+}
+
+/// Seeds a freshly-spawned [`PortDefaultMarker`]-tagged [`FeathersCheckbox`] with its port's
+/// stored literal -- unlike text/numeric, a checkbox's `Checked` state has no "no scene prop"
+/// gap to work around; this exists purely because `widgets::compact_checkbox` can't know the
+/// stored value at scene-build time the way e.g. `nodes::shape_constant::is_3d_checkbox` can
+/// (that one reads `self.is_3d` directly off the already-reconstructed node; a port default lives
+/// outside any node's own reflected struct -- see [`PortDefaults`]'s docs).
+pub(super) fn seed_port_default_bool(
+    inputs: Query<(Entity, &PortDefaultMarker), (Added<PortDefaultMarker>, With<FeathersCheckbox>)>,
+    parents: Query<&ChildOf>,
+    cards: Query<&PortDefaults>,
+    mut commands: Commands,
+) {
+    for (entity, marker) in &inputs {
+        let checked = matches!(
+            ancestor_port_defaults(entity, &parents, &cards)
+                .and_then(|(_, defaults)| defaults.0.get(marker.port.as_str())),
+            Some(SndData::Bool(true))
+        );
+        if checked {
+            commands.entity(entity).insert(Checked);
+        }
+    }
+}
+
 /// Keeps a plain text field's reflected string property in sync with what's actually typed.
 /// `FeathersTextInput` emits no `ValueChange<String>` in this Bevy version -- typing only mutates
 /// its own `EditableText` buffer directly (see `widgets::variables::sync::sync_variable_text_values`
@@ -466,5 +633,210 @@ pub(super) fn sync_text_property(
             },
         }
         properties.0 = registry.to_node_data(&*node);
+    }
+}
+
+/// Walks up from `entity` to the nearest ancestor card, writes `value` into its [`PortDefaults`]
+/// under `port`, and persists the same key/value into `node_meta` (see
+/// [`snd_graph::port_default_key`]) via `writer` -- shared by every `on_port_default_*_changed`/
+/// [`sync_port_default_text`] below. Never respawns: unlike a `NodePropertyMarker` edit, a port
+/// default can't change a node's own shape (it lives entirely outside the node's own reflected
+/// struct -- see [`PortDefaults`]'s docs), so there's no card body to rebuild.
+fn write_port_default(
+    entity: Entity,
+    parents: &Query<&ChildOf>,
+    cards: &mut Query<(&NodeGraphId, &mut PortDefaults)>,
+    writer: &mut GraphWriter,
+    port: &str,
+    value: SndData,
+) {
+    let Some(card) = std::iter::once(entity)
+        .chain(parents.iter_ancestors(entity))
+        .find(|&candidate| cards.contains(candidate))
+    else {
+        return;
+    };
+    let Ok((graph_id, mut defaults)) = cards.get_mut(card) else {
+        return;
+    };
+    defaults.0.insert(port.into(), value.clone());
+
+    let mut ops = GraphEditOperations::new();
+    ops.push(GraphEdit::UpdateNodeMeta(
+        graph_id.0,
+        port_default_key(port),
+        value,
+    ));
+    writer.revise(ops);
+}
+
+/// Reacts to a [`FeathersNumberInput`] with `NumberFormat::F32`, tagged [`PortDefaultMarker`] --
+/// the [`PortDefaults`] counterpart of [`on_f32_property_changed`]. `F32` is the only literal type
+/// mapped to this `NumberFormat` (see `number_format_for`), so `marker.ty` never needs consulting.
+pub(super) fn on_port_default_f32_changed(
+    change: On<ValueChange<f32>>,
+    markers: Query<&PortDefaultMarker>,
+    parents: Query<&ChildOf>,
+    mut cards: Query<(&NodeGraphId, &mut PortDefaults)>,
+    mut writer: GraphWriter,
+) {
+    let Ok(marker) = markers.get(change.source) else {
+        return;
+    };
+    write_port_default(
+        change.source,
+        &parents,
+        &mut cards,
+        &mut writer,
+        marker.port.as_str(),
+        SndData::Float(change.value),
+    );
+}
+
+/// The `NumberFormat::F64` counterpart of [`on_port_default_f32_changed`] -- `F64` is likewise the
+/// only literal type mapped to this format.
+pub(super) fn on_port_default_f64_changed(
+    change: On<ValueChange<f64>>,
+    markers: Query<&PortDefaultMarker>,
+    parents: Query<&ChildOf>,
+    mut cards: Query<(&NodeGraphId, &mut PortDefaults)>,
+    mut writer: GraphWriter,
+) {
+    let Ok(marker) = markers.get(change.source) else {
+        return;
+    };
+    write_port_default(
+        change.source,
+        &parents,
+        &mut cards,
+        &mut writer,
+        marker.port.as_str(),
+        SndData::Double(change.value),
+    );
+}
+
+/// The `NumberFormat::I32` counterpart of [`on_port_default_f32_changed`] -- unlike `F32`/`F64`,
+/// both `U32` and `I32` share this format (there's no unsigned `NumberFormat`), so `marker.ty`
+/// picks the right `SndData` variant, mirroring `nodes::constant::ConstantKind::U32`'s own
+/// `int_value as u32` cast.
+pub(super) fn on_port_default_i32_changed(
+    change: On<ValueChange<i32>>,
+    markers: Query<&PortDefaultMarker>,
+    parents: Query<&ChildOf>,
+    mut cards: Query<(&NodeGraphId, &mut PortDefaults)>,
+    mut writer: GraphWriter,
+) {
+    let Ok(marker) = markers.get(change.source) else {
+        return;
+    };
+    let value = if marker.ty == Type::U32 {
+        SndData::Uint(change.value as u32)
+    } else {
+        SndData::Int(change.value)
+    };
+    write_port_default(
+        change.source,
+        &parents,
+        &mut cards,
+        &mut writer,
+        marker.port.as_str(),
+        value,
+    );
+}
+
+/// The `NumberFormat::I64` counterpart of [`on_port_default_f32_changed`] -- `U64` and `I64` both
+/// share this format, but `SndData` has no unsigned-64 variant, so both are stored as
+/// `SndData::Int64` regardless (lossy for `U64` values above `i64::MAX`, an accepted, documented
+/// limitation of reusing signed storage -- see [`PortDefaults`]'s docs).
+pub(super) fn on_port_default_i64_changed(
+    change: On<ValueChange<i64>>,
+    markers: Query<&PortDefaultMarker>,
+    parents: Query<&ChildOf>,
+    mut cards: Query<(&NodeGraphId, &mut PortDefaults)>,
+    mut writer: GraphWriter,
+) {
+    let Ok(marker) = markers.get(change.source) else {
+        return;
+    };
+    write_port_default(
+        change.source,
+        &parents,
+        &mut cards,
+        &mut writer,
+        marker.port.as_str(),
+        SndData::Int64(change.value),
+    );
+}
+
+/// Reacts to a [`FeathersCheckbox`], tagged [`PortDefaultMarker`] -- the [`PortDefaults`]
+/// counterpart of [`on_bool_property_changed`]. Doesn't touch `Checked` itself: `checkbox_self_update`
+/// (attached alongside this observer in `widgets::compact_checkbox`) already toggled it before this
+/// runs, and a port default never needs the body-respawn `on_bool_property_changed` uses to keep
+/// its own `Checked` in sync after a reflected-field change.
+pub(super) fn on_port_default_bool_changed(
+    change: On<ValueChange<bool>>,
+    markers: Query<&PortDefaultMarker>,
+    parents: Query<&ChildOf>,
+    mut cards: Query<(&NodeGraphId, &mut PortDefaults)>,
+    mut writer: GraphWriter,
+) {
+    let Ok(marker) = markers.get(change.source) else {
+        return;
+    };
+    write_port_default(
+        change.source,
+        &parents,
+        &mut cards,
+        &mut writer,
+        marker.port.as_str(),
+        SndData::Bool(change.value),
+    );
+}
+
+/// The [`PortDefaults`] counterpart of [`sync_text_property`] -- same "`FeathersTextInput` emits
+/// no `ValueChange<String>`" polling constraint, keyed on [`PortDefaultMarker`] instead of
+/// [`NodePropertyMarker`]. `marker.ty` picks `SndData::Path` vs `SndData::String` -- `String`/
+/// `Json`/`Ron` all share the same plain-text storage (see `nodes::constant::Constant::execute`'s
+/// identical `String`/`Json`/`Ron` grouping).
+pub(super) fn sync_port_default_text(
+    inputs: Query<(Entity, Ref<EditableText>)>,
+    markers: Query<&PortDefaultMarker>,
+    parents: Query<&ChildOf>,
+    mut cards: Query<(&NodeGraphId, &mut PortDefaults)>,
+    mut writer: GraphWriter,
+) {
+    for (entity, text) in &inputs {
+        if !text.is_changed() {
+            continue;
+        }
+        let Ok(marker) = markers.get(entity) else {
+            continue;
+        };
+        let text_value: String = text.value().into_iter().collect();
+        let value = if marker.ty == Type::Path {
+            SndData::Path(text_value.into())
+        } else {
+            SndData::String(text_value)
+        };
+
+        // Skip the write if nothing actually changed -- mirrors `sync_text_property`'s own
+        // `if *field == value` guard, avoiding a `GraphWriter::revise` on every frame a card with
+        // an unlinked text port simply exists.
+        let already_current = std::iter::once(entity)
+            .chain(parents.iter_ancestors(entity))
+            .find_map(|candidate| cards.get(candidate).ok())
+            .is_some_and(|(_, defaults)| defaults.0.get(marker.port.as_str()) == Some(&value));
+        if already_current {
+            continue;
+        }
+
+        write_port_default(
+            entity,
+            &parents,
+            &mut cards,
+            &mut writer,
+            marker.port.as_str(),
+            value,
+        );
     }
 }

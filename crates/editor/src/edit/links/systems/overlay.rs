@@ -43,6 +43,19 @@ pub fn attach_overlay_material(
     }
 }
 
+/// A UI entity's on-screen bounding rect, mapping its local top-left/bottom-right corners through
+/// its own `UiGlobalTransform` -- rather than `ComputedNode::size()` directly, which is unscaled
+/// and would silently drift from the true on-screen size under a non-1.0 editor zoom (see
+/// `LinksMaterial::extent`'s docs). Shared by [`sync_overlay_materials`] (below) and
+/// `systems::sync_links_view`'s card-clearance routing.
+pub(crate) fn card_screen_rect(transform: &UiGlobalTransform, node: &ComputedNode) -> Rect {
+    let half_size = node.size() / 2.0;
+    Rect::from_corners(
+        transform.transform_point2(-half_size),
+        transform.transform_point2(half_size),
+    )
+}
+
 /// Keeps each [`NodeLinksOverlay`] entity's own `LinksMaterial` current: `view.xy` = its absolute
 /// screen-space top-left and `extent` its actual on-screen size (both physical pixels, same
 /// space `GpuLink` endpoints use -- see `LinksMaterial`'s docs), computed by mapping its local
@@ -80,9 +93,9 @@ pub fn sync_overlay_materials(
     };
 
     for (overlay, handle, transform, node) in &overlays {
-        let half_size = node.size() / 2.0;
-        let top_left = transform.transform_point2(-half_size);
-        let extent = transform.transform_point2(half_size) - top_left;
+        let rect = card_screen_rect(transform, node);
+        let top_left = rect.min;
+        let extent = rect.max - rect.min;
 
         let card_id = parents
             .iter_ancestors(overlay)

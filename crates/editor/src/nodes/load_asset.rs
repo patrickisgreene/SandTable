@@ -11,8 +11,8 @@ use derive_more::Display;
 use smol_str::SmolStr;
 use snd_file::SndData;
 use snd_graph::{
-    CpuExecute, ExecutionKind, NodeSpec, NodeStyle, PortDescriptor, PortDirection, Ports,
-    ReflectCpuExecute, ReflectNodeSpec,
+    CpuExecute, ExecutionKind, NodeSpec, NodeStyle, PortDescriptor, Ports, ReflectCpuExecute,
+    ReflectNodeSpec,
     exec::{ExecutionError, PortValues, RuntimeValue, input},
     types::{PortType, Type},
 };
@@ -71,17 +71,11 @@ impl NodeSpec for LoadAsset {
         let mut ports = BTreeMap::default();
         ports.insert(
             "path".into(),
-            PortDescriptor {
-                ty:        PortType::exact(Type::Path),
-                direction: PortDirection::Input,
-            },
+            PortDescriptor::input(PortType::exact(Type::Path)),
         );
         ports.insert(
             "asset".into(),
-            PortDescriptor {
-                ty:        PortType::exact(self.kind.as_type()),
-                direction: PortDirection::Output,
-            },
+            PortDescriptor::output(PortType::exact(self.kind.as_type())),
         );
         ports
     }

@@ -3,8 +3,7 @@ use std::{collections::BTreeMap, time::Duration};
 use bevy::prelude::*;
 use snd_file::SndData;
 use snd_graph::{
-    CpuExecute, ExecutionKind, NodeSpec, PortDescriptor, PortDirection, Ports, ReflectCpuExecute,
-    ReflectNodeSpec,
+    CpuExecute, ExecutionKind, NodeSpec, PortDescriptor, Ports, ReflectCpuExecute, ReflectNodeSpec,
     exec::{ExecutionError, PortValues, RuntimeValue, input},
     types::{PortType, Type},
 };
@@ -21,27 +20,12 @@ impl NodeSpec for Sleep {
 
     fn ports(&self) -> Ports {
         let mut output = BTreeMap::default();
-        output.insert(
-            "input".into(),
-            PortDescriptor {
-                ty:        PortType::any(),
-                direction: PortDirection::Input,
-            },
-        );
+        output.insert("input".into(), PortDescriptor::input(PortType::any()));
         output.insert(
             "seconds".into(),
-            PortDescriptor {
-                ty:        PortType::exact(Type::U32),
-                direction: PortDirection::Input,
-            },
+            PortDescriptor::input(PortType::exact(Type::U32)),
         );
-        output.insert(
-            "output".into(),
-            PortDescriptor {
-                ty:        PortType::any(),
-                direction: PortDirection::Output,
-            },
-        );
+        output.insert("output".into(), PortDescriptor::output(PortType::any()));
         output
     }
 }
