@@ -1,0 +1,31 @@
+[package]
+name = "sandtable"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+snd_file.workspace = true
+snd_app.workspace = true
+snd_ai.workspace = true
+snd_graph.workspace = true
+snd_exec.workspace = true
+snd_extension.workspace = true
+snd_geography.workspace = true
+snd_geometry.workspace = true
+snd_shader.workspace = true
+snd_widgets.workspace = true
+snd_controls.workspace = true
+snd_elements.workspace = true
+snd_editor.workspace = true
+snd_system.workspace = true
+snd_tools.workspace = true
+bitflags.workspace = true
+smol_str.workspace = true
+bevy_remote.workspace = true
+bevy-inspector-egui = "*"
+bevy = { workspace = true, default-features = true, features = [
+    "bevy_feathers",
+    "bevy_remote",
+    "debug",
+    "jpeg",
+] }

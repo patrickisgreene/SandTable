@@ -1,6 +1,6 @@
 # System Graph
 
-The System Graph is the main, built-in Graph Type — the one that maps to actual system execution, matching today's existing (and only) graph implementation. Implemented in `crates/system` (`snd_system`), depending on `snd_graph` (generic engine) and `snd_editor` (to register its node library and UI). Architecturally it is just the first Graph Type crate, not a special case of `snd_graph` itself (per `design/WorkspaceStructure.md`).
+The System Graph is the main, built-in Graph Type — the one that maps to actual system execution, matching today's existing (and only) graph implementation. Implemented in `core/system` (`snd_system`), depending on `snd_graph` (generic engine) and `snd_editor` (to register its node library and UI). Architecturally it is just the first Graph Type crate, not a special case of `snd_graph` itself (per `design/WorkspaceStructure.md`).
 
 ## Graph execution kind
 
@@ -13,6 +13,7 @@ Distinct from the graph-level `GraphExecutionKind` above (naming collision resol
 ```rust
 enum NodeExecutionMode {
     Sync,       // runs inline on the main schedule
+    MainThread, // runs inline with scoped asset/variable access
     Background, // runs via AsyncComputeTaskPool
     Gpu,        // dispatches GPU work
 }
@@ -35,11 +36,11 @@ This means introducing Shader/Geometry as separate Graph Types is additive for S
 
 ## Compiler / scheduler
 
-Reuses `snd_graph_exec`'s shared compile+scheduler infrastructure unchanged (this pass split it out of what was previously `snd_graph`'s own `exec/` module, per `design/WorkspaceStructure.md`): topological sort (Kahn's algorithm) over the reachable subgraph from a trigger node, in `TargetKind::Push` (downstream) or `TargetKind::Pull` (upstream) direction, with `CyclicGraph` detection. `NodeExecutionMode::Sync` nodes run inline, `Background` via `AsyncComputeTaskPool`, `Gpu` via the GPU dispatch path — all unchanged from today's `exec/scheduler.rs` behavior (now `snd_graph_exec`'s `scheduler.rs`).
+Reuses `snd_exec`'s shared compile+scheduler infrastructure: topological sort (Kahn's algorithm) over the reachable subgraph from a trigger node, in `TargetKind::Push` (downstream) or `TargetKind::Pull` (upstream) direction, with `CyclicGraph` detection. `Sync` nodes run inline, `MainThread` nodes receive scoped asset/variable access, `Background` uses `AsyncComputeTaskPool`, and `Gpu` uses the shared two-image/parameter/output dispatch ABI with readback before completion.
 
 ## Node library
 
-The concrete node list (math, string, image, mesh, filesystem, console, subgraph, variable, process, utility, plus `constant`/`compute_shader`/`load_asset`) is documented in `design/system/SystemNodes.md`, not here — largely a migration of today's `crates/editor/src/nodes/` into `crates/system/src/nodes/` per `design/DirectoryStructure.md`.
+The clean-slate concrete library is specified in `design/system/SystemNodes.md`. It is organized around logic and explicit execution flow, general math/data transformations, filesystem automation, image generation and processing, asset orchestration, subgraphs, and file-wide variables. It deliberately does not preserve the pre-redesign node inventory: port literals replace `Constant`/`LoadAsset`, Geometry graphs replace `ShapeConstant`, and Compute Shader graphs replace the former image-only `ComputeShader` wrapper.
 
 ## Open questions (not yet decided)
 

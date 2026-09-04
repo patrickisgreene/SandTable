@@ -26,11 +26,17 @@ Grounded in today's `file_panel`: a floating pill header holding the File menu (
 
 ## Bottom Panel and registered panels
 
-`exec_panel` (`design/app/Executions.md`) is the built-in default occupant. Per this round's decision, `AppStructure.md`'s `PanelRegistry` entries **each declare their own preferred region** (`PanelRegion::{Bottom, Left, Floating}`) rather than all landing in one fixed place — a future Shader preview or Geometry viewport might reasonably want `Floating` (a dockable window over the canvas) instead of competing for `Bottom` space with the exec panel. Multiple `Bottom`-region panels are expected to coexist as tabs, the same pattern already used elsewhere (e.g. Profile panel's Settings/Revisions tabs) — not confirmed independently for this case, but a direct, low-risk extension of an existing pattern.
+`exec_panel` (`design/app/Executions.md`) uses the chrome-free `Overlay` region because it supplies
+its own bottom-centered floating-pill presentation. `AppStructure.md`'s `PanelRegistry` entries
+**each declare their own preferred region** (`PanelRegion::{Bottom, Left, Floating, Overlay}`)
+rather than all landing in one fixed place. Bottom and Left reserve 220 px and 280 px respectively
+whenever populated, collapse when empty, and use registration-ordered tabs when more than one panel
+occupies the region. `Floating` supplies a draggable window, while `Overlay` directly hosts a panel
+whose scene supplies its own placement and chrome. The first registered docked panel starts selected.
 
 ## Left Panel (new)
 
-Doesn't exist in the current codebase at all — genuinely new, per REDESIGN.md's own note. This document is **structural only**: it establishes that the Left Panel exists as a docked region for tools (REDESIGN.md's example: "auto graph layout"), and that it's populated the same extensible way as Bottom Panel content — `PanelRegistry` entries with `region: PanelRegion::Left`, so a Graph Type crate can contribute its own tool (e.g. a Shader-specific "arrange by pipeline stage" layout tool) the same way it contributes an execution or preview panel. **No concrete v1 tool list is proposed here** — deferred to a separate future design pass, per this round's decision.
+The Left Panel is a docked, registry-populated tool region. A Graph Type crate can contribute a tool (for example, Shader-specific graph arrangement) the same way it contributes an execution or preview panel. No concrete built-in Left tool is required for v1, so the region remains collapsed until one is registered.
 
 ## Modal dialogs
 
@@ -39,6 +45,6 @@ Doesn't exist in the current codebase at all — genuinely new, per REDESIGN.md'
 ## Open questions (not yet decided)
 
 - **Left Panel's concrete tool list** — explicitly deferred, per this round's decision; only the extensibility mechanism is designed here.
-- **Bottom Panel multi-panel tabbing** — assumed by analogy to existing tab patterns elsewhere in the app, not independently confirmed for this specific case.
+- ~~**Bottom/Left multi-panel tabbing**~~ — **resolved**: both regions use tabs, ordered by registration, with the first selected by default.
 - ~~Floating panel window management~~ — **resolved, minimal v1**: a `Floating` panel is a simple draggable (repositionable) overlay window — not resizable, not dockable back into `Bottom`/`Left`. Richer window management (resize, re-docking) is future work once there's an actual Floating panel (e.g. a Shader preview or Geometry viewport) to validate the need against.
 - **Breadcrumb UX at deep nesting** — carried over from `design/app/SubGraph.md`'s own open question, still unresolved.

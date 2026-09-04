@@ -6,16 +6,16 @@ File-wide global variables usable from any graph in the file, matching CLAUDE.md
 
 ## Grounded in the current implementation
 
-Today's `Variables` (`crates/editor/src/interface/elements/variables/data.rs`) is a global `Resource`: `VariableId(u64)` identity, `Variable { id, name, ty: VariableType, value: SndData }`, stored under a `variables.*`-prefixed key scheme in the file-wide Properties Storage. This redesign keeps the global-`Resource` shape, but fixes the typing gap: `VariableType` is currently hardcoded to a subset of System's own `Type`, so despite CLAUDE.md's "any graph type" framing, only System nodes could actually use variables in practice.
+`Variables` is an app-wide resource owned by `snd_app`, not by the editor or a concrete Graph Type. `VariableId(u64)` provides stable identity and each `Variable` stores a stable `VariableTypeId { graph_type, local_type }` plus its generic `RawValue`. The editor only renders and edits the pool through graph-type registrations.
 
 ## Data model
 
 - **`VariableId(u64)`** — stable identity across reorders/deletes/renames, unchanged in role from today, generated **file-wide** (there is only ever one pool, so there's only one id space).
-- **`Variable { id, name, ty, value }`** — `value` is now a `RawValue` (`design/graph/Value.md`), not the System-specific `VariableType` enum. Any Graph Type's own concrete `Type` declares which value type(s) are valid for a variable of that `Type` — the same declaration pattern already used for literal port defaults (`design/graph/Types.md`) — so a variable created from a Geometry graph's `VariableOutput` can be read back by a System or Shader graph's `VariableInput` without a translation step, as long as the reading side's `Type` accepts that value's concrete type.
+- **`Variable { id, name, ty, value }`** — `ty` is a stable `VariableTypeId` containing the registering Graph Type's ID and stable local type ID; `value` is a `RawValue`. `VariableTypeRegistry` entries provide the display label, exact erased `PortType`, accepted `RawValue` type path, default value, and either a standard or graph-provided literal-control factory. A reading Graph Type may map a foreign variable onto any local type that accepts its concrete `RawValue`.
 
 ## Storage
 
-Own top-level storage domain in `design/file/FileFormat.md`'s unified op log — `domain: Variables`, a singleton `TargetId::Variables` target (like `Properties`, but with real revision history, unlike `Properties`). Variable edits are ops tagged against that one target regardless of which graph's `VariableInput`/`VariableOutput` node triggered the edit — they are not tagged `domain: Graph` against any particular `GraphId`, since the pool doesn't belong to any single graph.
+Own top-level storage domain in `design/file/FileFormat.md`'s unified op log — `domain: Variables`, a singleton `TargetId::Variables` target. Within that target, entries use `variables.<id>.name`, `.type`, and `.value`, plus `variables.next_id`; the `.type` value is the stable `graph_type:local_type` encoding. Variable edits never enter general Properties or a graph target.
 
 ## ECS representation
 
@@ -23,7 +23,7 @@ Own top-level storage domain in `design/file/FileFormat.md`'s unified op log —
 
 ## UI
 
-The existing CRUD panel (`variables/` module: `row.rs`, `observers.rs`, `sync.rs`) carries over unchanged in shape and binding — it already reads/writes the global `Variables` resource today, and continues to do so. Switching which graph is being viewed (including entering a `Subgraph`, per `design/app/SubGraph.md`) has no effect on which variables are shown — it's always the one file-wide list.
+The CRUD panel is dynamically populated from `VariableTypeRegistry`; it has no dependency on System's `Type`. Standard scalar controls use `snd_controls`, while a Graph Type can register a custom literal-control factory for new value types. Switching the viewed graph or entering a Subgraph never changes the list.
 
 ## Per-Graph-Type variable nodes
 
@@ -38,6 +38,6 @@ All Graph Types can both read (`VariableInput`) and write (`VariableOutput`) —
 
 A nested graph (via a `Subgraph` node, `design/system/SystemNodes.md`) reads/writes the **same shared** file-wide pool as its parent and every other graph in the file — nesting depth has no effect on which variables a `VariableInput`/`VariableOutput` node sees, consistent with variables being file-wide rather than per-graph. Passing values into/out of a subgraph *as an interface* (rather than through the global pool) still goes exclusively through `Subgraph`'s dedicated `SubgraphInput`/`SubgraphOutput` node mechanism — the two mechanisms coexist for different purposes (explicit interface vs. ambient shared state).
 
-## Open questions (not yet decided)
+## Registration contract
 
-- **Exact encoding within the `Variables` domain's op payloads** — the `variables.<id>.name`/`.type`/`.value` key-scheme shown in today's code was specific to the old Properties-storage location; its equivalent shape within the new dedicated `Variables` domain (per `design/file/FileFormat.md`) isn't specified here in detail, though it's a small, mechanical adaptation of the existing scheme.
+Graph Type crates register variable types through `RegisterVariableTypeExt` and implement the reflected `VariableNodeSpec` contract on their Variable Input/Output nodes. The shared editor uses that contract to keep stable selections and graph-local port types synchronized without importing any concrete node crate. Runtime variable access is keyed by `VariableId`, so renaming a variable never breaks an executing node's binding.

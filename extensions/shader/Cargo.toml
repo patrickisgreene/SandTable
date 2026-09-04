@@ -1,0 +1,18 @@
+[package]
+name = "snd_shader"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+bevy.workspace = true
+derive_more.workspace = true
+enumset.workspace = true
+serde.workspace = true
+snd_exec.workspace = true
+snd_editor.workspace = true
+snd_file.workspace = true
+snd_graph.workspace = true
+strum.workspace = true
+ron.workspace = true
+uuid.workspace = true
+smol_str.workspace = true

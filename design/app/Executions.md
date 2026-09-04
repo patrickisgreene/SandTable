@@ -1,12 +1,13 @@
 # Executions
 
-The execution system's app-level state and storage — complementing `design/system/SystemExecution.md`'s description of the run *algorithm* with the live in-session state and the persisted record it produces. Per CLAUDE.md: "stores data about the last executions of the graph... identical to Themes just storing different data." Grounded in the real current implementation (`crates/graph/src/exec/{state.rs,record.rs}`, `crates/editor/src/interface/elements/exec_panel/`).
+The execution system's app-level state and storage — complementing `design/system/SystemExecution.md`'s description of the run *algorithm* with the live in-session state and the persisted record it produces. Per CLAUDE.md: "stores data about the last executions of the graph... identical to Themes just storing different data." Grounded in the real current implementation (`core/exec/src/{state.rs,record.rs}`, `core/system/src/panels/exec_panel/`).
 
 Note, same situation as `design/app/Themes.md`: current doc comments reference an `EXECUTION.md` design document ("Phase 2," "Phase 3," section "1.4") that doesn't exist anywhere in this repo or its git history. The shapes below are reconstructed from the actual code, not that missing file.
 
 ## Live state: `ExecutionState`
 
-A session-scoped `Resource`, unchanged in shape from today:
+A session-scoped `Resource`. During a parallel batch it contains statuses for the disjoint runtime
+entities plus aggregate statuses on their visible editor cards:
 
 ```rust
 struct ExecutionState {
@@ -31,6 +32,7 @@ Stored in Executions Storage (a list-map database, same shape as Themes/Profiles
 
 ```rust
 struct ExecutionRecord {
+    target: Option<ExecutionTarget>, // node + Push/Pull kind; None for legacy records
     status: ExecutionRunStatus,  // Running | Succeeded | Failed
     duration: Option<Duration>,
     nodes: BTreeMap<GraphNodeId, NodeExecutionResult>, // { status: Done | Failed, error: Option<String> }
@@ -58,7 +60,7 @@ Under `design/file/FileFormat.md`'s redesign, `ExecutionRecord` writes become `d
 
 ## UI: `exec_panel`
 
-Unchanged in shape from today: an error-count badge, a status pill showing the latest log message and current/average runtime, and a Run button opening a popup listing every currently push/pull-targeted node. Ties into `RunningState::{Executing, Trace}` (`design/app/States.md`) for its own visibility/gating, same as today.
+An error-count badge, a status pill showing the latest log message and current/average runtime, and a Run button opening a popup listing every currently push/pull-targeted node. “Run All” starts those targets as independent members of one parallel batch; each target still persists its own `ExecutionRecord`. The panel ties into `RunningState::{Executing, Trace}` (`design/app/States.md`) for visibility and gating.
 
 ## CLI integration
 

@@ -1,0 +1,45 @@
+//! Generic popup: a full-screen [`DarkenedBackdrop`] (clicking it
+//! dismisses the whole menu) behind a panel anchored at an arbitrary screen point instead of
+//! centered like a modal dialog. Doesn't know anything about what it contains -- callers hand it
+//! a [`Scene`] to fill the panel with (see `crate::editor::commands::PickNode`, which fills one
+//! with [`crate::widgets::node_picker`]).
+
+mod plugin;
+
+use bevy::prelude::*;
+pub use plugin::*;
+
+use crate::backdrop::{BACKDROP_Z_INDEX, DarkenedBackdrop, backdrop_tint, stop_click_propagation};
+
+/// A darkened, full-screen scrim (click anywhere outside `content` to dismiss the menu) with
+/// `content` anchored by its top-left corner at `position` (logical screen pixels, e.g. straight
+/// from `Window::cursor_position`) rather than centered. Wrap a single child scene with
+/// [`bsn_list!`], e.g. `context_menu(position, bsn_list![node_picker(nodes)])`.
+pub fn context_menu(position: Vec2, content: impl SceneList) -> impl Scene {
+    bsn! {
+        Node {
+            position_type: PositionType::Absolute,
+            width: percent(100),
+            height: percent(100),
+        }
+        DarkenedBackdrop
+        BackgroundColor({backdrop_tint()})
+        GlobalZIndex(BACKDROP_Z_INDEX)
+        on(on_backdrop_click)
+        Children [
+            (
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: {px(position.x)},
+                    top: {px(position.y)},
+                }
+                on(stop_click_propagation)
+                Children [ { content } ]
+            )
+        ]
+    }
+}
+
+fn on_backdrop_click(event: On<Pointer<Click>>, mut commands: Commands) {
+    commands.entity(event.entity).despawn();
+}

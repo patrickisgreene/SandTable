@@ -34,11 +34,12 @@ Once verification passes, the reachable subgraph from the trigger node is topolo
 
 ## 5. Dispatch
 
-The scheduler (`RunQueue`/`dispatch_ready_nodes`, unchanged in shape) drives each node through its execution states as inputs become ready. `fill_default_inputs` fills any unlinked input from its literal `Value` first — by this point verification has already guaranteed every required input is resolvable, so this step can no longer discover a missing input, only apply a value that verification confirmed exists. Each node then runs according to its own `NodeExecutionMode` (renamed from today's `execution_kind`, per `design/system/SystemGraph.md`):
+The scheduler (`RunQueue`/`dispatch_ready_nodes`) drives each node through its execution states as inputs become ready. A multi-target trigger compiles each target independently into the same batch using disjoint runtime entities; overlapping scopes execute once per target and may overlap safely. Each target produces its own execution record, and a failure is collected without cancelling siblings. `fill_default_inputs` fills any unlinked input from its literal `Value` first — by this point verification has already guaranteed every required input is resolvable, so this step can no longer discover a missing input, only apply a value that verification confirmed exists. Each node then runs according to its own `NodeExecutionMode` (renamed from today's `execution_kind`, per `design/system/SystemGraph.md`):
 
 - `Sync` — runs inline on the main schedule.
+- `MainThread` — runs inline with scoped access to assets and the file-wide variable pool.
 - `Background` — runs via `AsyncComputeTaskPool`.
-- `Gpu` — dispatched through the GPU execution path.
+- `Gpu` — dispatched through the GPU execution path; image outputs are read back before downstream nodes are released.
 
 ## 6. Execution records
 

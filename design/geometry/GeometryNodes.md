@@ -1,10 +1,39 @@
 # Geometry Nodes
 
-**First-draft proposal** — like `design/shader/ShaderNodes.md`, this is a starting point for you to prune/expand, not a settled list. Organized by category, inspired by Blender's Geometry Nodes given the confirmed "high-level procedural primitives, multiple internal geometry types, single Mesh output" model from `design/geometry/GeometryGraph.md`.
+This library is being implemented in phases around the confirmed "high-level procedural
+primitives, multiple internal geometry types, single Mesh output" model from
+`design/geometry/GeometryGraph.md`. Direct mesh booleans use `manifold-rust`; the dense-SDF Volume
+path remains the tolerant boolean-style workflow for meshes that do not meet its solid-input
+contract.
+
+## Runtime representation
+
+CPU nodes exchange `GeometryValue`, a tagged RON envelope around `GeometryPoints`,
+`GeometryCurve`, `GeometryVolume`, and `GeometryMesh`. A port's Geometry `Type` remains the static
+contract; the envelope's variant provides a second check when a node decodes its input. Producers
+must validate an artifact before returning it.
 
 ## Primitive generators
 
-`Cube`, `Sphere` (UV or Ico, family-selected similar to System's `ShapeConstant`), `Plane`, `Cylinder`, `Cone`, `Circle`, `Grid` — each outputs a `Mesh`.
+`Cube`, `Sphere`, `Plane`, `Cylinder`, `Cone`, `Circle`, `Grid` — each outputs a `Mesh`.
+
+The first phase implements all seven as reflected, background CPU nodes. Their settings are node
+properties, with these defaults:
+
+| Node | Defaults and behavior |
+|---|---|
+| `Cube` | Unit full dimensions; six quad faces |
+| `Sphere` | Unit-radius UV sphere; 32 segments and 16 rings |
+| `Plane` | Unit X/Y quad centered at the origin |
+| `Cylinder` | Radius 1, depth 2, 32 vertices; n-gon caps |
+| `Cone` | Radius 1, depth 2, 32 vertices; n-gon base |
+| `Circle` | Unit-radius filled n-gon with 32 vertices |
+| `Grid` | Unit X/Y size and one cell; quad cells |
+
+Dimensions must be finite and positive. Axial subdivisions are capped at 4,096, and Grid/Sphere
+reject configurations above one million generated points. `Sphere` currently exposes UV topology;
+an Ico family can be added later without changing its output contract. `Circle` is deliberately a
+filled mesh because the current `GeometryMesh` topology does not represent loose edges.
 
 ## Modifiers (Mesh → Mesh)
 
@@ -23,7 +52,7 @@
 
 | Node | Purpose |
 |---|---|
-| `Boolean` | Union/Difference/Intersect between two meshes (operation family-selected) |
+| `Boolean` | Robust Union/Difference/Intersect between closed manifold meshes, backed by the native-Rust `manifold-rust` port |
 | `JoinGeometry` | Merges multiple geometry inputs into one |
 | `Duplicate` | Repeats a geometry input N times (precursor to instancing) |
 
@@ -81,12 +110,23 @@ Attribute math (`Add`/`Multiply`/`Lerp`/etc. over scalar and vector attribute va
 
 `Subgraph`, `SubgraphInput`, `SubgraphOutput` — nests another Geometry graph as a single node, re-implemented against Geometry's own `Type`, same structural role as System's (`design/system/SystemNodes.md`). `VariableInput`, `VariableOutput` — read/write the owning graph's own `Variables` component, same role as System's equivalents.
 
+These five reflected nodes are registered by `GeometryNodesPlugin`. Subgraph cards cache an exact
+Geometry-typed interface and boundary nodes declare one named value each. Variable nodes implement
+the shared `VariableNodeSpec` contract, bind by stable `VariableId`, and use the file-wide shared
+pool. Scalar Geometry variable types are registered with the shared variable editor; recursive
+subgraph evaluation and compile-time variable side effects belong to CompileGeometry's second
+phase below rather than the node-library milestone.
+
 ## Constant / literal
 
 Per `design/shader/ShaderNodes.md`'s resolution, a standalone `Constant` node is unnecessary — every port already carries its own literal value (`design/graph/Types.md`). No `Constant` node proposed here either, for the same reason.
 
-## Open questions (not yet decided)
+## Phased implementation boundary
 
 - ~~Volume nodes~~ — **resolved**: Volumes are in v1 scope (`design/geometry/GeometryGraph.md`); see the new "Volume" section above for the first-draft node list.
 - ~~Attribute system depth~~ — **resolved**: full per-domain (point/edge/face/corner) attribute model with type inference, per `design/geometry/GeometryGraph.md`; see the expanded "Attributes" section above.
-- **Whether Boolean/CurveToMesh are v1-feasible** given implementation complexity (robust mesh boolean operations are notoriously hard to get right) vs. deferring them past v1 — still open, a product-priority call rather than a pure design one. `VolumeCombine` (new, above) offers a numerically robust alternative path to boolean-style combination that doesn't carry the same implementation risk, worth considering as a v1 substitute if direct mesh `Boolean` proves too costly to get right.
+- `CurveToMesh` follows the initial Curve and mesh-operation passes.
+- Direct mesh `Boolean` uses `manifold-rust` for deterministic, cross-platform manifold output.
+  Inputs must be closed and consistently oriented. Floating-point Point attributes are passed
+  through the backend's interpolated vertex properties; unsupported attribute domains and value
+  types are omitted. `VolumeCombine` remains the tolerant workflow for unsuitable input meshes.

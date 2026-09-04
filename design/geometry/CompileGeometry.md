@@ -2,6 +2,30 @@
 
 Describes the Geometry graph compilation process, per `design/geometry/GeometryGraph.md`'s `GraphExecutionKind::Compile`. Unlike Shader, this is **not** text-based code generation — it's direct computation, reusing System's own execution machinery, just run once ahead-of-time instead of per-trigger.
 
+## Implementation phases
+
+The first phase implements the fixed `MeshOutput` sink, deterministic reachable-node ordering,
+aggregate CPU preflight, direct `Sync`/`Background` CPU-node evaluation, concrete
+`GeometryMesh` artifact serialization, and registration with the shared revision-keyed compile
+cache. `Background` describes the node's eventual scheduler placement; during this synchronous
+compiler phase it is evaluated on the compiler's calling thread.
+
+The second phase recursively evaluates Geometry subgraphs and adds Variables, compile-mode
+extension nodes, `GraphRef` resolution, and dependency fingerprints. Geometry graphs containing a
+`VariableOutput` deliberately bypass the artifact cache so their ordered writes execute on every
+compile; read-only graphs include the referenced variables' current values in their cache key.
+`VariableOutput` exposes a same-typed `output` passthrough so the write remains on the pull-reachable
+path to `MeshOutput`. Subgraph revision identities and `GraphRef` defaults are included in the
+dependency fingerprint, and nested graph IDs are tracked as a recursion stack for cycle errors.
+The third phase retains compilation as an `AsyncComputeTaskPool` job. A compile caller receives a
+pending scheduler signal and is retried on later frames until the artifact is ready, so expensive
+Geometry evaluation never blocks Bevy's main thread. GPU nodes use the shared execution
+subsystem's storage-buffer ABI: CPU-backed values are uploaded as bytes, compute work is dispatched
+in the render world, and the node remains running until `Readback::buffer` returns. A main-world
+decoder then reconstructs and validates the typed Geometry value before downstream work is
+released. `VolumeDisplace` is the initial buffer-backed Geometry node; its readback preserves the
+Volume's origin, dimensions, and voxel size while replacing its signed-distance samples.
+
 ## Verification
 
 Same shape as System's pre-flight pass and a single stage graph's compile-time verification (`design/system/SystemExecution.md`, `design/shader/CompileShader.md`): before running anything, walk the reachable subgraph and collect every problem at once — cycles, missing required inputs, unresolvable `GraphRef`s. Nothing runs if verification fails.

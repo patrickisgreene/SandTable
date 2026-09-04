@@ -1,0 +1,81 @@
+[workspace]
+resolver = "3"
+members = ["extensions/*", "interface/*", "core/*","sandtable"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
+[workspace.dependencies]
+snd_app.path = "core/app"
+snd_ai.path = "extensions/ai"
+snd_controls.path = "interface/controls"
+snd_editor.path = "core/editor"
+snd_elements.path = "interface/elements"
+snd_exec.path = "core/exec"
+snd_extension.path = "core/extension"
+snd_file.path = "core/file"
+snd_geography.path = "extensions/geography"
+snd_geometry.path = "extensions/geometry"
+snd_graph.path = "core/graph"
+snd_shader.path = "extensions/shader"
+snd_system.path = "core/system"
+snd_tools.path = "extensions/tools"
+snd_widgets.path = "interface/widgets"
+sandtable.path = "sandtable"
+
+smol_str = "0.2"
+enumset = "1.1.14"
+bitflags = "2.13.1"
+fs4 = "1"
+bincode-next = { version = "3.1.1", features = ["serde"] }
+ron = "0.10"
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
+zstd = "0.13"
+pretty-type-name = "1.0.1"
+pretty_assertions_sorted = "1.2.3"
+strum = { version = "0.28.0", features = ["derive"] }
+chrono = { version = "0.4.45", features = ["serde"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0"
+geojson = "1.0"
+shapefile = { version = "0.9", features = ["encoding_rs"] }
+geotiff-reader = "0.8.1"
+geo-types = "0.7"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+manifold-rust = "0.13.1"
+uuid = { version = "1.24.0", features = ["v4", "serde"] }
+clap = { version = "4.6.6", features = ["env", "derive"] }
+bevy = { version = "0.19.1", default-features = false }
+
+# These are to force features in the bevy subcrates.
+bevy_reflect = { version = "0.19.1", features = ["smol_str", "uuid"] }
+bevy_transform = { version = "0.19.1", features = ["reflect"] }
+# `bevy_internal`'s own `bevy_remote` feature requests `bevy_remote` with `default-features =
+# false` and doesn't forward its `http` feature, so `RemoteHttpPlugin` doesn't exist unless
+# something else asks for it directly -- this does, and Cargo's feature unification does the rest.
+bevy_remote = { version = "0.19.1", default-features = false, features = ["http"] }
+log = { version = "*", features = ["max_level_debug", "release_max_level_warn"] }
+derive_more = {
+    version = "2.1.1",
+    features = [
+        "deref",
+        "deref_mut",
+        "from",
+        "from_str",
+        "is_variant",
+        "try_unwrap",
+        "unwrap",
+        "display",
+        "error",
+        "constructor",
+    ]
+}
+
+# Enable a small amount of optimization in the dev profile.
+[profile.dev]
+opt-level = 1
+
+# Enable a large amount of optimization in the dev profile for dependencies.
+[profile.dev.package."*"]
+opt-level = 3

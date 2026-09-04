@@ -1,6 +1,6 @@
 # Themes
 
-UI theme colors and the infrastructure that changes/saves them, per CLAUDE.md: "Stores the themes used to bevy_feathers UiTheme resource... a sort of plugin infrastructure" for importing bundles of themes. Like `design/app/Profiles.md`, this is substantially already implemented (`crates/editor/src/interface/elements/theme_panel/`, `crates/app/src/core/themes/`) — primarily a migration document, grounded in the real current code rather than invented.
+UI theme colors and the infrastructure that changes/saves them, per CLAUDE.md: "Stores the themes used to bevy_feathers UiTheme resource... a sort of plugin infrastructure" for importing bundles of themes. Like `design/app/Profiles.md`, this is substantially already implemented (`core/editor/src/interface/elements/theme_panel/`, `core/app/src/core/themes/`) — primarily a migration document, grounded in the real current code rather than invented.
 
 Note: several current doc comments in the codebase reference a `THEMES.md` design document (e.g. "Theme identity / data model," "Save-to-file switch scope") that doesn't actually exist anywhere in this repo or its git history. The behavior those comments describe is documented below from the code itself, not from that missing file — worth being aware the referenced doc may have been lost at some point.
 
@@ -21,12 +21,12 @@ Custom theme colors load into `bevy_feathers`' `UiTheme` resource via `ThemeProp
 
 ## System-based selection (new)
 
-Per this round's decision, theme selection gains a second axis alongside picking *which* theme: `ThemeMode::{Manual, FollowSystem}`, a new fixed Profile setting (`design/app/Profiles.md`) sitting next to the existing theme reference(s):
+Per this round's decision, theme selection gains a second axis alongside picking *which* theme: `ThemeMode::{Manual, FollowSystem}`, a new fixed Profile setting (`design/app/Profiles.md`) sitting next to the existing theme reference(s). These use the profile attribute keys `theme_mode`, `theme`, `light_theme`, and `dark_theme`:
 
 - **`Manual`** — unchanged from today: the Profile's single `Theme: ThemeRef` setting is always applied, exactly as described above.
 - **`FollowSystem`** — two new Profile settings, `LightTheme: ThemeRef` and `DarkTheme: ThemeRef` (either can be any `Builtin` or `Custom` theme — no pairing metadata added to Theme records themselves, this lives entirely at the Profile layer), and the app applies whichever one matches the OS's current light/dark preference.
 
-OS preference is read via the window backend's theme-change signal (winit's `WindowEvent::ThemeChanged`, which bevy's windowing plugin surfaces). It's queried once during `Configure` (`design/app/States.md`) the same way other Profile settings apply at boot, and a small system also listens for the live OS event while the app is already running — a user switching their OS between light and dark mode mid-session sees the app follow along immediately, not just on next launch. This live-tracking half is new scope with no current-code precedent (today's `theme_panel` only ever applies a theme on explicit user action or at boot).
+OS preference is seeded from the primary Bevy window during `Configure` (`design/app/States.md`) and retained from Bevy 0.19's `WindowThemeChanged` messages while the app is running. A user switching their OS between light and dark mode mid-session sees the app follow immediately, not just on next launch. Secondary windows do not select independent app themes.
 
 Extension-provided themes (below) plug into either slot the same as any other `Custom` theme — no special-casing needed for `FollowSystem`.
 
@@ -36,7 +36,9 @@ A genuinely nice piece of existing UX worth preserving as-is: whether a color-pi
 
 ## UI
 
-Mostly unchanged in shape from today's `theme_panel`, with one addition for `ThemeMode`: a `Manual`/`FollowSystem` selector at the top, then either today's single dropdown (`Manual`) or two dropdowns labeled Light/Dark (`FollowSystem`) — both draw from the same combined builtin+custom theme list. Below that, unchanged: color rows for a selected Custom theme's tokens (builtins have no editable rows — clicking their swatch does nothing, since they dispatch to a fixed Rust function rather than stored color data), a "Save As" action to create a new Custom theme from the current colors, and the persist switch described above. A live-preview system keeps the actual rendered UI in sync with in-progress edits regardless of the persist switch's state.
+Profile-owned selection controls live in the Profile panel alongside the other settings they configure: a `Manual`/`FollowSystem` selector followed by either one Theme dropdown (`Manual`) or Light Theme and Dark Theme dropdowns (`FollowSystem`). All theme dropdowns draw from the same combined builtin+custom list. Changes to the active Profile apply immediately; editing an inactive Profile only changes its stored bundle.
+
+The Themes panel is the authoring surface: color rows for a selected Custom theme's tokens (builtins have no editable rows), a "Save As" action to fork a builtin into a new Custom theme, and the persist switch described above. A live-preview system keeps the rendered UI in sync with in-progress edits regardless of the persist switch's state. If FollowSystem is active, a later OS theme-change message is authoritative and replaces any outstanding preview.
 
 ## Extension-provided themes
 

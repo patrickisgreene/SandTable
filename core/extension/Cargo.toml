@@ -1,0 +1,15 @@
+[package]
+name = "snd_extension"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+snd_file.workspace = true
+snd_graph.workspace = true
+smol_str = { workspace = true, features = ["serde"] }
+serde.workspace = true
+ron.workspace = true
+derive_more.workspace = true
+bevy = { workspace = true }
+uuid.workspace = true
+wasmtime = { version = "47.0.3", default-features = false, features = ["cranelift", "runtime"] }

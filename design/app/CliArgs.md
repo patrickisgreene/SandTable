@@ -1,6 +1,6 @@
 # CLI Arguments
 
-Command-line arguments and how they operate. Restructured from today's flat single-command shape (`crates/app/src/cli.rs`'s `CliArgs`) into subcommands, to accommodate the new headless execution mode without overloading one flag set.
+Command-line arguments and how they operate. Restructured from today's flat single-command shape (`core/app/src/cli.rs`'s `CliArgs`) into subcommands, to accommodate the new headless execution mode without overloading one flag set.
 
 ## Subcommands
 
@@ -9,6 +9,12 @@ Command-line arguments and how they operate. Restructured from today's flat sing
 Launches the GUI — today's only behavior, now named explicitly. `FILE` is optional, same as today (`Option<PathBuf>`). For backward-compatible ergonomics, a bare `sandtable [FILE]` with no subcommand keyword is still equivalent to `sandtable open [FILE]` — the default when no subcommand is given.
 
 Reuses today's `workspace_dir()` logic unchanged: the Bevy asset root is `FILE`'s parent directory (resolved to absolute against `current_dir()`) if a file was given, or the current working directory otherwise.
+
+Development AI access is enabled explicitly with `--mcp`. This starts the authenticated loopback
+MCP endpoint described in `design/app/AI.md`; without the flag, the development endpoint does not
+listen. `--mcp-port <PORT>` optionally fixes the port and `--mcp-token <TOKEN>` optionally supplies
+the bearer token. When omitted, SandTable selects an available port and generates a high-entropy
+token, then writes both to an access-restricted short-lived runtime descriptor for MCP clients.
 
 ### `sandtable run <FILE> --graph <GRAPH> [--target <NODE>] [--direction push|pull] [--sequential]`
 
@@ -19,9 +25,9 @@ Reuses today's `workspace_dir()` logic unchanged: the Bevy asset root is `FILE`'
 3. On success, compiles (`--direction`, defaulting to `push`, maps to `TargetKind::Push`/`Pull`) and dispatches from `--target`. There is no single default target node — `--target` is optional, and omitting it runs every push/pull-targeted node in the graph. By default these run in parallel (today's `AsyncComputeTaskPool`-driven scheduling, unchanged); passing `--sequential` runs them one at a time instead, in an unspecified-but-deterministic order (topological where a dependency exists between two targets, otherwise declaration order) — useful for reproducible headless runs or when targets have external side effects that shouldn't interleave.
 4. Writes an execution record (including any `GraphRef`-triggered Shader/Geometry compiles, per `design/system/SystemExecution.md`) and exits 0 on success.
 
-#### Graph label (new requirement)
+#### Graph label
 
-Resolving `--graph` by "human-friendly name" requires graphs to actually have one. No current design doc gives a `Graph` an optional label — `design/file/FileFormat.md`'s op log only keys a graph by its `GraphId`, and `design/shader/ShaderGraph.md`'s per-graph "stage" property is the only precedent for graph-level metadata beyond identity. The natural fix: a `label: Option<String>` field alongside that kind of per-graph metadata in the file format's `Graph` target data (`design/file/FileFormat.md`), settable from the UI (e.g. the breadcrumb or a graph-properties affordance, `design/app/UserInterface.md`) the same way a `Subgraph` node's own `name` is already settable via its title bar (`design/app/SubGraph.md`). Not required to be unique — `--graph`'s UUID form is always available as an unambiguous fallback.
+The optional graph label is stored as graph-level metadata and is editable from the breadcrumb. Clearing it removes the attribute and restores the graph UUID as the displayed fallback. Labels are not required to be unique — `--graph`'s UUID form remains the unambiguous fallback.
 
 Exit codes: `0` success, `1` on any error (verification failure, mid-run execution error, file-not-found) — see "Exact exit code scheme" below for why this stays a single non-zero code rather than a granular scheme.
 

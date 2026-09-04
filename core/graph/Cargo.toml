@@ -1,0 +1,23 @@
+[package]
+name = "snd_graph"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde.workspace = true
+enumset.workspace = true
+snd_file.workspace = true
+snd_app.workspace = true
+smol_str = { workspace = true, features = ["serde"] }
+derive_more.workspace = true
+pretty-type-name.workspace = true
+ron.workspace = true
+bevy_reflect.workspace = true
+uuid.workspace = true
+bevy = { workspace = true, features = [
+    "bevy_asset",
+    "bevy_render",
+    "bevy_pbr",
+    "bevy_image",
+    "bevy_scene",
+] }

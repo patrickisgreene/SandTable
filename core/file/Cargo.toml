@@ -1,0 +1,20 @@
+[package]
+name = "snd_file"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+uuid.workspace = true
+chrono.workspace = true
+serde.workspace = true
+derive_more.workspace = true
+fs4.workspace = true
+ron.workspace = true
+xxhash-rust.workspace = true
+zstd.workspace = true
+bevy_reflect.workspace = true
+smol_str = { workspace = true, features = ["serde"] }
+bevy = { workspace = true, features = ["bevy_asset", "bevy_log"] }
+
+[dev-dependencies]
+pretty_assertions_sorted.workspace = true

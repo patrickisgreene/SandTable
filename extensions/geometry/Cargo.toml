@@ -1,0 +1,21 @@
+[package]
+name = "snd_geometry"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+bevy = { workspace = true, features = ["serialize"] }
+derive_more.workspace = true
+enumset.workspace = true
+serde.workspace = true
+ron.workspace = true
+manifold-rust.workspace = true
+smol_str.workspace = true
+snd_exec.workspace = true
+snd_app.workspace = true
+snd_controls.workspace = true
+snd_editor.workspace = true
+snd_file.workspace = true
+snd_graph.workspace = true
+snd_extension.workspace = true
+strum.workspace = true

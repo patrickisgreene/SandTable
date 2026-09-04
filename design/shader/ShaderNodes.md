@@ -1,6 +1,10 @@
 # Shader Nodes
 
-**First-draft proposal** — unlike `design/system/SystemNodes.md` (a migration of existing code), nothing here exists yet. This is a starting point for you to prune, rename, or expand, not a settled list. Organized by category; all types are WESL primitives per `design/shader/ShaderGraph.md`.
+This is the implemented v1 node library. It is organized by category; all value and resource types follow `design/shader/ShaderGraph.md`. Related operations are represented by reflected operation-family properties rather than separate Rust node types, while stage inputs and outputs retain distinct node types.
+
+Stage-specific nodes publish stable `stage:vertex`, `stage:fragment`, or `stage:compute` tags. The generic node picker filters these against the graph's `stage` metadata and filters every built-in node by its owning Graph Type. If stage metadata has not been assigned yet, all Shader-stage nodes remain visible so the graph can be configured without entering a dead end. The `CompileShader` verification phase must use the same tags to reject mismatches already stored in older files.
+
+Side-effecting control flow uses Shader's internal `Flow` port type. `Flow` is an ordering token only: it has no literal, conversions, or emitted WESL value. Resource formats/access, buffer element types, varying declarations, and raw-expression interfaces are reflected node properties. The node specifications intentionally contain no execution implementation; `CompileShader` supplies WESL emission in the next roadmap phase.
 
 ## Stage-specific input nodes
 
@@ -55,6 +59,32 @@ First-class per `design/shader/ShaderGraph.md`'s dual-tier decision — usable i
 | `If` | Branches a value (or, for Compute, a side-effecting sub-chain) on a `Bool` condition |
 | `Loop` | Bounded iteration (fixed or `U32`-valued count) over a sub-chain, for patterns that don't reduce to a plain math expression |
 | `RawWesl` | Escape hatch: a literal WESL expression string with named typed inputs substituted in and one typed output — for anything the curated node set doesn't (yet) cover directly |
+
+Side-effecting `If` owns two child Shader graphs under the stable region keys `then` and `else`.
+These are structured regions rather than `GraphRef`s or reusable `Subgraph` nodes: the editor
+allocates them with the node, provides separate **Then** and **Else** entry points, deep-copies them
+when the node is duplicated, and recursively removes them with the node. Pure value-selecting `If`
+retains its `condition`/`then`/`else` inputs and `value` output. Both child ids are allocated for
+every new `If` so switching an existing node into side-effecting mode never creates an invalid
+intermediate state; the region buttons remain hidden while it is in pure mode.
+
+Region ownership does not itself lower control flow. Recursive validation and WESL inlining remain
+the responsibility of the later `CompileShader` structured-region pass.
+
+`Loop` owns one child Shader graph under the stable region key `body`. Its `count: U32` input is
+the exclusive upper bound, so the body observes zero-based indices from `0` through `count - 1`;
+a zero count executes no iterations. Each named loop-carried value has an `in.<name>` initial-value
+port and an `out.<name>` final-value port on `Loop`, while the body contains one aggregate
+`LoopInput` (fixed `index: U32` plus the current values) and one aggregate `LoopOutput` (the next
+values). Carried types remain fixed across iterations. The parent declaration is authoritative and
+the editor refreshes both boundary nodes before opening the body. The external `in`/`out` Flow
+ports order the entire loop among surrounding Compute writes; the owned body is not represented by
+an external Flow output.
+
+Side-effecting `If` follows the same external convention: one `in` and one `out` Flow port order
+the completed conditional as a single unit. Branch selection exists only inside its owned `then`
+and `else` regions; it does not publish branch-specific Flow outputs. Flow links affect
+reachability and topological emission order but never produce a WESL value.
 
 These lower the ceiling that "no low-level WESL constructs" previously implied, but the curated high-level nodes above stay the default, expected way to build most shading logic — this tier exists for the cases (control flow, buffer/texture I/O, an uncommon WESL builtin) that a purely expression-oriented node can't express cleanly.
 

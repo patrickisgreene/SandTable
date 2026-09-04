@@ -22,18 +22,20 @@ Confirmed this round as the model:
 
 1. **Coarse-grained** — the user picks a past `RevisionMarker` for a target (a graph, a theme, a profile, ...) and restores to it. No step-by-step undo/redo stack.
 2. **Per-target** — each target (a specific `GraphId`, a specific Theme/Profile record) has its own independent history and its own restore action. Restoring a graph never touches an unrelated theme or profile, even if their edits happened around the same time.
-3. **Selective/compensating, not a rewind** — restoring doesn't truncate the log or revert the target's full state to the historical snapshot (which could silently discard another client's concurrent edits made since that point — unacceptable given multi-client concurrent editing is a core goal, per REDESIGN.md). Instead: compute the set of ops **the restoring client itself** made to that target since the chosen marker, compute their **inverse**, and append the inverses as new forward ops. Other clients' ops to the same target in that window are left completely untouched. The log only ever grows — restore is just another kind of append, same as every other edit.
+3. **Selective/compensating, not a rewind** — restoring doesn't truncate the log or replace the target with an old snapshot. The reader replays the target while omitting the current session's ops after the chosen marker, then diffs the live state against that filtered result. Applying that diff as a new edit preserves interleaved operations authored by other sessions, including later writes to the same field. The log only grows.
+
+`ClientId` is session-scoped. A restart intentionally begins a new identity, so restore only removes edits made during the current launch; edits from earlier launches are treated like another client's edits.
 
 ## Op invertibility
 
-This model requires every op type in the unified log to have a well-defined inverse (e.g. a link-creation op inverts to a link-removal op, a property `Insert` inverts to either a `Remove` or restoring the prior value). This is a real constraint on the op set's design, not automatic — worth keeping in mind as `design/file/FileFormat.md`'s exact op-record shape gets filled in.
+Restore does not require each serialized op to carry its old value. Domain state `diff` implementations produce the compensation after filtered replay, avoiding the same-field collaborator overwrite that a literal old-value inverse could cause.
 
 ## Interaction with compaction
 
 Per `design/file/FileFormat.md`'s revised model, a `Snapshot` op is a **read-performance cache only** — it never removes or supersedes the fine-grained ops it summarizes. Those ops stay fully intact in the log until `Purge` actually removes them once they age past the retention window. This means restore invertibility holds for **anything still inside the retention window, regardless of how many `Snapshot`s have been taken in the meantime** — there is no separate "squash boundary" that silently narrows what's restorable. The only real cutoff is the `Purge`/`Vacuum` boundary itself, which is already documented and accepted as a hard "gone for good, no exceptions" limit (see `design/file/FileFormat.md`'s Purge section) rather than a new gap to solve here.
 
-## Open questions (not yet decided)
+## Checkpoints and UI
 
-- **Exact per-op-type inverse rules** — asserted as a requirement above, not worked out op-by-op.
-- **Graph-level revision-viewing UI** — Profiles/Themes already have a panel with this; an equivalent for Graphs isn't designed yet, likely belongs in `design/app/UserInterface.md` or `design/interface/*.md`.
-- **Revision labels** — sketched above as a `label` field on `RevisionMarker`, but whether/how a user assigns a custom label (vs. an automatic timestamp-based one) isn't discussed.
+A successful save writes one marker for every changed graph, custom theme, profile, or Variables pool. Labels are automatic change summaries. Each supported target exposes newest-first history; a row expands to show its grouped-operation summary and requires an explicit confirmation before restore. Built-in themes remain immutable.
+
+Snapshot-only legacy files remain readable. Their latest snapshot is the baseline for future markers, but history predating fine-grained records cannot be reconstructed or restored.

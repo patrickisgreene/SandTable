@@ -20,6 +20,33 @@ Each node type implements a codegen method (a new reflect trait alongside `CpuEx
 
 **Extension nodes**: for a Compile-kind graph, an extension node's Cli/Wasm backend is invoked **at compile time** (not runtime), and its output is treated as a WESL snippet to splice into the generated function — the same `ExtensionNode`/`PropertyBag` mechanism from `design/NodeGraph.md`, just with the backend's output interpreted differently depending on which `GraphExecutionKind` the owning graph uses.
 
+### Structured regions
+
+A side-effecting `If` owns distinct `then` and `else` Shader graphs through the shared keyed-region
+contract. Their ownership, persistence, editor navigation, deletion, and deep duplication are
+implemented independently of lowering. The recursive compiler pass must validate both graphs in
+the parent stage context and emit them as the two bodies of one WESL `if` statement; it must not
+compile or cache either region as an independent Shader-stage artifact.
+
+`Loop` likewise owns a `body` region. Its aggregate `LoopInput` boundary supplies the zero-based
+`U32` iteration index and current loop-carried values; `LoopOutput` supplies the next values. The
+recursive pass must require one of each boundary, validate their cached interfaces against the
+parent Loop declaration, initialize each carried value from `in.<name>`, update it after every body
+execution, and publish it through `out.<name>` after the bounded loop completes.
+
+Within each owned region, reachability is seeded from buffer/texture writes and nested structured
+control nodes; a Loop body also seeds from its required `LoopOutput`. Disconnected pure
+calculations are ignored, while an `If` branch with no effect targets is a valid no-op. Validation
+and emission recurse at arbitrary depth, retain the parent stage restrictions, detect owned-region
+graph cycles, and merge resource bindings into the enclosing stage artifact. The stage compiler's
+dependency fingerprint includes every reachable owned-region revision so editing a child body
+invalidates the cached parent artifact.
+
+The parent graph treats each structured node as one ordinary Flow step with `in`/`out` ports.
+Those execution-role edges participate in the same dependency ordering as Compute writes, while
+emission ignores them as values. The selected branch or repeated body is fully internal to the
+structured node, so no branch-specific Flow escapes an `If` and no body Flow escapes a `Loop`.
+
 ### Output
 
 A stage graph's `GraphExecutionKind::Compile` artifact is a **WESL function stub**: source text plus its declared interface. For `VertexOutput`: `position` + any named varyings and their types. For `FragmentOutput`: its declared varying reads and the output color type. For Compute (no single output node): the set of buffer/texture bindings referenced by its `BufferRead`/`BufferWrite`/`TextureRead`/`TextureWrite` nodes (name, binding slot, element/pixel type, read/write/read-write access), plus its declared workgroup size (a graph-level property, same "stored as graph metadata" mechanism `design/shader/ShaderGraph.md` already uses for stage selection). This stub is cached keyed by the graph's revision/checksum, same caching model as `design/system/SystemExecution.md`'s `GraphRef` resolution. It is **not** yet a usable shader on its own.

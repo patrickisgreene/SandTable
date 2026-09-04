@@ -1,6 +1,6 @@
 # Shader Graph
 
-The Shader Graph is a built-in extension Graph Type that compiles to WESL shader code, for use as a `Type::Asset(Shader)` value (via a `GraphRef` value, per `design/graph/Value.md`) inside a System graph. Implemented in `crates/shader` (`snd_shader`), depending on `snd_graph` (node/type definitions) + `snd_graph_exec` (to actually compile) + `snd_editor` and whichever UI-tier crates (`snd_editor_controls`/`snd_editor_elements`) its own UI needs directly — architecturally the same shape as `snd_system`, just not extracted from the current codebase since it doesn't exist yet.
+The Shader Graph is a built-in extension Graph Type that compiles to WESL shader code, for use as a `Type::Asset(Shader)` value (via a `GraphRef` value, per `design/graph/Value.md`) inside a System graph. Implemented in `extensions/shader` (`snd_shader`), depending on `snd_graph` (node/type definitions) + `snd_graph_exec` (to actually compile) + `snd_editor` and whichever UI-tier crates (`snd_editor_controls`/`snd_editor_elements`) its own UI needs directly — architecturally the same shape as `snd_system`, just not extracted from the current codebase since it doesn't exist yet.
 
 ## Graph execution kind
 
@@ -8,7 +8,7 @@ Always `GraphExecutionKind::Compile` (per `design/NodeGraph.md`) — a Shader gr
 
 ## One graph = one shader stage
 
-A single Shader graph instance targets exactly **one** shader stage — Vertex, Fragment, or Compute — selected as a graph-level property (stored as graph metadata, per CLAUDE.md's "extra parameters for each graph to store information about that specific graph"), not as a per-node choice. A full render effect needing both a vertex and fragment stage is built from two separate Shader graph instances, referenced together (exact combination mechanism is an open question below — belongs to `design/shader/CompileShader.md`).
+A single Shader graph instance targets exactly **one** shader stage — Vertex, Fragment, or Compute — selected as a graph-level property (stored as graph metadata, per CLAUDE.md's "extra parameters for each graph to store information about that specific graph"), not as a per-node choice. In a System graph, each `ShaderGraph` bridge node owns one such child graph and opens it through the same navigation used by `Subgraph`; separate stage outputs connect to `ShaderProgram`. The stage remains editable after creation, with incompatible child nodes reported by Shader verification rather than removed.
 
 ## Node paradigm: dual-tier — high-level and low-level, both first-class
 
@@ -20,7 +20,9 @@ The full concrete node list (both tiers) is designed in `design/shader/ShaderNod
 
 ## Type system
 
-Shader's concrete `Type` enum (implementing `GraphTypeSystem` from `design/graph/Types.md`) mirrors WESL's own primitive types directly rather than a higher-level abstraction — e.g. `F32`, `I32`, `U32`, `Vec2/Vec3/Vec4<f32>`, `Mat3x3/Mat4x4`, `Texture2d`, `Sampler`. This minimizes translation work at compile time since a port's type maps ~1:1 to the WESL type it compiles to. Full enumeration is deferred to `design/shader/ShaderNodes.md`/`CompileShader.md` as the node set is worked out.
+Shader's concrete `Type` enum (implementing `GraphTypeSystem` from `design/graph/Types.md`) mirrors WESL types directly rather than introducing a higher-level abstraction. V1 includes `Bool`, `I32`, `U32`, and `F32`; two-, three-, and four-component vectors of each scalar; every two- through four-column/row `F32` matrix; sampled, depth, and storage texture dimensions; ordinary and comparison samplers; and buffers. Texture format/access and buffer element declarations are node properties rather than port-link identity.
+
+Only scalar and vector types support inline literals. Numeric scalar and same-width vector conversions require an explicit conversion node; bool, matrix, and resource types do not convert. An internal `Flow` type orders side-effecting control-flow and compute-write nodes but never becomes a WESL value. V1 intentionally excludes `F16`, multisampled textures, pointers, atomics, and abstract numeric types until a concrete node requires them. This minimizes translation work at compile time while keeping the initial type surface bounded.
 
 ## Fixed per-stage outputs
 

@@ -1,6 +1,10 @@
 # Geometry Graph
 
-The Geometry Graph is a built-in extension Graph Type used to procedurally generate meshes, for use as a `Type::Asset(Mesh)` value (via a `GraphRef` value, per `design/graph/Value.md`) inside a System graph. Implemented in `crates/geometry` (`snd_geometry`), depending on `snd_graph` (node/type definitions) + `snd_graph_exec` (to actually compile) + `snd_editor` and whichever UI-tier crates (`snd_editor_controls`/`snd_editor_elements`) its own UI needs directly — same architectural shape as `snd_system`/`snd_shader`.
+The Geometry Graph is a built-in extension Graph Type used to procedurally generate meshes, for use as a `Type::Asset(Mesh)` value (via a `GraphRef` value, per `design/graph/Value.md`) inside a System graph. Implemented in `extensions/geometry` (`snd_geometry`), depending on `snd_graph` (node/type definitions) + `snd_graph_exec` (to actually compile) + `snd_editor` and whichever UI-tier crates (`snd_editor_controls`/`snd_editor_elements`) its own UI needs directly — same architectural shape as `snd_system`/`snd_shader`.
+
+The System graph's `GeometryGraph` bridge node owns the child Geometry graph and opens it through
+the same navigation used by `Subgraph`. When reached during System execution it compiles the
+child's `MeshOutput` and exposes the resulting mesh to the parent graph.
 
 ## Graph execution kind
 
@@ -22,6 +26,21 @@ Geometry's concrete `Type` enum (implementing `GraphTypeSystem` from `design/gra
 
 **Volumes are in scope from v1**, not deferred as a future `Type` variant — full first-class treatment alongside Points/Curve/Mesh, with real nodes (see `design/geometry/GeometryNodes.md`'s new "Volume" section) rather than just a reserved enum entry.
 
+The implemented v1 basic set is `Bool`, `String`, the `I32`/`U32`/`I64`/`U64`/`F32`/`F64`
+scalar families and their two-, three-, and four-component vectors, `Mat3F32`, `Mat4F32`, and
+`Transform`, plus the special literal-only `GraphRef` used by compiled-artifact bridge nodes.
+Numeric conversions preserve scalar/vector width and require an explicit conversion
+node. The domain conversions exposed by the type registry likewise require nodes: `Points -> Mesh`,
+`Curve -> Mesh`, `Mesh -> Volume`, and `Volume -> Mesh`.
+Inline literals are enabled for bool, string, numeric scalars, and graph references, matching the
+editor's compact literal controls; vectors, matrices, and transforms are constructed by nodes.
+
+Geographic vector and raster data do not expand this type set directly. The compiled-in Geography
+Graph Type preserves datasets and CRS metadata in its own `GeoDataset` artifact, then registers
+Geometry-side nodes that resolve a Geography `GraphRef` and convert it to `Points`, `Curve`, or
+`Mesh`. This keeps the fixed Mesh output contract intact; see
+`design/geography/GeographyGraph.md`.
+
 ## Attribute model: full Blender-style domains
 
 Arbitrary named data (beyond the fixed normal/UV/tangent/color channels) attaches to a geometry's elements via **per-domain attributes**, following Blender Geometry Nodes' model directly rather than a minimal ad-hoc scheme:
@@ -33,6 +52,18 @@ Arbitrary named data (beyond the fixed normal/UV/tangent/color channels) attache
 
 This is a substantially larger surface than the earlier minimal `SetAttribute`/`SampleAttribute` sketch in `design/geometry/GeometryNodes.md` (which predates this decision and needs expanding to match — see that document).
 
+The persisted artifact model uses one attribute store keyed by `(name, domain)` for fixed and custom
+channels. `position`, `normal`, `uv`, `tangent`, `color`, and `source_feature_id` are reserved names
+with validated domains and value types. Mesh topology uses face offsets plus corner vertex indices,
+so it preserves n-gons; Edge-domain ordering is the lexicographically sorted set of unique undirected
+edges derived from those faces. Volumes use a dense x-major signed-distance grid with an origin,
+positive voxel size, dimensions, and one finite `F32` sample per voxel. Volume samples are structural
+data rather than Point/Edge/Face/Corner attributes.
+
 ## Open questions (not yet decided)
 
 None remaining at the Graph-Type level — see `design/geometry/GeometryNodes.md` for the still-open node-list-level questions this attribute model and Volumes decision feed into (concrete Volume node list, full attribute-domain node set), and `design/geometry/CompileGeometry.md` for GPU-heavy-node support and compile-granularity decisions.
+
+Direct mesh Boolean operations use the pure-Rust `manifold-rust` backend. The direct path requires
+closed, consistently oriented manifold inputs; the dense-SDF Volume path remains available when a
+tolerant or voxelized result is preferred.

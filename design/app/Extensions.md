@@ -9,7 +9,7 @@ The extension system: how third-party content is loaded, described, and executed
 
 ## Runtime directory
 
-Per the decision recorded in `design/DirectoryStructure.md`: the platform user-data directory — `XDG_DATA_HOME/sandtable/extensions` on Linux, `%APPDATA%/sandtable/extensions` on Windows. This directory holds **only** extension files — there is no separate settings/config file anywhere on disk; every other piece of app state (Themes/Profiles/Variables/Executions/Graphs) lives inside the `.snd` file itself (`design/file/FileFormat.md`). One subdirectory per extension, e.g.:
+Per the decision recorded in `design/DirectoryStructure.md`: the platform user-data directory — `XDG_DATA_HOME/sandtable/extensions` on Linux, `%APPDATA%/sandtable/extensions` on Windows. This directory holds **only** extension files — there is no separate settings/config file anywhere on disk; every other non-secret piece of app state (Themes/Profiles/Variables/Executions/Graphs/AI) lives inside the `.snd` file itself (`design/file/FileFormat.md`). AI provider secrets live in the OS keyring, not this directory (`design/app/AI.md`). One subdirectory per extension, e.g.:
 
 ```
 extensions/
@@ -48,7 +48,8 @@ Chosen for consistency with the redesigned `.snd` file format (`design/file/File
     // Optionally, defining an entirely new Graph Type:
     graph_type: Some((
         id: "custom_shader_variant",
-        types: [ (name: "Foo", value: F32, literal: true), /* ... */ ],
+        execution: Compile,
+        types: [ (name: "Foo", value: "f32", literal: true), /* ... */ ],
         categories: [ (name: "Numeric", members: ["Foo", /* ... */]) ],
         conversions: [ (from: "Foo", to: "Bar", result: Cast) ],
         node_types: [ /* same shape as above, scoped to this new Graph Type */ ],
@@ -68,21 +69,44 @@ The `graph_type.types`/`categories`/`conversions` fields are a declarative, data
 Since a Cli or Wasm extension can't supply a native Rust `fn` for `AppStructure.md`'s `PanelRegistry`, an extension-defined Graph Type's optional `panel` is described declaratively instead — a layout built entirely from **widgets/controls the host already provides**, referenced by name and bound to node/graph data:
 
 ```ron
-panel: (
+panel: Some((
     title: "Shader Preview",
+    region: Floating,
     layout: Column([
-        Widget(TexturePreview, bind: "output"),
-        Widget(Label, text: "Compile status"),
-        Widget(StatusIndicator, bind: "compile_result"),
+        Widget(Label(id: "heading", text: "Compile status", bind: None)),
+        Widget(StatusIndicator(id: "status", bind: "status.compile_result")),
+        Widget(TexturePreview(id: "preview", bind: "output.preview")),
+        Layout(Row([
+            Widget(TextField(id: "entry", label: "Entry point", value: "main")),
+            Widget(NumberField(id: "scale", label: "Scale", value: 1.0)),
+            Widget(Button(id: "compile", text: "Compile")),
+        ])),
     ]),
-)
+))
 ```
 
-No custom rendering code is possible this way — an extension is limited to compositions of `snd_editor`'s existing widget/control library (`design/WorkspaceStructure.md`'s `widgets/`/`controls/` tiers). This is a real capability ceiling compared to a compiled-in Graph Type crate, accepted as the tradeoff for not needing a general-purpose UI-execution sandbox. A Graph Type with no declared `panel` still gets the fully generic node-graph editing surface (canvas, ports, literal controls) every Graph Type gets automatically.
+The v1 vocabulary is `Row`/`Column` plus `Label`, `TexturePreview`, `StatusIndicator`, `Button`, `TextField`, and `NumberField`. Widget IDs are unique within a panel. Display bindings use `output.<name>`, `status.<name>`, or `response.<name>`; malformed bindings fail manifest validation. Text/number fields update local session state while typing and invoke the extension when committed with Enter or focus loss. Buttons invoke immediately. Every invocation includes the triggering widget/event, active graph ID, and the complete form state; successful responses update response bindings. Failures preserve the form and previous bindings and appear inline so the action can be retried.
+
+Panels are registered at startup but only shown while the viewed graph's reserved `graph_type` attribute matches their Graph Type. Graphs without that attribute are legacy System graphs. Panel/form state is session-local and is not written into the `.snd` file. `region` accepts `Left`, `Bottom`, or `Floating` and defaults to `Floating` when omitted.
+
+No custom rendering code is possible this way — an extension is limited to compositions of the host's widget/control library. This is a real capability ceiling compared to a compiled-in Graph Type crate, accepted as the tradeoff for not needing a general-purpose UI-execution sandbox. A Graph Type with no declared `panel` still gets the fully generic node-graph editing surface (canvas, ports, literal controls) every Graph Type gets automatically.
+
+Panel events are an additive SandTable API 1 request shape and use the same Cli/Wasm executable or export, byte limits, timeout, and error handling as node invocation. Existing node execution request/response shapes are unchanged.
 
 ## Backend protocols
 
 Both backends receive the same logical request/response shape (RON-encoded): `(extension_id, node_type, properties: PropertyBag, inputs: BTreeMap<PortName, RawValue>, mode: Runtime | Compile)` in, `Result<BTreeMap<PortName, RawValue>, String>` out (`RawValue` per `design/graph/Value.md`) — except a `Compile`-mode call against a Shader graph's node returns a WESL snippet and a Geometry graph's node returns mesh data to merge in, instead of plain port values (per `design/shader/CompileShader.md` / `design/geometry/CompileGeometry.md`).
+
+### AI provider extension
+
+`design/app/AI.md` adds an optional `ai_provider` declaration to the same manifest and compatibility
+gate. AI providers are CLI-only: the declaration supplies provider metadata and non-secret
+configuration fields, while credentials are resolved from the OS keyring by `snd_ai`. For an agent
+session, `snd_ai` asks `snd_extension` to keep one CLI child alive and exchanges newline-delimited
+RON frames for initialization, model turns, streaming deltas, tool results, cancellation, errors,
+and shutdown. This persistent lifecycle is exclusive to `ai_provider`; ordinary CLI node and panel
+invocations retain the fresh-process-per-call behavior below. Wasm receives no network host calls
+and cannot implement a network-backed provider.
 
 ### Cli backend
 
@@ -90,7 +114,15 @@ Both backends receive the same logical request/response shape (RON-encoded): `(e
 
 ### Wasm backend
 
-Same request/response shape, different transport: the host loads the manifest-declared `.wasm` module once (cached for reuse across calls, unlike the Cli backend), and calls an exported function with the RON request serialized into the module's linear memory (pointer + length in, pointer + length out for the response). Naturally sandboxed compared to Cli's full OS process privileges. Exact WASM runtime crate and calling-convention details are an implementation concern, not decided here.
+Same request/response shape, different transport. The host uses Wasmtime and caches each compiled `Module` by canonical path, size, and modification time. Every call gets a fresh `Store` and instance, preventing mutable guest state from leaking between calls. No WASI context or host imports are provided, so the guest has no filesystem, environment, network, or clock access.
+
+The core-Wasm ABI exports `memory`, `sandtable_alloc(i32) -> i32`, `sandtable_execute(i32, i32) -> i64`, and `sandtable_dealloc(i32, i32)`. `sandtable_execute` receives the request pointer/length and packs the response pointer into the upper 32 bits of its return value and response length into the lower 32 bits. All memory ranges are bounds-checked by the host.
+
+Each call is limited to 64 MiB of linear memory, 100 million fuel units, 30 seconds of wall time, and 8 MiB for each encoded request or response. A timed-out call is detached from the caller and remains constrained by its fuel and memory limits until Wasmtime terminates it.
+
+### Shared execution limits
+
+The Cli backend also has a 30-second wall-time limit and an 8 MiB limit for each request, stdout response, and stderr stream. It starts a fresh process per invocation and kills that process on timeout. Backend paths must be relative to the extension directory, contain only normal path components, and remain inside that directory after canonicalization.
 
 ## Trust model
 
@@ -102,8 +134,8 @@ A separate, much simpler mechanism from nodes/Graph Types: an extension's direct
 
 ## Open questions (not yet decided)
 
-- **Full manifest schema** for the type/category/conversion declaration is sketched conceptually above, not fully specified field-by-field — reasonable to leave as an implementation-time detail.
-- ~~Extension/host version compatibility~~ — **resolved, minimal v1 gate**: the manifest's `sandtable_api_version` field is checked at load time; a mismatch refuses to load the extension with an error naming the expected version. No semver-range negotiation, no partial-compatibility handling — just a hard equality (or "host version is at least this new") gate.
+- ~~Runtime registration of extension-defined Graph Types~~ — **resolved**: `GraphTypeRegistry` is keyed by stable Graph Type ID and accepts both compiled Rust adapters and manifest-backed dynamic adapters. Manifest types/categories/conversions drive the same erased negotiation boundary used by the editor, and manifest node descriptors use the shared reflected `ExtensionNode` storage wrapper.
+- ~~Extension/host version compatibility~~ — **resolved, minimal v1 gate**: the manifest's `sandtable_api_version` field is checked at load time; a mismatch refuses to load the extension with an error naming the expected version. No semver-range negotiation or partial compatibility: v1 uses strict equality with the host's `SANDTABLE_API_VERSION`.
 - ~~True hot-reload~~ — **out of v1 scope, confirmed**: reloading/swapping an extension while the app is running isn't supported; a restart is required to pick up a changed extension. This document's "loading without recompiling" already covers the actual v1 goal.
 - ~~Cli sandboxing beyond "no trust UI"~~ — **known v1 limitation, not a design gap**: no OS-level sandboxing (seccomp, containers, restricted permissions) is planned for v1's Cli backend, consistent with the "no trust UI" decision above. Revisit before shipping to non-technical users, not before v1.
 - ~~Extension-defined Graph Types and `GraphRef`~~ — **confirmed, already generalized**: `GraphRef` resolution (`design/graph/Value.md`, `design/system/SystemExecution.md`) only ever checks that the target graph's `GraphExecutionKind` is `Compile` — it has no special-casing for *which* Graph Type produced that graph, compiled-in or extension-defined. No additional design work needed for this case.

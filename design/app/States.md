@@ -1,6 +1,6 @@
 # States
 
-The bevy States making up the app, grounded in the actual current definitions (`crates/app/src/state.rs`, `src/load/state.rs`) plus the additions needed for the redesign's pre-flight verification (`design/system/SystemExecution.md`).
+The bevy States making up the app, grounded in the actual current definitions (`core/app/src/state.rs`, `src/load/state.rs`) plus the additions needed for the redesign's pre-flight verification (`design/system/SystemExecution.md`).
 
 ## Hierarchy
 

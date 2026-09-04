@@ -22,9 +22,21 @@ enum TypeConstraint<T> {
     Any,
     Exact(T),
     AnyOf(EnumSet<T>),   // T must be enumerable (mirrors today's EnumSetType bound)
-    Category(T::Category), // grouping is also Graph-Type-defined
+    Category(Category), // a shared hierarchical path; membership is Graph-Type-defined
 }
 ```
+
+`PortType<T>` is the compiled-in Graph Type authoring API. Reflected `dyn NodeSpec` values and the
+shared editor use an object-safe `ErasedPortType` produced from it. The erased descriptor retains
+the owning Graph Type's runtime identity and delegates its label, color, literal eligibility, and
+negotiation back to the typed implementation; it does not collapse concrete types into a universal
+enum. `GraphTypeRegistry`, populated by each Graph Type plugin, owns those erased adapters and
+rejects direct links whose endpoints belong to different Graph Types.
+
+The erased identity is a stable Graph Type string rather than a Rust `TypeId`. Compiled-in Graph
+Types still register their generic enum-backed adapters; loadable extensions register data-backed
+adapters built from manifest types, categories, and conversions. This preserves the strongly typed
+Rust authoring API while allowing runtime Graph Types through the same negotiation boundary.
 
 Each Graph Type's concrete `Type` supplies its own `Category` grouping (today's System graph would have something like `Numeric | Vector | Math | Asset`; a Shader graph's groupings would look entirely different).
 
@@ -33,8 +45,9 @@ Each Graph Type's concrete `Type` supplies its own `Category` grouping (today's 
 A Graph Type crate implements a trait supplying its own negotiation table:
 
 ```rust
-trait GraphTypeSystem {
+trait GraphTypeSystem: Send + Sync + 'static {
     type Type: /* enumerable, Copy, ... */;
+    const ID: &'static str;
 
     /// Best-case result of connecting a port of type `a` to a port of type `b`.
     fn negotiate(a: PortType<Self::Type>, b: PortType<Self::Type>) -> ConversionResult;
@@ -43,6 +56,10 @@ trait GraphTypeSystem {
     fn is_literal(ty: Self::Type) -> bool;
 }
 ```
+
+The concrete type implements the accompanying `GraphType` contract for its category path, port
+color, display label, and literal eligibility. This keeps those policies beside the concrete enum
+while leaving `snd_graph` unaware of System, Shader, or Geometry types.
 
 `ConversionResult` itself stays generic and graph-type-agnostic — the ordering `None < Cast < Risky < WithNode` (worst-to-best inverted: `None` means "cannot connect," `WithNode` means "connect but only through an intermediate conversion node") carries over unchanged from today's implementation. Only the *table* that produces a `ConversionResult` for a given type pair is Graph-Type-specific.
 

@@ -14,7 +14,8 @@ The bevy `Plugin`/`PluginGroup` hierarchy of the application, reflecting the cra
   7. `snd_editor_widgets`, `snd_editor_controls`, `snd_editor_elements`'s plugins, in that order (this pass's UI-tier crate split — order reflects their own dependency chain, though none of the three initializes anything a Graph Type plugin needs directly).
   8. `snd_editor::edit::EditorPlugins` (commands, actions, camera, grid, links, persistence, dialogs, input) — **must be added before any Graph Type plugin below**, since this is what initializes the `PanelRegistry` resource (see below) that Graph Type plugins push into. `PanelRegistry` itself now lives in `snd_editor` (not the UI-tier crates), since it's a cross-cutting registration point rather than a UI-tier concern.
   9. **Each compiled-in Graph Type's plugin, explicitly listed**: `snd_system::SystemPlugin`, and later `snd_shader::ShaderPlugin` / `snd_geometry::GeometryPlugin` once those crates exist. No auto-discovery — adding a new Graph Type means adding both its crate to `Cargo.toml` and its `Plugin` to this list.
-  10. `sandtable::load::LoadPlugins` — the Loading→Running state machine (`design/DirectoryStructure.md`'s `load/` stages: Boot/Asset/Populate/Layout/Configure/Present).
+  10. `snd_ai::AiPlugin` — AI sessions, MCP, provider adapters, permissions, tools, approvals, audit coordination, and AI-panel registration (`design/app/AI.md`). It runs after extension/exec/editor infrastructure is available.
+  11. `sandtable::load::LoadPlugins` — the Loading→Running state machine (`design/DirectoryStructure.md`'s `load/` stages: Boot/Asset/Populate/Layout/Configure/Present).
 
 - **`SandTablePlugin`** (single `Plugin`, `src/plugin.rs`) — registers `AppState`/`RunningState` (types owned by `snd_app::state`) as bevy states, and inserts CLI-derived resources (from `snd_app::cli::CliArgs`).
 
@@ -38,6 +39,7 @@ struct PanelRegistry(Vec<PanelEntry>);
 
 struct PanelEntry {
     id: &'static str,
+    title: &'static str,
     region: PanelRegion, // per design/app/UserInterface.md — each entry declares where it wants to live
     spawn: fn(&mut Commands, &PanelSpawnContext),
 }
@@ -45,7 +47,8 @@ struct PanelEntry {
 // Refined per design/app/UserInterface.md now that it exists: a bare `Commands` isn't
 // enough context to place a panel within its declared region.
 struct PanelSpawnContext {
-    region_parent: Entity, // the Top/Bottom/Left region's container entity to spawn under
+    region_parent: Entity, // the private panel host allocated inside the chosen region
+    region: PanelRegion,
     order: usize,           // position among other entries sharing the same region
 }
 
@@ -53,6 +56,7 @@ enum PanelRegion {
     Bottom,
     Left,
     Floating,
+    Overlay, // chrome-free host for a scene that supplies its own floating presentation
 }
 ```
 
@@ -63,7 +67,7 @@ Any crate's `Plugin` can push a `PanelEntry` into `PanelRegistry` during its own
 Each Graph Type crate exposes one `Plugin` (e.g. `SystemPlugin`) that, in its `build()`:
 
 1. Registers its node types (`NodeSpec` structs) into `AppTypeRegistry`, same reflection-based registration as today.
-2. Inserts its own concrete `Type`/negotiation-rules resource (e.g. `Res<SystemConversionRules>` — Graph-Type-specific, per `design/graph/Types.md`, not shared across Graph Types).
+2. Registers its concrete `GraphTypeSystem` adapter in the shared `GraphTypeRegistry`; the concrete enum and negotiation table remain owned by the Graph Type crate, while the registry exposes only the object-safe erased boundary described in `design/graph/Types.md`.
 3. Pushes any `PanelEntry`s it wants into `snd_editor`'s `PanelRegistry` (e.g. `snd_system::SystemPlugin` pushes an entry for today's exec panel).
 
 ## Panel spawning timing

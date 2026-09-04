@@ -1,0 +1,28 @@
+[package]
+name = "snd_ai"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+snd_app.workspace = true
+snd_editor.workspace = true
+snd_exec.workspace = true
+snd_extension.workspace = true
+snd_file.workspace = true
+snd_graph.workspace = true
+snd_system.workspace = true
+snd_widgets.workspace = true
+bevy = { workspace = true, features = ["bevy_ui", "bevy_ui_render", "bevy_feathers", "bevy_window"] }
+chrono.workspace = true
+derive_more.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+smol_str.workspace = true
+uuid.workspace = true
+ron.workspace = true
+tokio = { version = "1.47", features = ["rt-multi-thread", "process", "io-util", "sync", "time", "net"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+futures-util = "0.3"
+keyring = "4.2"
+schemars = "1.0"
+rand = "0.9"

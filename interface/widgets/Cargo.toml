@@ -1,0 +1,8 @@
+[package]
+name = "snd_widgets"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+strum.workspace = true
+bevy = { workspace = true, features = ["bevy_ui", "bevy_ui_render", "bevy_feathers"] }

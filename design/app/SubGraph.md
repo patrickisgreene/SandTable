@@ -1,6 +1,6 @@
 # Subgraph
 
-How nested graphs — a group of nodes acting as a single node, per REDESIGN.md's stated goal — work. Grounded in the current implementation (`crates/editor/src/nodes/subgraph/`, `crates/app/src/core/subgraph_breadcrumb.rs`), with two scope expansions confirmed this round: arbitrary nesting depth, and generalizing the mechanism to every Graph Type instead of just System.
+How nested graphs — a group of nodes acting as a single node, per REDESIGN.md's stated goal — work. Grounded in the current implementation (`core/system/src/nodes/subgraph/`, `core/app/src/core/subgraph_breadcrumb.rs`), with two scope expansions confirmed this round: arbitrary nesting depth, and generalizing the mechanism to every Graph Type instead of just System.
 
 ## Naming fix: `GraphId` vs. `GraphNodeId`
 
@@ -23,6 +23,14 @@ Structurally unchanged from today's `Subgraph` node otherwise:
 ## Arbitrary-depth nesting (new)
 
 Today's `SubgraphBreadcrumb` is a single `Option<entry>` — root-only nesting, a subgraph can't contain its own `Subgraph` node. Confirmed this round: the redesign supports **arbitrary depth**. `SubgraphBreadcrumb` becomes a stack:
+
+Structured-control-flow nodes can also own multiple named child graphs through
+`OwnedGraphRegions`. Unlike `SubgraphSpec`, these regions do not publish a dynamic parent-node
+interface and are not reusable graph references. The same breadcrumb and lifecycle machinery opens
+and owns them by a stable region key. Shader's side-effecting `If` is the first user, with `then`
+and `else`. Shader `Loop` owns `body`; its loop-carried value interface is declared by the parent
+node and mirrored onto dedicated aggregate `LoopInput`/`LoopOutput` boundary nodes whenever the
+body is opened.
 
 ```rust
 #[derive(Resource, Debug, Default)]

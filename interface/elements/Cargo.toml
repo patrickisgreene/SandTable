@@ -1,0 +1,13 @@
+[package]
+name = "snd_elements"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+snd_widgets.workspace = true
+snd_controls.workspace = true
+snd_graph.workspace = true
+snd_file.workspace = true
+snd_app.workspace = true
+smol_str.workspace = true
+bevy = { workspace = true, features = ["bevy_ui", "bevy_ui_render", "bevy_feathers"] }

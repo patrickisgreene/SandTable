@@ -21,11 +21,13 @@ To let extensions add nodes without recompiling the app, while still keeping the
 struct ExtensionNode {
     extension_id: ExtensionId,
     node_type: SmolStr,
-    properties: PropertyBag, // dynamic key -> Vec<u8> map, see design/graph/Value.md
+    properties: PropertyBag, // BTreeMap<SmolStr, RawValue>, see design/graph/Value.md
 }
 ```
 
 The actual port list, labels, category, and default values for a given `node_type` are supplied at runtime by the owning extension's manifest (looked up by `extension_id` + `node_type`), not by a distinct compiled Rust struct. `ExtensionNode` itself is the only thing that ever goes through `Reflect`/`TypedReflectSerializer`; its `properties: PropertyBag` carries the node-instance-specific values the same way a built-in node's own struct fields would.
+
+The current roadmap-step-3 skeleton is intentionally inert: it persists and reflects the stable extension identity, node type, and property bag, but declares no ports and has no execution backend. Manifest-derived descriptors and Cli/Wasm dispatch land with `snd_extension` in step 4.
 
 **Where a `node_type` is declared** — split by backend, per `design/app/Extensions.md`: a Cli/Wasm extension declares its `node_type`s in its RON manifest (the only option available to it, since it has no compiled Rust code the host can call into for this). An extension compiled directly into the binary declares its `node_type`s via a Rust function/trait instead — it already participates in reflection like any built-in node, so routing its declarations through a manifest file would be pure indirection for no benefit.
 
@@ -91,7 +93,7 @@ trait NodeSpec: Reflect {
 }
 ```
 
-This replaces today's silent `ReflectDefault` fallback on shape mismatch (see `crates/graph/src/node/registry.rs`) — a version mismatch with no migration path is a hard, visible load error rather than silently losing the node's data.
+This replaces today's silent `ReflectDefault` fallback on shape mismatch (see `core/graph/src/node/registry.rs`) — a version mismatch with no migration path is a hard, visible load error rather than silently losing the node's data.
 
 For extension nodes, the **same version-then-migrate pattern applies**, but ownership shifts to the extension: the extension's manifest declares a version per `node_type`, and migrating an old `PropertyBag` to the current shape is the extension's own responsibility (its Cli/Wasm binary can be invoked to perform the migration) rather than something the host app does generically.
 
